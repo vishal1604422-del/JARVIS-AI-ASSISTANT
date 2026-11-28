@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -183,11 +184,6 @@ button,input{font-family:inherit}
  font-size:11px;
  padding:3px;
 }
-.typing{
- color:#77cde4;
- font-size:12px;
- padding:10px 5px;
-}
 .bottom{
  position:fixed;
  bottom:0;
@@ -305,9 +301,6 @@ button,input{font-family:inherit}
  letter-spacing:2px;
  padding:15px;
 }
-@media(min-width:600px){
- .bottom{padding-bottom:18px}
-}
 </style>
 </head>
 
@@ -322,7 +315,6 @@ button,input{font-family:inherit}
 </header>
 
 <section id="home" class="screen active">
-
 <div class="chat" id="chat">
 
  <div class="welcome" id="welcome">
@@ -347,9 +339,7 @@ button,input{font-family:inherit}
  </div>
 
  <div class="messages" id="messages"></div>
-
 </div>
-
 <div class="footer">JARVIS AI • INTELLIGENCE REDEFINED</div>
 </section>
 
@@ -384,13 +374,10 @@ button,input{font-family:inherit}
 
 <div class="bottom" id="bottom">
  <div class="bottom-inner">
-
   <div class="composer">
-   <button class="action-btn mic" id="micBtn" onclick="startListening()" aria-label="Voice input">🎙</button>
-
+   <button class="action-btn mic" id="micBtn" onclick="startListening()">🎙</button>
    <input id="userInput" placeholder="Message JARVIS..." autocomplete="off">
-
-   <button class="action-btn send" onclick="sendMessage()" aria-label="Send">➤</button>
+   <button class="action-btn send" onclick="sendMessage()">➤</button>
   </div>
 
   <div class="toolbar">
@@ -401,7 +388,6 @@ button,input{font-family:inherit}
    </select>
    <span id="voiceStatus">JARVIS is ready</span>
   </div>
-
  </div>
 </div>
 
@@ -413,9 +399,8 @@ let recognition=null;
 let isListening=false;
 let history=[];
 
-// Optional: Set your secure backend URL here after deploying it.
-// Never put a private AI API key in this HTML file.
-const AI_API_URL = "";
+// CLOUDFLARE WORKER CONNECTION
+const AI_API_URL = "https://jarvis-ai-brain.vishal1604422.workers.dev";
 
 const $=id=>document.getElementById(id);
 
@@ -464,9 +449,7 @@ function addMessage(text,type){
   const copy=document.createElement('button');
   copy.textContent='Copy';
   copy.onclick=()=>{
-   if(navigator.clipboard){
-    navigator.clipboard.writeText(text);
-   }
+   navigator.clipboard?.writeText(text);
   };
 
   actions.append(speak,copy);
@@ -484,19 +467,14 @@ function scrollChat(){
 function speakText(text){
  $('voiceStatus').textContent='JARVIS is speaking...';
 
- // Android native voice engine
  if(window.Android && typeof Android.speak==='function'){
   try{
-   Android.speak(
-    text,
-    currentLanguage==='hi-IN'?'hindi':'english'
-   );
+   Android.speak(text,currentLanguage==='hi-IN'?'hindi':'english');
    $('voiceStatus').textContent='Android voice active';
    return;
   }catch(e){}
  }
 
- // Browser voice fallback
  if('speechSynthesis' in window){
   speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(text);
@@ -516,10 +494,7 @@ function startListening(){
 
  if(!SR){
   $('voiceStatus').textContent='Speech recognition unavailable';
-  addMessage(
-   'Voice input इस WebView में उपलब्ध नहीं है। इसके लिए Android SpeechRecognizer integration जोड़ना होगा।',
-   'assistant'
-  );
+  addMessage('Voice input इस WebView में उपलब्ध नहीं है। Android SpeechRecognizer integration की जरूरत होगी।','assistant');
   return;
  }
 
@@ -540,8 +515,7 @@ function startListening(){
  };
 
  recognition.onresult=e=>{
-  const text=e.results[0][0].transcript;
-  $('userInput').value=text;
+  $('userInput').value=e.results[0][0].transcript;
   sendMessage();
  };
 
@@ -575,24 +549,11 @@ async function sendMessage(){
  addMessage(message,'user');
 
  history.push({role:'user',content:message});
-
  $('voiceStatus').textContent='JARVIS is thinking...';
 
- // Local commands work without an AI connection.
  const local=localCommand(message);
-
  if(local!==null){
   respond(local);
-  return;
- }
-
- // AI replies require a deployed secure backend.
- if(!AI_API_URL){
-  respond(
-   currentLanguage==='en-IN'
-   ?'I received your message. My AI brain is not connected yet. A secure AI backend needs to be connected to give intelligent answers.'
-   :'आपका मैसेज मिल गया! लेकिन मेरा AI Brain अभी कनेक्ट नहीं है। समझदारी से जवाब देने के लिए सुरक्षित AI Backend जोड़ना बाकी है।'
-  );
   return;
  }
 
@@ -607,19 +568,23 @@ async function sendMessage(){
    })
   });
 
-  if(!result.ok)throw new Error('AI server error');
-
   const data=await result.json();
-  const answer=data.reply || data.response;
 
+  if(!result.ok){
+   throw new Error(data.error||'AI server error');
+  }
+
+  const answer=data.reply||data.response;
   if(!answer)throw new Error('Empty AI response');
 
   respond(answer);
+
  }catch(error){
+  console.error(error);
   respond(
    currentLanguage==='en-IN'
-   ?'AI connection failed. Please check your internet or backend.'
-   :'AI कनेक्शन में समस्या है। इंटरनेट या Backend चेक करें।'
+   ?'AI connection failed. Please check the Worker deployment and internet connection.'
+   :'JARVIS AI कनेक्शन में समस्या है। Cloudflare Worker और इंटरनेट चेक करें।'
   );
  }
 }
@@ -634,41 +599,25 @@ function respond(text){
 function localCommand(message){
  const t=message.toLowerCase();
 
- if(
-  t.includes('time')||
-  t.includes('समय')||
-  t.includes('टाइम')
- ){
+ if(t.includes('time')||t.includes('समय')||t.includes('टाइम')){
   return currentLanguage==='en-IN'
    ?'The current time is '+new Date().toLocaleTimeString('en-IN')
    :'अभी समय है '+new Date().toLocaleTimeString('hi-IN');
  }
 
- if(
-  t.includes('date')||
-  t.includes('तारीख')||
-  t.includes('आज कौन सा दिन')
- ){
+ if(t.includes('date')||t.includes('तारीख')||t.includes('आज कौन सा दिन')){
   return currentLanguage==='en-IN'
    ?'Today is '+new Date().toLocaleDateString('en-IN',{dateStyle:'full'})
    :'आज '+new Date().toLocaleDateString('hi-IN',{dateStyle:'full'})+' है।';
  }
 
- if(
-  t.includes('hello')||
-  t.includes('नमस्ते')||
-  t.includes('हेलो')||
-  t.includes('hey jarvis')
- ){
+ if(t.includes('hello')||t.includes('नमस्ते')||t.includes('हेलो')||t.includes('hey jarvis')){
   return currentLanguage==='en-IN'
    ?'Hello! I am JARVIS. How can I help you?'
    :'नमस्ते! मैं JARVIS हूँ। बताइए, मैं आपकी क्या मदद कर सकता हूँ?';
  }
 
- if(
-  t.includes('your name')||
-  t.includes('तुम्हारा नाम')
- ){
+ if(t.includes('your name')||t.includes('तुम्हारा नाम')){
   return 'मेरा नाम JARVIS है।';
  }
 
