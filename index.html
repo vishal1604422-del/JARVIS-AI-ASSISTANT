@@ -1,175 +1,224 @@
 
-const MODEL = "gemini-3.8-flash";
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>JARVIS AI</title>
+<style>
+:root{--cyan:#55eaff;--bg:#07111f;--line:rgba(91,211,255,.18)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#102b48,#071426 55%,#030812);color:#e9f8ff;font-family:system-ui,Arial;min-height:100vh}
+.app{max-width:650px;min-height:100vh;margin:auto;padding:0 15px;display:flex;flex-direction:column}
+.top{height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#071321ed;z-index:5}
+.brand{font-size:19px;letter-spacing:4px;font-weight:900;color:#bdf6ff}
+.brand small{display:block;font-size:9px;letter-spacing:3px;color:#6c9db7}
+.profile,.action-btn{border:1px solid var(--line);border-radius:14px;background:#10263b;color:var(--cyan);font-size:18px;width:42px;height:42px}
+.chat{flex:1;padding:20px 0 130px}
+.welcome{text-align:center;padding:40px 12px 25px}
+.logo{width:75px;height:75px;border-radius:50%;margin:auto;display:grid;place-items:center;font-size:27px;font-weight:900;background:radial-gradient(circle at 30% 25%,#9bffff,#138cbd 35%,#061b37 75%);box-shadow:0 0 30px #15cfff88}
+.welcome h1{font-size:24px;letter-spacing:4px}
+.welcome p{color:#8ba9bd;font-size:12px}
+.suggestions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:25px}
+.suggestion{padding:14px;background:#10243a;border:1px solid var(--line);border-radius:15px;color:#c7efff;text-align:left}
+.suggestion b{display:block;color:var(--cyan);font-size:17px}
+.messages{display:flex;flex-direction:column;gap:18px}
+.message{display:flex;gap:10px;align-items:flex-start}
+.avatar{width:31px;height:31px;flex-shrink:0;border-radius:11px;display:grid;place-items:center;background:#123b54;color:#75eaff;font-size:11px}
+.bubble{max-width:88%;padding:12px 14px;border-radius:5px 16px 16px 16px;background:#11243a;border:1px solid var(--line);font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{justify-content:flex-end}
+.user .avatar{order:2;background:#26364c;color:white}
+.user .bubble{background:#125079;border-radius:16px 5px 16px 16px}
+.bottom{position:fixed;bottom:0;left:0;right:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,#071321 18%);z-index:10}
+.bottom-inner{max-width:620px;margin:auto}
+.composer{display:flex;align-items:center;gap:9px;padding:8px;background:#12243a;border:1px solid #28617c;border-radius:20px}
+.composer input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:white;font-size:14px;padding:10px}
+.send{background:linear-gradient(135deg,#1b9bc7,#075078);color:white}
+.toolbar{display:flex;justify-content:space-between;padding:10px 4px 0}
+.toolbar select{background:#10243a;color:#bceeff;border:1px solid var(--line);padding:7px;border-radius:10px}
+.toolbar span{color:#8ba9bd;font-size:10px}
+.screen{display:none}.screen.active{display:block}
+.panel{background:#10243a;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:20px}
+.field{margin:14px 0}
+.field label{display:block;color:#86aabd;font-size:11px;margin-bottom:7px}
+.field input,.field select{width:100%;padding:13px;border-radius:12px;border:1px solid #22506b;background:#071626;color:white}
+.btn{padding:11px 15px;border-radius:12px;border:1px solid var(--line);background:#143653;color:#c9f6ff;margin:5px}
+.note,.footer{color:#7798ad;font-size:11px;text-align:center;padding:15px}
+.message-actions button{background:none;border:0;color:#76b8d1;padding:8px}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top">
+ <div class="brand">J.A.R.V.I.S<small>PERSONAL AI SYSTEM</small></div>
+ <button class="profile" onclick="showScreen('profile')">◉</button>
+</header>
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-  "Content-Type": "application/json; charset=utf-8"
-};
+<section id="home" class="screen active">
+ <div class="chat" id="chat">
+  <div class="welcome" id="welcome">
+   <div class="logo">J</div>
+   <h1>HELLO, I'M JARVIS</h1>
+   <p>Your personal AI assistant. How can I help you today?</p>
+   <div class="suggestions">
+    <button class="suggestion" onclick="quick('What can you do?')"><b>✦</b>What can you do?</button>
+    <button class="suggestion" onclick="quick('What is the time?')"><b>◷</b>Tell me the time</button>
+    <button class="suggestion" onclick="quick('Tell me about AI')"><b>◎</b>Explain something</button>
+    <button class="suggestion" onclick="quick('Hello JARVIS')"><b>✧</b>Say hello</button>
+   </div>
+  </div>
+  <div class="messages" id="messages"></div>
+ </div>
+ <div class="footer">JARVIS AI • INTELLIGENCE REDEFINED</div>
+</section>
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: CORS_HEADERS
-  });
+<section id="profile" class="screen">
+ <div class="panel">
+  <h3>YOUR PROFILE</h3>
+  <div class="field"><label>DISPLAY NAME</label><input id="displayName" placeholder="Your name"></div>
+  <div class="field"><label>REPLY LANGUAGE</label>
+   <select id="profileLang" onchange="setLanguage(this.value)">
+    <option value="hi-IN">Hindi</option><option value="en-IN">English</option><option value="mix">Hinglish</option>
+   </select>
+  </div>
+  <button class="btn" onclick="saveProfile()">SAVE PROFILE</button>
+  <button class="btn" onclick="showScreen('home')">BACK TO CHAT</button>
+ </div>
+</section>
+
+<div class="bottom" id="bottom">
+ <div class="bottom-inner">
+  <div class="composer">
+   <button class="action-btn" id="micBtn" onclick="startListening()">🎙</button>
+   <input id="userInput" placeholder="Message JARVIS..." autocomplete="off">
+   <button class="action-btn send" onclick="sendMessage()">➤</button>
+  </div>
+  <div class="toolbar">
+   <select id="language" onchange="setLanguage(this.value)">
+    <option value="hi-IN">हिंदी</option><option value="en-IN">ENGLISH</option><option value="mix">HINGLISH</option>
+   </select>
+   <span id="voiceStatus">JARVIS is ready</span>
+  </div>
+ </div>
+</div>
+</main>
+
+<script>
+const AI_API_URL="https://jarvis-ai-brain.vishal1604422.workers.dev";
+let currentLanguage="hi-IN",recognition=null,isListening=false,history=[];
+const $=id=>document.getElementById(id);
+
+function setLanguage(lang){
+ currentLanguage=lang;
+ $("language").value=lang;
+ $("profileLang").value=lang;
+ $("voiceStatus").textContent=lang==="hi-IN"?"हिंदी चालू है":lang==="en-IN"?"English active":"Hinglish active";
 }
-
-export default {
-  async fetch(request, env) {
-    if (request.method === "OPTIONS") {
-      return new Response(null, {
-        status: 204,
-        headers: CORS_HEADERS
-      });
-    }
-
-    if (request.method === "GET") {
-      return json({
-        success: true,
-        status: "online",
-        name: "JARVIS AI",
-        message: "Gemini Worker is running"
-      });
-    }
-
-    if (request.method !== "POST") {
-      return json({ success: false, error: "Method not allowed" }, 405);
-    }
-
-    if (!env.GEMINI_API_KEY) {
-      return json({
-        success: false,
-        error: "GEMINI_API_KEY secret is missing in Cloudflare"
-      }, 500);
-    }
-
-    try {
-      const body = await request.json();
-      const message = String(body.message || body.prompt || body.text || "").trim();
-
-      if (!message) {
-        return json({ success: false, error: "Message is empty" }, 400);
-      }
-
-      if (message.length > 12000) {
-        return json({ success: false, error: "Message is too long" }, 413);
-      }
-
-      const language = body.language || "hi-IN";
-      const languageInstruction =
-        language === "en-IN"
-          ? "Reply in clear, natural English."
-          : language === "mix"
-          ? "Reply naturally in Hinglish, mixing Hindi and English."
-          : "Reply in natural Hindi using Devanagari script unless the user asks otherwise.";
-
-      const history = Array.isArray(body.history) ? body.history : [];
-      const contents = [];
-
-      for (const item of history.slice(-12)) {
-        const role = item.role === "model" || item.role === "assistant"
-          ? "model"
-          : "user";
-
-        const text = String(item.text || item.content || "").trim();
-        if (text) {
-          contents.push({
-            role,
-            parts: [{ text: text.slice(0, 6000) }]
-          });
-        }
-      }
-
-      // Frontend history already includes the latest user message.
-      // Add it only if it is not the final history entry.
-      const last = contents[contents.length - 1];
-      const alreadyIncluded = last &&
-        last.role === "user" &&
-        last.parts[0].text === message;
-
-      if (!alreadyIncluded) {
-        contents.push({
-          role: "user",
-          parts: [{ text: message }]
-        });
-      }
-
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": env.GEMINI_API_KEY
-          },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{
-                text:
-                  "You are JARVIS, a helpful personal AI assistant. " +
-                  languageInstruction +
-                  " Be accurate, friendly, concise, and useful. " +
-                  "Do not claim to perform actions you have not performed."
-              }]
-            },
-            contents,
-            generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 2048
-            }
-          })
-        }
-      );
-
-      const raw = await response.text();
-      let data;
-
-      try {
-        data = JSON.parse(raw);
-      } catch {
-        return json({
-          success: false,
-          error: "Gemini returned an invalid response",
-          upstreamStatus: response.status
-        }, 502);
-      }
-
-      if (!response.ok) {
-        const message =
-          data.error?.message || "Gemini API request failed";
-
-        return json({
-          success: false,
-          error: message,
-          upstreamStatus: response.status
-        }, 502);
-      }
-
-      const reply = (data.candidates?.[0]?.content?.parts || [])
-        .map(part => part.text || "")
-        .join("")
-        .trim();
-
-      if (!reply) {
-        return json({
-          success: false,
-          error: "Gemini returned an empty reply"
-        }, 502);
-      }
-
-      return json({
-        success: true,
-        reply,
-        response: reply,
-        text: reply
-      });
-
-    } catch (error) {
-      return json({
-        success: false,
-        error: error.message || "Worker internal error"
-      }, 500);
-    }
-  }
-};
+function showScreen(name){
+ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+ $(name).classList.add("active");
+ $("bottom").style.display=name==="home"?"block":"none";
+}
+function addMessage(text,type){
+ $("welcome").style.display="none";
+ const row=document.createElement("div");
+ row.className="message "+type;
+ const avatar=document.createElement("div");
+ avatar.className="avatar";avatar.textContent=type==="user"?"YOU":"J";
+ const bubble=document.createElement("div");
+ bubble.className="bubble";
+ const span=document.createElement("span");span.textContent=text;
+ bubble.appendChild(span);row.append(avatar,bubble);
+ if(type!=="user"){
+  const actions=document.createElement("div");
+  actions.className="message-actions";
+  const speak=document.createElement("button");
+  speak.textContent="🔊 Listen";speak.onclick=()=>speakText(text);
+  const copy=document.createElement("button");
+  copy.textContent="Copy";copy.onclick=()=>navigator.clipboard?.writeText(text);
+  actions.append(speak,copy);bubble.appendChild(actions);
+ }
+ $("messages").appendChild(row);
+ $("chat").scrollTop=$("chat").scrollHeight;
+}
+function speakText(text){
+ if(window.Android&&typeof Android.speak==="function"){
+  try{Android.speak(text,currentLanguage==="en-IN"?"english":"hindi");return;}catch(e){}
+ }
+ if(!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang=currentLanguage==="en-IN"?"en-IN":"hi-IN";
+ speechSynthesis.speak(u);
+}
+function startListening(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$("voiceStatus").textContent="Speech recognition unavailable";return;}
+ if(isListening&&recognition){recognition.stop();return;}
+ recognition=new SR();
+ recognition.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
+ recognition.onstart=()=>{isListening=true;$("micBtn").style.background="#a12e45";$("voiceStatus").textContent="Listening...";};
+ recognition.onresult=e=>{$("userInput").value=e.results[0][0].transcript;sendMessage();};
+ recognition.onerror=()=>{$("voiceStatus").textContent="Microphone error";};
+ recognition.onend=()=>{isListening=false;$("micBtn").style.background="";};
+ recognition.start();
+}
+function quick(text){$("userInput").value=text;sendMessage();}
+function localCommand(m){
+ const t=m.toLowerCase();
+ if(t.includes("time")||t.includes("समय")||t.includes("टाइम"))return "अभी समय है "+new Date().toLocaleTimeString("hi-IN");
+ if(t.includes("date")||t.includes("तारीख"))return "आज "+new Date().toLocaleDateString("hi-IN",{dateStyle:"full"})+" है।";
+ return null;
+}
+async function sendMessage(){
+ const message=$("userInput").value.trim();
+ if(!message)return;
+ $("userInput").value="";
+ addMessage(message,"user");
+ history.push({role:"user",content:message});
+ $("voiceStatus").textContent="JARVIS is thinking...";
+ const local=localCommand(message);
+ if(local){respond(local);return;}
+ try{
+  const response=await fetch(AI_API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    message,language:currentLanguage,
+    history:history.slice(-12).map(x=>({role:x.role==="assistant"?"model":"user",text:x.content}))
+   })
+  });
+  const data=await response.json();
+  if(!response.ok||data.success===false)throw new Error(data.error||"Server error");
+  const answer=data.reply||data.response||data.text;
+  if(!answer)throw new Error("Empty AI response");
+  respond(answer);
+ }catch(e){
+  console.error(e);
+  addMessage("JARVIS कनेक्शन में समस्या: "+e.message,"assistant");
+  $("voiceStatus").textContent="Connection error";
+ }
+}
+function respond(text){
+ history.push({role:"assistant",content:text});
+ addMessage(text,"assistant");
+ speakText(text);
+ $("voiceStatus").textContent="JARVIS is ready";
+}
+function saveProfile(){
+ localStorage.setItem("jarvisProfile",JSON.stringify({name:$("displayName").value,language:currentLanguage}));
+ $("voiceStatus").textContent="Profile saved";
+}
+function loadProfile(){
+ try{
+  const d=JSON.parse(localStorage.getItem("jarvisProfile")||"{}");
+  $("displayName").value=d.name||"";
+  if(d.language)setLanguage(d.language);
+ }catch(e){}
+}
+$("userInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage();});
+loadProfile();
+</script>
+</body>
+</html>
