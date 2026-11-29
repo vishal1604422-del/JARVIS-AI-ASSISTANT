@@ -4,104 +4,286 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#07111f">
+<meta name="theme-color" content="#080d18">
 <title>JARVIS AI</title>
+
 <style>
-:root{--cyan:#55eaff;--bg:#07111f;--line:rgba(91,211,255,.18)}
+:root{
+ --bg:#080d18;--panel:#111827;--panel2:#1a2435;
+ --text:#f4f7fb;--muted:#94a3b8;--accent:#10a37f;
+ --line:#263244;--blue:#2563eb;
+}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top,#102b48,#071426 55%,#030812);color:#e9f8ff;font-family:system-ui,Arial;min-height:100vh}
-.app{max-width:650px;min-height:100vh;margin:auto;padding:0 15px;display:flex;flex-direction:column}
-.top{height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#071321ed;z-index:5}
-.brand{font-size:19px;letter-spacing:4px;font-weight:900;color:#bdf6ff}
-.brand small{display:block;font-size:9px;letter-spacing:3px;color:#6c9db7}
-.profile,.action-btn{border:1px solid var(--line);border-radius:14px;background:#10263b;color:var(--cyan);font-size:18px;width:42px;height:42px}
-.chat{flex:1;padding:20px 0 130px}
-.welcome{text-align:center;padding:40px 12px 25px}
-.logo{width:75px;height:75px;border-radius:50%;margin:auto;display:grid;place-items:center;font-size:27px;font-weight:900;background:radial-gradient(circle at 30% 25%,#9bffff,#138cbd 35%,#061b37 75%);box-shadow:0 0 30px #15cfff88}
-.welcome h1{font-size:24px;letter-spacing:4px}
-.welcome p{color:#8ba9bd;font-size:12px}
-.suggestions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:25px}
-.suggestion{padding:14px;background:#10243a;border:1px solid var(--line);border-radius:15px;color:#c7efff;text-align:left}
-.suggestion b{display:block;color:var(--cyan);font-size:17px}
-.messages{display:flex;flex-direction:column;gap:18px}
-.message{display:flex;gap:10px;align-items:flex-start}
-.avatar{width:31px;height:31px;flex-shrink:0;border-radius:11px;display:grid;place-items:center;background:#123b54;color:#75eaff;font-size:11px}
-.bubble{max-width:88%;padding:12px 14px;border-radius:5px 16px 16px 16px;background:#11243a;border:1px solid var(--line);font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:system-ui,-apple-system,Arial,sans-serif;
+ min-height:100vh;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{max-width:900px;min-height:100vh;margin:auto;padding:0 18px}
+.top{
+ height:65px;display:flex;align-items:center;
+ justify-content:space-between;
+ background:var(--bg);
+}
+.brand{font-size:20px;font-weight:750;letter-spacing:1px}
+.brand span{color:var(--accent)}
+.top-actions{display:flex;gap:9px}
+.icon-btn{
+ width:40px;height:40px;border-radius:50%;
+ border:1px solid var(--line);background:var(--panel);
+ color:white;font-size:18px;
+}
+.screen{display:none}
+.screen.active{display:block}
+.home{min-height:calc(100vh - 65px);display:flex;flex-direction:column}
+.home.active{display:flex}
+.hero{
+ flex:1;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ text-align:center;padding:45px 0 25px;
+}
+.logo{
+ width:66px;height:66px;border-radius:22px;
+ display:grid;place-items:center;
+ background:linear-gradient(145deg,#1b9e80,#075b50);
+ font-size:32px;font-weight:800;
+ box-shadow:0 8px 35px #10a37f33;
+}
+.hero h1{font-size:30px;margin:22px 0 8px;font-weight:650}
+.hero p{color:var(--muted);font-size:14px;margin:0}
+.suggestions{
+ width:100%;max-width:650px;
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:10px;margin-top:32px;
+}
+.suggestion{
+ text-align:left;padding:15px;
+ background:var(--panel);border:1px solid var(--line);
+ border-radius:15px;color:var(--text);
+}
+.suggestion b{display:block;color:var(--accent);margin-bottom:6px}
+.chat-area{width:100%;max-width:700px;margin:0 auto;padding:10px 0 160px}
+.messages{display:flex;flex-direction:column;gap:20px}
+.message{display:flex;gap:11px;align-items:flex-start}
+.avatar{
+ width:31px;height:31px;flex-shrink:0;border-radius:50%;
+ display:grid;place-items:center;background:#173c34;color:#a8f5df;
+ font-size:12px;font-weight:bold;
+}
+.bubble{
+ max-width:90%;padding:12px 15px;border-radius:16px;
+ background:var(--panel);font-size:14px;line-height:1.7;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+}
 .user{justify-content:flex-end}
-.user .avatar{order:2;background:#26364c;color:white}
-.user .bubble{background:#125079;border-radius:16px 5px 16px 16px}
-.bottom{position:fixed;bottom:0;left:0;right:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,#071321 18%);z-index:10}
-.bottom-inner{max-width:620px;margin:auto}
-.composer{display:flex;align-items:center;gap:9px;padding:8px;background:#12243a;border:1px solid #28617c;border-radius:20px}
-.composer input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:white;font-size:14px;padding:10px}
-.send{background:linear-gradient(135deg,#1b9bc7,#075078);color:white}
-.toolbar{display:flex;justify-content:space-between;padding:10px 4px 0}
-.toolbar select{background:#10243a;color:#bceeff;border:1px solid var(--line);padding:7px;border-radius:10px}
-.toolbar span{color:#8ba9bd;font-size:10px}
-.screen{display:none}.screen.active{display:block}
-.panel{background:#10243a;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:20px}
+.user .avatar{order:2;background:#263c66;color:#dbeafe}
+.user .bubble{background:#20334e}
+.message-actions button{
+ background:none;border:0;color:#91a3b9;
+ font-size:12px;padding:8px 5px 0 0;
+}
+.bottom{
+ position:fixed;bottom:0;left:0;right:0;
+ padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+ background:linear-gradient(180deg,transparent,var(--bg) 22%);
+}
+.bottom-inner{max-width:700px;margin:auto}
+.composer{
+ display:flex;align-items:center;gap:9px;
+ background:var(--panel2);border:1px solid #344256;
+ padding:8px;border-radius:25px;
+}
+.composer input{
+ flex:1;min-width:0;background:transparent;
+ border:0;outline:none;color:white;padding:10px;font-size:15px;
+}
+.send,.mic{
+ width:43px;height:43px;border:0;border-radius:50%;
+ background:var(--accent);color:white;font-size:19px;
+}
+.mic{background:#26364c}
+.toolbar{
+ display:flex;justify-content:space-between;
+ align-items:center;padding:9px 5px 0;
+}
+.toolbar select{
+ background:var(--panel);color:white;
+ border:1px solid var(--line);padding:7px;border-radius:9px;
+}
+.status{font-size:11px;color:var(--muted)}
+.page-title{font-size:25px;font-weight:650;margin:25px 0 8px}
+.page-sub{color:var(--muted);font-size:13px}
+.panel{
+ background:var(--panel);border:1px solid var(--line);
+ border-radius:17px;padding:17px;margin:16px 0;
+}
+.panel h3{font-size:16px;margin:0 0 8px}
+.panel p{color:var(--muted);font-size:13px;line-height:1.6}
+.permission{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:12px;padding:14px 0;border-bottom:1px solid var(--line);
+}
+.permission:last-child{border:0}
+.permission strong{font-size:14px}
+.permission small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.btn{
+ border:1px solid #38506b;background:#1b2b40;color:white;
+ border-radius:11px;padding:10px 13px;font-size:12px;
+}
+.btn.primary{background:var(--accent);border-color:var(--accent)}
+.btn:disabled{opacity:.5}
 .field{margin:14px 0}
-.field label{display:block;color:#86aabd;font-size:11px;margin-bottom:7px}
-.field input,.field select{width:100%;padding:13px;border-radius:12px;border:1px solid #22506b;background:#071626;color:white}
-.btn{padding:11px 15px;border-radius:12px;border:1px solid var(--line);background:#143653;color:#c9f6ff;margin:5px}
-.note,.footer{color:#7798ad;font-size:11px;text-align:center;padding:15px}
-.message-actions button{background:none;border:0;color:#76b8d1;padding:8px}
+.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
+.field input,.field select{
+ width:100%;padding:12px;background:#0b1422;
+ border:1px solid var(--line);border-radius:10px;color:white;
+}
+#cameraPreview{
+ width:100%;max-height:260px;object-fit:cover;
+ border-radius:13px;background:#05080d;display:none;margin-top:12px;
+}
+.contact-result{font-size:13px;color:#a9f4dc;white-space:pre-wrap}
+.footer{text-align:center;color:#65758b;font-size:11px;padding:20px}
+@media(max-width:500px){
+ .app{padding:0 14px}
+ .hero h1{font-size:25px}
+ .suggestions{gap:8px}
+ .suggestion{padding:12px;font-size:12px}
+}
 </style>
 </head>
+
 <body>
 <main class="app">
+
 <header class="top">
- <div class="brand">J.A.R.V.I.S<small>PERSONAL AI SYSTEM</small></div>
- <button class="profile" onclick="showScreen('profile')">◉</button>
+ <div class="brand"><span>✳</span> JARVIS</div>
+ <div class="top-actions">
+  <button class="icon-btn" onclick="showScreen('settings')" aria-label="Settings">⚙</button>
+  <button class="icon-btn" onclick="showScreen('profile')" aria-label="Profile">◉</button>
+ </div>
 </header>
 
-<section id="home" class="screen active">
- <div class="chat" id="chat">
-  <div class="welcome" id="welcome">
-   <div class="logo">J</div>
-   <h1>HELLO, I'M JARVIS</h1>
-   <p>Your personal AI assistant. How can I help you today?</p>
-   <div class="suggestions">
-    <button class="suggestion" onclick="quick('What can you do?')"><b>✦</b>What can you do?</button>
-    <button class="suggestion" onclick="quick('What is the time?')"><b>◷</b>Tell me the time</button>
-    <button class="suggestion" onclick="quick('Tell me about AI')"><b>◎</b>Explain something</button>
-    <button class="suggestion" onclick="quick('Hello JARVIS')"><b>✧</b>Say hello</button>
-   </div>
+<!-- HOME -->
+<section id="home" class="screen active home">
+ <div class="hero" id="welcome">
+  <div class="logo">J</div>
+  <h1>नमस्ते, मैं JARVIS हूँ।</h1>
+  <p>आज मैं आपकी क्या मदद कर सकता हूँ?</p>
+
+  <div class="suggestions">
+   <button class="suggestion" onclick="quick('तुम क्या-क्या कर सकते हो?')">
+    <b>✦ जानें</b>तुम क्या-क्या कर सकते हो?
+   </button>
+   <button class="suggestion" onclick="quick('आज की तारीख और समय बताओ')">
+    <b>◷ समय</b>आज की तारीख और समय
+   </button>
+   <button class="suggestion" onclick="quick('मुझे आर्टिफिशियल इंटेलिजेंस समझाओ')">
+    <b>◎ सीखें</b>AI के बारे में बताओ
+   </button>
+   <button class="suggestion" onclick="showScreen('settings')">
+    <b>⚙ सेटिंग्स</b>कैमरा और माइक्रोफोन सेट करें
+   </button>
   </div>
+ </div>
+
+ <div class="chat-area">
   <div class="messages" id="messages"></div>
  </div>
- <div class="footer">JARVIS AI • INTELLIGENCE REDEFINED</div>
+ <div class="footer">JARVIS AI · Your personal assistant</div>
 </section>
 
-<section id="profile" class="screen">
+<!-- SETTINGS -->
+<section id="settings" class="screen">
+ <h1 class="page-title">सेटिंग्स और परमिशन</h1>
+ <p class="page-sub">जिस सुविधा की ज़रूरत हो, उसे बटन दबाकर चालू करें।</p>
+
  <div class="panel">
-  <h3>YOUR PROFILE</h3>
-  <div class="field"><label>DISPLAY NAME</label><input id="displayName" placeholder="Your name"></div>
-  <div class="field"><label>REPLY LANGUAGE</label>
+  <h3>डिवाइस परमिशन</h3>
+
+  <div class="permission">
+   <div><strong>🎙 माइक्रोफोन</strong><small>आवाज़ सुनने और वॉइस कमांड के लिए</small></div>
+   <button class="btn primary" onclick="requestMicrophone()">Allow</button>
+  </div>
+
+  <div class="permission">
+   <div><strong>📷 कैमरा</strong><small>कैमरा खोलने और प्रीव्यू देखने के लिए</small></div>
+   <button class="btn primary" onclick="requestCamera()">Allow</button>
+  </div>
+
+  <video id="cameraPreview" autoplay playsinline muted></video>
+  <button class="btn" id="stopCamera" style="display:none" onclick="stopCamera()">कैमरा बंद करें</button>
+
+  <div class="permission">
+   <div><strong>👥 कॉन्टैक्ट</strong><small>केवल आपके चुने हुए कॉन्टैक्ट पढ़े जाएँगे</small></div>
+   <button class="btn primary" onclick="chooseContacts()">Choose</button>
+  </div>
+  <div id="contactResult" class="contact-result"></div>
+
+  <div class="permission">
+   <div><strong>🖥 ऐप कंट्रोल</strong><small>वेबसाइट को पूरे Android फोन का कंट्रोल नहीं मिल सकता</small></div>
+   <button class="btn" onclick="appControlInfo()">जानकारी</button>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h3>वॉइस वेक-अप</h3>
+  <p>इसे चालू करने के बाद JARVIS खुले हुए पेज पर “Hey Jarvis” सुनने की कोशिश करेगा। यह ब्राउज़र और माइक्रोफोन सपोर्ट पर निर्भर है। बैकग्राउंड में या स्क्रीन बंद होने पर इसकी गारंटी नहीं है।</p>
+  <button class="btn primary" id="wakeButton" onclick="toggleWakeWord()">वेक-अप चालू करें</button>
+  <button class="btn" onclick="stopWakeWord()">बंद करें</button>
+  <p id="wakeStatus">वेक-अप बंद है।</p>
+ </div>
+
+ <div class="panel">
+  <h3>परमिशन सुरक्षा</h3>
+  <p>कैमरा और माइक्रोफोन सिर्फ़ आपकी अनुमति के बाद शुरू होंगे। कैमरा बंद करने के लिए Stop बटन दबाएँ। कॉन्टैक्ट बिना आपकी पसंद के नहीं पढ़े जाएँगे।</p>
+ </div>
+
+ <button class="btn" onclick="showScreen('home')">← चैट पर वापस जाएँ</button>
+</section>
+
+<!-- PROFILE -->
+<section id="profile" class="screen">
+ <h1 class="page-title">आपकी प्रोफ़ाइल</h1>
+ <div class="panel">
+  <div class="field">
+   <label>आपका नाम</label>
+   <input id="displayName" placeholder="अपना नाम लिखें">
+  </div>
+  <div class="field">
+   <label>जवाब की भाषा</label>
    <select id="profileLang" onchange="setLanguage(this.value)">
-    <option value="hi-IN">Hindi</option><option value="en-IN">English</option><option value="mix">Hinglish</option>
+    <option value="hi-IN">हिंदी</option>
+    <option value="en-IN">English</option>
+    <option value="mix">Hinglish</option>
    </select>
   </div>
-  <button class="btn" onclick="saveProfile()">SAVE PROFILE</button>
-  <button class="btn" onclick="showScreen('home')">BACK TO CHAT</button>
+  <button class="btn primary" onclick="saveProfile()">सेव करें</button>
+  <button class="btn" onclick="showScreen('home')">वापस जाएँ</button>
  </div>
 </section>
 
+<!-- CHAT INPUT -->
 <div class="bottom" id="bottom">
  <div class="bottom-inner">
   <div class="composer">
-   <button class="action-btn" id="micBtn" onclick="startListening()">🎙</button>
-   <input id="userInput" placeholder="Message JARVIS..." autocomplete="off">
-   <button class="action-btn send" id="sendBtn" onclick="sendMessage()">➤</button>
+   <button class="mic" id="micBtn" onclick="startListening()" title="Speak">🎙</button>
+   <input id="userInput" placeholder="JARVIS से कुछ भी पूछें..." autocomplete="off">
+   <button class="send" onclick="sendMessage()" title="Send">↑</button>
   </div>
   <div class="toolbar">
    <select id="language" onchange="setLanguage(this.value)">
-    <option value="hi-IN">हिंदी</option><option value="en-IN">ENGLISH</option><option value="mix">HINGLISH</option>
+    <option value="hi-IN">हिंदी</option>
+    <option value="en-IN">English</option>
+    <option value="mix">Hinglish</option>
    </select>
-   <span id="voiceStatus">JARVIS is ready</span>
+   <span class="status" id="voiceStatus">JARVIS तैयार है</span>
   </div>
  </div>
 </div>
+
 </main>
 
 <script>
@@ -110,24 +292,25 @@ const AI_API_URL="https://jarvis-ai-brain.vishal1604422.workers.dev";
 let currentLanguage="hi-IN";
 let recognition=null;
 let isListening=false;
-let isSending=false;
 let history=[];
+let cameraStream=null;
+let wakeRecognition=null;
+let wakeEnabled=false;
+let isSending=false;
 
 const $=id=>document.getElementById(id);
-
-function setLanguage(lang){
- currentLanguage=lang;
- $("language").value=lang;
- $("profileLang").value=lang;
- $("voiceStatus").textContent=
-  lang==="hi-IN"?"हिंदी चालू है":
-  lang==="en-IN"?"English active":"Hinglish active";
-}
 
 function showScreen(name){
  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
  $(name).classList.add("active");
  $("bottom").style.display=name==="home"?"block":"none";
+}
+
+function setLanguage(lang){
+ currentLanguage=lang;
+ $("language").value=lang;
+ $("profileLang").value=lang;
+ $("voiceStatus").textContent=lang==="hi-IN"?"हिंदी चालू है":lang==="en-IN"?"English active":"Hinglish active";
 }
 
 function addMessage(text,type){
@@ -146,7 +329,6 @@ function addMessage(text,type){
  const span=document.createElement("span");
  span.textContent=text;
  bubble.appendChild(span);
-
  row.append(avatar,bubble);
 
  if(type!=="user"){
@@ -154,11 +336,11 @@ function addMessage(text,type){
   actions.className="message-actions";
 
   const speak=document.createElement("button");
-  speak.textContent="🔊 Listen";
+  speak.textContent="🔊 सुनें";
   speak.onclick=()=>speakText(text);
 
   const copy=document.createElement("button");
-  copy.textContent="Copy";
+  copy.textContent="कॉपी";
   copy.onclick=()=>navigator.clipboard?.writeText(text);
 
   actions.append(speak,copy);
@@ -166,31 +348,22 @@ function addMessage(text,type){
  }
 
  $("messages").appendChild(row);
- $("chat").scrollTop=$("chat").scrollHeight;
+ window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
 }
 
 function speakText(text){
- if(window.Android&&typeof Android.speak==="function"){
-  try{
-   Android.speak(text,currentLanguage==="en-IN"?"english":"hindi");
-   return;
-  }catch(e){}
- }
-
  if(!("speechSynthesis" in window))return;
-
  speechSynthesis.cancel();
-
- const u=new SpeechSynthesisUtterance(text);
- u.lang=currentLanguage==="en-IN"?"en-IN":"hi-IN";
- speechSynthesis.speak(u);
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang=currentLanguage==="en-IN"?"en-IN":"hi-IN";
+ speechSynthesis.speak(utterance);
 }
 
 function startListening(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
  if(!SR){
-  $("voiceStatus").textContent="Speech recognition unavailable";
+  $("voiceStatus").textContent="इस ब्राउज़र में Voice Recognition उपलब्ध नहीं है";
   return;
  }
 
@@ -201,11 +374,13 @@ function startListening(){
 
  recognition=new SR();
  recognition.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
+ recognition.continuous=false;
+ recognition.interimResults=false;
 
  recognition.onstart=()=>{
   isListening=true;
-  $("micBtn").style.background="#a12e45";
-  $("voiceStatus").textContent="Listening...";
+  $("voiceStatus").textContent="सुन रहा हूँ...";
+  $("micBtn").style.background="#b33b50";
  };
 
  recognition.onresult=e=>{
@@ -213,8 +388,8 @@ function startListening(){
   sendMessage();
  };
 
- recognition.onerror=()=>{
-  $("voiceStatus").textContent="Microphone error";
+ recognition.onerror=e=>{
+  $("voiceStatus").textContent="माइक्रोफोन: "+e.error;
  };
 
  recognition.onend=()=>{
@@ -222,7 +397,8 @@ function startListening(){
   $("micBtn").style.background="";
  };
 
- recognition.start();
+ try{recognition.start();}
+ catch(e){$("voiceStatus").textContent="माइक्रोफोन शुरू नहीं हुआ";}
 }
 
 function quick(text){
@@ -230,8 +406,8 @@ function quick(text){
  sendMessage();
 }
 
-function localCommand(m){
- const t=m.toLowerCase();
+function localCommand(message){
+ const t=message.toLowerCase();
 
  if(t.includes("time")||t.includes("समय")||t.includes("टाइम")){
   return "अभी समय है "+new Date().toLocaleTimeString("hi-IN");
@@ -252,114 +428,233 @@ async function sendMessage(){
 
  $("userInput").value="";
  addMessage(message,"user");
-
  history.push({role:"user",content:message});
 
- // History को सीमित रखें
- if(history.length>20){
-  history=history.slice(-20);
- }
-
  const local=localCommand(message);
-
  if(local){
   respond(local);
   return;
  }
 
  isSending=true;
- $("sendBtn").disabled=true;
- $("voiceStatus").textContent="JARVIS is thinking...";
-
- const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),95000);
+ $("voiceStatus").textContent="JARVIS सोच रहा है...";
 
  try{
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),70000);
+
   const response=await fetch(AI_API_URL,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
+   signal:controller.signal,
    body:JSON.stringify({
-    message:message,
+    message,
     language:currentLanguage,
     history:history.slice(-12).map(x=>({
      role:x.role==="assistant"?"model":"user",
      text:x.content
     }))
-   }),
-   signal:controller.signal
+   })
   });
 
-  // पहले text पढ़ें, फिर JSON parse करें
-  const raw=await response.text();
+  clearTimeout(timeout);
 
+  const raw=await response.text();
   let data;
 
-  try{
-   data=JSON.parse(raw);
-  }catch(parseError){
-   if(response.status===524){
-    throw new Error("Cloudflare Error 524: Worker ने समय पर जवाब नहीं दिया।");
-   }
-
-   if(response.status===503){
-    throw new Error("AI सर्वर अभी व्यस्त है। थोड़ी देर बाद कोशिश करें।");
-   }
-
-   throw new Error(
-    "Server ने JSON के बजाय दूसरा जवाब दिया (HTTP "+
-    response.status+"): "+raw.slice(0,180)
-   );
-  }
+  try{data=JSON.parse(raw);}
+  catch(e){throw new Error("सर्वर ने सही JSON जवाब नहीं दिया। HTTP "+response.status);}
 
   if(!response.ok||data.success===false){
-   throw new Error(data.error||"Server Error "+response.status);
+   throw new Error(data.error||"Server error "+response.status);
   }
 
   const answer=data.reply||data.response||data.text;
-
-  if(typeof answer!=="string"||!answer.trim()){
-   throw new Error("AI से खाली जवाब मिला।");
-  }
+  if(!answer)throw new Error("AI से खाली जवाब मिला");
 
   respond(answer);
 
  }catch(e){
-  console.error("JARVIS error:",e);
-
-  let errorMessage=e.message||"Unknown error";
-
-  if(e.name==="AbortError"){
-   errorMessage="Request में बहुत समय लग रहा है। Worker या Gemini सर्वर चेक करें।";
-  }
-
-  addMessage("JARVIS कनेक्शन में समस्या: "+errorMessage,"assistant");
+  console.error(e);
+  const msg=e.name==="AbortError"?"जवाब आने में बहुत समय लगा। दोबारा कोशिश करें।":e.message;
+  addMessage("JARVIS कनेक्शन में समस्या: "+msg,"assistant");
   $("voiceStatus").textContent="Connection error";
-
  }finally{
-  clearTimeout(timeout);
   isSending=false;
-  $("sendBtn").disabled=false;
  }
 }
 
 function respond(text){
  history.push({role:"assistant",content:text});
-
- if(history.length>20){
-  history=history.slice(-20);
- }
-
  addMessage(text,"assistant");
  speakText(text);
- $("voiceStatus").textContent="JARVIS is ready";
+ $("voiceStatus").textContent="JARVIS तैयार है";
 }
 
+// MICROPHONE PERMISSION TEST
+async function requestMicrophone(){
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  stream.getTracks().forEach(track=>track.stop());
+  alert("माइक्रोफोन की अनुमति मिल गई।");
+ }catch(e){
+  alert("माइक्रोफोन अनुमति नहीं मिली: "+e.message);
+ }
+}
+
+// CAMERA PERMISSION
+async function requestCamera(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia){
+   alert("इस ब्राउज़र में कैमरा उपलब्ध नहीं है। HTTPS पर खोलें।");
+   return;
+  }
+
+  stopCamera();
+
+  cameraStream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:"user"},
+   audio:false
+  });
+
+  $("cameraPreview").srcObject=cameraStream;
+  $("cameraPreview").style.display="block";
+  $("stopCamera").style.display="inline-block";
+ }catch(e){
+  alert("कैमरा अनुमति नहीं मिली: "+e.message);
+ }
+}
+
+function stopCamera(){
+ if(cameraStream){
+  cameraStream.getTracks().forEach(track=>track.stop());
+  cameraStream=null;
+ }
+ $("cameraPreview").srcObject=null;
+ $("cameraPreview").style.display="none";
+ $("stopCamera").style.display="none";
+}
+
+// CONTACT PICKER
+async function chooseContacts(){
+ if(!("contacts" in navigator)||!("ContactsManager" in window)){
+  alert("इस ब्राउज़र में Contact Picker उपलब्ध नहीं है। समर्थित Android ब्राउज़र में HTTPS पर खोलें।");
+  return;
+ }
+
+ try{
+  const contacts=await navigator.contacts.select(
+   ["name","tel","email"],
+   {multiple:true}
+  );
+
+  if(!contacts.length){
+   $("contactResult").textContent="आपने कोई कॉन्टैक्ट नहीं चुना।";
+   return;
+  }
+
+  const summary=contacts.map(c=>{
+   return (c.name?.join(", ")||"नाम नहीं")+
+    (c.tel?.length?" | "+c.tel.join(", "):"");
+  }).join("\n");
+
+  $("contactResult").textContent="आपके चुने हुए कॉन्टैक्ट:\n"+summary;
+
+ }catch(e){
+  $("contactResult").textContent="कॉन्टैक्ट नहीं पढ़े गए: "+e.message;
+ }
+}
+
+// APP CONTROL INFORMATION
+function appControlInfo(){
+ alert(
+  "यह JARVIS अभी वेबसाइट है। वेबसाइट को Android की पूरी App Control या Accessibility अनुमति नहीं मिलती। इसके लिए अलग Android APK, Android permissions और स्पष्ट सिस्टम अनुमति की ज़रूरत होगी।"
+ );
+}
+
+// WAKE WORD
+function toggleWakeWord(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+ if(!SR){
+  $("wakeStatus").textContent="इस ब्राउज़र में Wake Word उपलब्ध नहीं है।";
+  return;
+ }
+
+ if(wakeEnabled){
+  stopWakeWord();
+  return;
+ }
+
+ try{
+  wakeRecognition=new SR();
+  wakeRecognition.lang="en-IN";
+  wakeRecognition.continuous=true;
+  wakeRecognition.interimResults=true;
+
+  wakeRecognition.onstart=()=>{
+   wakeEnabled=true;
+   $("wakeButton").textContent="वेक-अप बंद करें";
+   $("wakeStatus").textContent="सुन रहा हूँ। “Hey Jarvis” बोलें।";
+  };
+
+  wakeRecognition.onresult=e=>{
+   let transcript="";
+
+   for(let i=e.resultIndex;i<e.results.length;i++){
+    transcript+=e.results[i][0].transcript+" ";
+   }
+
+   const text=transcript.trim();
+   if(/hey\s*jarvis|jarvis/i.test(text)){
+    const command=text.replace(/hey\s*jarvis|jarvis/ig,"").trim();
+
+    if(command){
+     $("userInput").value=command;
+     sendMessage();
+    }else{
+     $("voiceStatus").textContent="जी, बताइए।";
+    }
+   }
+  };
+
+  wakeRecognition.onerror=e=>{
+   $("wakeStatus").textContent="Voice error: "+e.error;
+  };
+
+  wakeRecognition.onend=()=>{
+   if(wakeEnabled){
+    try{wakeRecognition.start();}catch(e){}
+   }
+  };
+
+  wakeRecognition.start();
+
+ }catch(e){
+  $("wakeStatus").textContent="Wake Word शुरू नहीं हो पाया।";
+ }
+}
+
+function stopWakeWord(){
+ wakeEnabled=false;
+
+ if(wakeRecognition){
+  wakeRecognition.onend=null;
+  try{wakeRecognition.stop();}catch(e){}
+  wakeRecognition=null;
+ }
+
+ $("wakeButton").textContent="वेक-अप चालू करें";
+ $("wakeStatus").textContent="वेक-अप बंद है।";
+}
+
+// PROFILE
 function saveProfile(){
  localStorage.setItem("jarvisProfile",JSON.stringify({
   name:$("displayName").value,
   language:currentLanguage
  }));
- $("voiceStatus").textContent="Profile saved";
+ alert("प्रोफ़ाइल सेव हो गई।");
 }
 
 function loadProfile(){
@@ -372,6 +667,11 @@ function loadProfile(){
 
 $("userInput").addEventListener("keydown",e=>{
  if(e.key==="Enter")sendMessage();
+});
+
+window.addEventListener("beforeunload",()=>{
+ stopCamera();
+ stopWakeWord();
 });
 
 loadProfile();
