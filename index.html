@@ -3,7 +3,7 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080d18">
 <title>JARVIS AI</title>
 
@@ -14,17 +14,25 @@
  --line:#263244;--blue:#2563eb;
 }
 *{box-sizing:border-box}
+html,body{
+ width:100%;height:100%;min-height:100%;margin:0;padding:0;
+}
+html{background:var(--bg)}
 body{
+ min-height:100vh;min-height:100dvh;
+ overflow-x:hidden;overscroll-behavior-y:contain;
+
  margin:0;background:var(--bg);color:var(--text);
  font-family:system-ui,-apple-system,Arial,sans-serif;
  min-height:100vh;
 }
 button,input,select{font:inherit}
 button{cursor:pointer}
-.app{max-width:900px;min-height:100vh;margin:auto;padding:0 18px}
+.app{width:100%;max-width:none;min-height:100vh;min-height:100dvh;margin:0;padding:0 14px}
 .top{
- height:65px;display:flex;align-items:center;
+ height:56px;min-height:56px;display:flex;align-items:center;
  justify-content:space-between;background:var(--bg);
+ margin:0;padding:0;
 }
 .brand{font-size:20px;font-weight:750;letter-spacing:1px}
 .brand span{color:var(--accent)}
@@ -36,7 +44,7 @@ button{cursor:pointer}
 }
 .screen{display:none}
 .screen.active{display:block}
-.home{min-height:calc(100vh - 65px);display:flex;flex-direction:column}
+.home{min-height:calc(100vh - 56px);min-height:calc(100dvh - 56px);display:flex;flex-direction:column}
 .home.active{display:flex}
 .hero{
  flex:1;display:flex;flex-direction:column;
@@ -187,25 +195,26 @@ button{cursor:pointer}
 <main class="app">
 
 <header class="top">
- <div class="brand"><span>✳</span> JARVIS</div>
+ <div class="brand"><span>âœ³</span> JARVIS</div>
  <div class="top-actions">
-  <button class="icon-btn" onclick="showScreen('settings')" aria-label="Settings">⚙</button>
-  <button class="icon-btn" onclick="showScreen('profile')" aria-label="Profile">◉</button>
+  <button class="icon-btn" onclick="showScreen('settings')" aria-label="Settings">âš™</button>
+  <button class="icon-btn" onclick="toggleFullscreen()" aria-label="Toggle fullscreen" title="Fullscreen">â›¶</button>
+  <button class="icon-btn" onclick="showScreen('profile')" aria-label="Profile">â—‰</button>
  </div>
 </header>
 
 <!-- UPDATE PANEL -->
 <div class="update-panel" id="updatePanel">
- <div class="update-title" id="updateTitle">JARVIS अपडेट</div>
+ <div class="update-title" id="updateTitle">JARVIS à¤…à¤ªà¤¡à¥‡à¤Ÿ</div>
  <div class="update-message" id="updateMessage">
-  नया अपडेट उपलब्ध है।
+  à¤¨à¤¯à¤¾ à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¹à¥ˆà¥¤
  </div>
  <div class="update-actions">
   <button class="update-btn" id="updateNowBtn" onclick="applyUpdate()">
    Update Now
   </button>
   <button class="update-check-btn" onclick="checkForUpdate(true)">
-   फिर से चेक करें
+   à¤«à¤¿à¤° à¤¸à¥‡ à¤šà¥‡à¤• à¤•à¤°à¥‡à¤‚
   </button>
  </div>
 </div>
@@ -215,21 +224,21 @@ button{cursor:pointer}
 <section id="home" class="screen active home">
  <div class="hero" id="welcome">
   <div class="logo">J</div>
-  <h1>नमस्ते, मैं JARVIS हूँ।</h1>
-  <p>आज मैं आपकी क्या मदद कर सकता हूँ?</p>
+  <h1>à¤¨à¤®à¤¸à¥à¤¤à¥‡, à¤®à¥ˆà¤‚ JARVIS à¤¹à¥‚à¤à¥¤</h1>
+  <p>à¤†à¤œ à¤®à¥ˆà¤‚ à¤†à¤ªà¤•à¥€ à¤•à¥à¤¯à¤¾ à¤®à¤¦à¤¦ à¤•à¤° à¤¸à¤•à¤¤à¤¾ à¤¹à¥‚à¤?</p>
 
   <div class="suggestions">
-   <button class="suggestion" onclick="quick('तुम क्या-क्या कर सकते हो?')">
-    <b>✦ जानें</b>तुम क्या-क्या कर सकते हो?
+   <button class="suggestion" onclick="quick('à¤¤à¥à¤® à¤•à¥à¤¯à¤¾-à¤•à¥à¤¯à¤¾ à¤•à¤° à¤¸à¤•à¤¤à¥‡ à¤¹à¥‹?')">
+    <b>âœ¦ à¤œà¤¾à¤¨à¥‡à¤‚</b>à¤¤à¥à¤® à¤•à¥à¤¯à¤¾-à¤•à¥à¤¯à¤¾ à¤•à¤° à¤¸à¤•à¤¤à¥‡ à¤¹à¥‹?
    </button>
-   <button class="suggestion" onclick="quick('आज की तारीख और समय बताओ')">
-    <b>◷ समय</b>आज की तारीख और समय
+   <button class="suggestion" onclick="quick('à¤†à¤œ à¤•à¥€ à¤¤à¤¾à¤°à¥€à¤– à¤”à¤° à¤¸à¤®à¤¯ à¤¬à¤¤à¤¾à¤“')">
+    <b>â—· à¤¸à¤®à¤¯</b>à¤†à¤œ à¤•à¥€ à¤¤à¤¾à¤°à¥€à¤– à¤”à¤° à¤¸à¤®à¤¯
    </button>
-   <button class="suggestion" onclick="quick('मुझे आर्टिफिशियल इंटेलिजेंस समझाओ')">
-    <b>◎ सीखें</b>AI के बारे में बताओ
+   <button class="suggestion" onclick="quick('à¤®à¥à¤à¥‡ à¤†à¤°à¥à¤Ÿà¤¿à¤«à¤¿à¤¶à¤¿à¤¯à¤² à¤‡à¤‚à¤Ÿà¥‡à¤²à¤¿à¤œà¥‡à¤‚à¤¸ à¤¸à¤®à¤à¤¾à¤“')">
+    <b>â—Ž à¤¸à¥€à¤–à¥‡à¤‚</b>AI à¤•à¥‡ à¤¬à¤¾à¤°à¥‡ à¤®à¥‡à¤‚ à¤¬à¤¤à¤¾à¤“
    </button>
    <button class="suggestion" onclick="showScreen('settings')">
-    <b>⚙ सेटिंग्स</b>कैमरा और माइक्रोफोन सेट करें
+    <b>âš™ à¤¸à¥‡à¤Ÿà¤¿à¤‚à¤—à¥à¤¸</b>à¤•à¥ˆà¤®à¤°à¤¾ à¤”à¤° à¤®à¤¾à¤‡à¤•à¥à¤°à¥‹à¤«à¥‹à¤¨ à¤¸à¥‡à¤Ÿ à¤•à¤°à¥‡à¤‚
    </button>
   </div>
  </div>
@@ -237,85 +246,85 @@ button{cursor:pointer}
  <div class="chat-area">
   <div class="messages" id="messages"></div>
  </div>
- <div class="footer">JARVIS AI · Your personal assistant</div>
+ <div class="footer">JARVIS AI Â· Your personal assistant</div>
 </section>
 
 <!-- SETTINGS -->
 <section id="settings" class="screen">
- <h1 class="page-title">सेटिंग्स और परमिशन</h1>
- <p class="page-sub">जिस सुविधा की ज़रूरत हो, उसे बटन दबाकर चालू करें।</p>
+ <h1 class="page-title">à¤¸à¥‡à¤Ÿà¤¿à¤‚à¤—à¥à¤¸ à¤”à¤° à¤ªà¤°à¤®à¤¿à¤¶à¤¨</h1>
+ <p class="page-sub">à¤œà¤¿à¤¸ à¤¸à¥à¤µà¤¿à¤§à¤¾ à¤•à¥€ à¤œà¤¼à¤°à¥‚à¤°à¤¤ à¤¹à¥‹, à¤‰à¤¸à¥‡ à¤¬à¤Ÿà¤¨ à¤¦à¤¬à¤¾à¤•à¤° à¤šà¤¾à¤²à¥‚ à¤•à¤°à¥‡à¤‚à¥¤</p>
 
  <div class="panel">
-  <h3>ऐप अपडेट</h3>
-  <p>नया वर्ज़न उपलब्ध है या नहीं, अभी चेक करें।</p>
+  <h3>à¤à¤ª à¤…à¤ªà¤¡à¥‡à¤Ÿ</h3>
+  <p>à¤¨à¤¯à¤¾ à¤µà¤°à¥à¤œà¤¼à¤¨ à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¹à¥ˆ à¤¯à¤¾ à¤¨à¤¹à¥€à¤‚, à¤…à¤­à¥€ à¤šà¥‡à¤• à¤•à¤°à¥‡à¤‚à¥¤</p>
   <button class="btn primary" onclick="checkForUpdate(true)">
-   अपडेट चेक करें
+   à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤šà¥‡à¤• à¤•à¤°à¥‡à¤‚
   </button>
-  <p id="settingsUpdateStatus">अपडेट की जाँच अभी नहीं हुई है।</p>
+  <p id="settingsUpdateStatus">à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤•à¥€ à¤œà¤¾à¤à¤š à¤…à¤­à¥€ à¤¨à¤¹à¥€à¤‚ à¤¹à¥à¤ˆ à¤¹à¥ˆà¥¤</p>
  </div>
 
  <div class="panel">
-  <h3>डिवाइस परमिशन</h3>
+  <h3>à¤¡à¤¿à¤µà¤¾à¤‡à¤¸ à¤ªà¤°à¤®à¤¿à¤¶à¤¨</h3>
 
   <div class="permission">
-   <div><strong>🎙 माइक्रोफोन</strong><small>आवाज़ सुनने और वॉइस कमांड के लिए</small></div>
+   <div><strong>ðŸŽ™ à¤®à¤¾à¤‡à¤•à¥à¤°à¥‹à¤«à¥‹à¤¨</strong><small>à¤†à¤µà¤¾à¤œà¤¼ à¤¸à¥à¤¨à¤¨à¥‡ à¤”à¤° à¤µà¥‰à¤‡à¤¸ à¤•à¤®à¤¾à¤‚à¤¡ à¤•à¥‡ à¤²à¤¿à¤</small></div>
    <button class="btn primary" onclick="requestMicrophone()">Allow</button>
   </div>
 
   <div class="permission">
-   <div><strong>📷 कैमरा</strong><small>कैमरा खोलने और प्रीव्यू देखने के लिए</small></div>
+   <div><strong>ðŸ“· à¤•à¥ˆà¤®à¤°à¤¾</strong><small>à¤•à¥ˆà¤®à¤°à¤¾ à¤–à¥‹à¤²à¤¨à¥‡ à¤”à¤° à¤ªà¥à¤°à¥€à¤µà¥à¤¯à¥‚ à¤¦à¥‡à¤–à¤¨à¥‡ à¤•à¥‡ à¤²à¤¿à¤</small></div>
    <button class="btn primary" onclick="requestCamera()">Allow</button>
   </div>
 
   <video id="cameraPreview" autoplay playsinline muted></video>
-  <button class="btn" id="stopCamera" style="display:none" onclick="stopCamera()">कैमरा बंद करें</button>
+  <button class="btn" id="stopCamera" style="display:none" onclick="stopCamera()">à¤•à¥ˆà¤®à¤°à¤¾ à¤¬à¤‚à¤¦ à¤•à¤°à¥‡à¤‚</button>
 
   <div class="permission">
-   <div><strong>👥 कॉन्टैक्ट</strong><small>केवल आपके चुने हुए कॉन्टैक्ट पढ़े जाएँगे</small></div>
+   <div><strong>ðŸ‘¥ à¤•à¥‰à¤¨à¥à¤Ÿà¥ˆà¤•à¥à¤Ÿ</strong><small>à¤•à¥‡à¤µà¤² à¤†à¤ªà¤•à¥‡ à¤šà¥à¤¨à¥‡ à¤¹à¥à¤ à¤•à¥‰à¤¨à¥à¤Ÿà¥ˆà¤•à¥à¤Ÿ à¤ªà¤¢à¤¼à¥‡ à¤œà¤¾à¤à¤à¤—à¥‡</small></div>
    <button class="btn primary" onclick="chooseContacts()">Choose</button>
   </div>
   <div id="contactResult" class="contact-result"></div>
 
   <div class="permission">
-   <div><strong>🖥 ऐप कंट्रोल</strong><small>वेबसाइट को पूरे Android फोन का कंट्रोल नहीं मिल सकता</small></div>
-   <button class="btn" onclick="appControlInfo()">जानकारी</button>
+   <div><strong>ðŸ–¥ à¤à¤ª à¤•à¤‚à¤Ÿà¥à¤°à¥‹à¤²</strong><small>à¤µà¥‡à¤¬à¤¸à¤¾à¤‡à¤Ÿ à¤•à¥‹ à¤ªà¥‚à¤°à¥‡ Android à¤«à¥‹à¤¨ à¤•à¤¾ à¤•à¤‚à¤Ÿà¥à¤°à¥‹à¤² à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤² à¤¸à¤•à¤¤à¤¾</small></div>
+   <button class="btn" onclick="appControlInfo()">à¤œà¤¾à¤¨à¤•à¤¾à¤°à¥€</button>
   </div>
  </div>
 
  <div class="panel">
-  <h3>वॉइस वेक-अप</h3>
-  <p>इसे चालू करने के बाद JARVIS खुले हुए पेज पर “Hey Jarvis” सुनने की कोशिश करेगा। यह ब्राउज़र और माइक्रोफोन सपोर्ट पर निर्भर है। बैकग्राउंड में या स्क्रीन बंद होने पर इसकी गारंटी नहीं है।</p>
-  <button class="btn primary" id="wakeButton" onclick="toggleWakeWord()">वेक-अप चालू करें</button>
-  <button class="btn" onclick="stopWakeWord()">बंद करें</button>
-  <p id="wakeStatus">वेक-अप बंद है।</p>
+  <h3>à¤µà¥‰à¤‡à¤¸ à¤µà¥‡à¤•-à¤…à¤ª</h3>
+  <p>à¤‡à¤¸à¥‡ à¤šà¤¾à¤²à¥‚ à¤•à¤°à¤¨à¥‡ à¤•à¥‡ à¤¬à¤¾à¤¦ JARVIS à¤–à¥à¤²à¥‡ à¤¹à¥à¤ à¤ªà¥‡à¤œ à¤ªà¤° â€œHey Jarvisâ€ à¤¸à¥à¤¨à¤¨à¥‡ à¤•à¥€ à¤•à¥‹à¤¶à¤¿à¤¶ à¤•à¤°à¥‡à¤—à¤¾à¥¤ à¤¯à¤¹ à¤¬à¥à¤°à¤¾à¤‰à¤œà¤¼à¤° à¤”à¤° à¤®à¤¾à¤‡à¤•à¥à¤°à¥‹à¤«à¥‹à¤¨ à¤¸à¤ªà¥‹à¤°à¥à¤Ÿ à¤ªà¤° à¤¨à¤¿à¤°à¥à¤­à¤° à¤¹à¥ˆà¥¤ à¤¬à¥ˆà¤•à¤—à¥à¤°à¤¾à¤‰à¤‚à¤¡ à¤®à¥‡à¤‚ à¤¯à¤¾ à¤¸à¥à¤•à¥à¤°à¥€à¤¨ à¤¬à¤‚à¤¦ à¤¹à¥‹à¤¨à¥‡ à¤ªà¤° à¤‡à¤¸à¤•à¥€ à¤—à¤¾à¤°à¤‚à¤Ÿà¥€ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆà¥¤</p>
+  <button class="btn primary" id="wakeButton" onclick="toggleWakeWord()">à¤µà¥‡à¤•-à¤…à¤ª à¤šà¤¾à¤²à¥‚ à¤•à¤°à¥‡à¤‚</button>
+  <button class="btn" onclick="stopWakeWord()">à¤¬à¤‚à¤¦ à¤•à¤°à¥‡à¤‚</button>
+  <p id="wakeStatus">à¤µà¥‡à¤•-à¤…à¤ª à¤¬à¤‚à¤¦ à¤¹à¥ˆà¥¤</p>
  </div>
 
  <div class="panel">
-  <h3>परमिशन सुरक्षा</h3>
-  <p>कैमरा और माइक्रोफोन सिर्फ़ आपकी अनुमति के बाद शुरू होंगे। कैमरा बंद करने के लिए Stop बटन दबाएँ। कॉन्टैक्ट बिना आपकी पसंद के नहीं पढ़े जाएँगे।</p>
+  <h3>à¤ªà¤°à¤®à¤¿à¤¶à¤¨ à¤¸à¥à¤°à¤•à¥à¤·à¤¾</h3>
+  <p>à¤•à¥ˆà¤®à¤°à¤¾ à¤”à¤° à¤®à¤¾à¤‡à¤•à¥à¤°à¥‹à¤«à¥‹à¤¨ à¤¸à¤¿à¤°à¥à¤«à¤¼ à¤†à¤ªà¤•à¥€ à¤…à¤¨à¥à¤®à¤¤à¤¿ à¤•à¥‡ à¤¬à¤¾à¤¦ à¤¶à¥à¤°à¥‚ à¤¹à¥‹à¤‚à¤—à¥‡à¥¤ à¤•à¥ˆà¤®à¤°à¤¾ à¤¬à¤‚à¤¦ à¤•à¤°à¤¨à¥‡ à¤•à¥‡ à¤²à¤¿à¤ Stop à¤¬à¤Ÿà¤¨ à¤¦à¤¬à¤¾à¤à¤à¥¤ à¤•à¥‰à¤¨à¥à¤Ÿà¥ˆà¤•à¥à¤Ÿ à¤¬à¤¿à¤¨à¤¾ à¤†à¤ªà¤•à¥€ à¤ªà¤¸à¤‚à¤¦ à¤•à¥‡ à¤¨à¤¹à¥€à¤‚ à¤ªà¤¢à¤¼à¥‡ à¤œà¤¾à¤à¤à¤—à¥‡à¥¤</p>
  </div>
 
- <button class="btn" onclick="showScreen('home')">← चैट पर वापस जाएँ</button>
+ <button class="btn" onclick="showScreen('home')">â† à¤šà¥ˆà¤Ÿ à¤ªà¤° à¤µà¤¾à¤ªà¤¸ à¤œà¤¾à¤à¤</button>
 </section>
 
 <!-- PROFILE -->
 <section id="profile" class="screen">
- <h1 class="page-title">आपकी प्रोफ़ाइल</h1>
+ <h1 class="page-title">à¤†à¤ªà¤•à¥€ à¤ªà¥à¤°à¥‹à¤«à¤¼à¤¾à¤‡à¤²</h1>
  <div class="panel">
   <div class="field">
-   <label>आपका नाम</label>
-   <input id="displayName" placeholder="अपना नाम लिखें">
+   <label>à¤†à¤ªà¤•à¤¾ à¤¨à¤¾à¤®</label>
+   <input id="displayName" placeholder="à¤…à¤ªà¤¨à¤¾ à¤¨à¤¾à¤® à¤²à¤¿à¤–à¥‡à¤‚">
   </div>
   <div class="field">
-   <label>जवाब की भाषा</label>
+   <label>à¤œà¤µà¤¾à¤¬ à¤•à¥€ à¤­à¤¾à¤·à¤¾</label>
    <select id="profileLang" onchange="setLanguage(this.value)">
-    <option value="hi-IN">हिंदी</option>
+    <option value="hi-IN">à¤¹à¤¿à¤‚à¤¦à¥€</option>
     <option value="en-IN">English</option>
     <option value="mix">Hinglish</option>
    </select>
   </div>
-  <button class="btn primary" onclick="saveProfile()">सेव करें</button>
-  <button class="btn" onclick="showScreen('home')">वापस जाएँ</button>
+  <button class="btn primary" onclick="saveProfile()">à¤¸à¥‡à¤µ à¤•à¤°à¥‡à¤‚</button>
+  <button class="btn" onclick="showScreen('home')">à¤µà¤¾à¤ªà¤¸ à¤œà¤¾à¤à¤</button>
  </div>
 </section>
 
@@ -323,17 +332,17 @@ button{cursor:pointer}
 <div class="bottom" id="bottom">
  <div class="bottom-inner">
   <div class="composer">
-   <button class="mic" id="micBtn" onclick="startListening()" title="Speak">🎙</button>
-   <input id="userInput" placeholder="JARVIS से कुछ भी पूछें..." autocomplete="off">
-   <button class="send" onclick="sendMessage()" title="Send">↑</button>
+   <button class="mic" id="micBtn" onclick="startListening()" title="Speak">ðŸŽ™</button>
+   <input id="userInput" placeholder="JARVIS à¤¸à¥‡ à¤•à¥à¤› à¤­à¥€ à¤ªà¥‚à¤›à¥‡à¤‚..." autocomplete="off">
+   <button class="send" onclick="sendMessage()" title="Send">â†‘</button>
   </div>
   <div class="toolbar">
    <select id="language" onchange="setLanguage(this.value)">
-    <option value="hi-IN">हिंदी</option>
+    <option value="hi-IN">à¤¹à¤¿à¤‚à¤¦à¥€</option>
     <option value="en-IN">English</option>
     <option value="mix">Hinglish</option>
    </select>
-   <span class="status" id="voiceStatus">JARVIS तैयार है</span>
+   <span class="status" id="voiceStatus">JARVIS à¤¤à¥ˆà¤¯à¤¾à¤° à¤¹à¥ˆ</span>
   </div>
  </div>
 </div>
@@ -344,7 +353,7 @@ button{cursor:pointer}
 const AI_API_URL="https://jarvis-ai-brain.vishal1604422.workers.dev";
 
 /* UPDATE CONFIGURATION */
-const APP_VERSION="1.0.0";
+const APP_VERSION="1.0.1";
 const VERSION_URL="https://raw.githubusercontent.com/vishal1604422-del/JARVIS-AI-ASSISTANT/main/version.json";
 
 let latestVersion=null;
@@ -380,8 +389,8 @@ async function checkForUpdate(manual=false){
  const status=$("updateStatus");
  const settingsStatus=$("settingsUpdateStatus");
 
- if(status)status.textContent="अपडेट चेक हो रहा है...";
- if(settingsStatus)settingsStatus.textContent="अपडेट चेक हो रहा है...";
+ if(status)status.textContent="à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤šà¥‡à¤• à¤¹à¥‹ à¤°à¤¹à¤¾ à¤¹à¥ˆ...";
+ if(settingsStatus)settingsStatus.textContent="à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤šà¥‡à¤• à¤¹à¥‹ à¤°à¤¹à¤¾ à¤¹à¥ˆ...";
 
  try{
   const url=VERSION_URL+"?nocache="+Date.now();
@@ -393,13 +402,13 @@ async function checkForUpdate(manual=false){
   });
 
   if(!response.ok){
-   throw new Error("Version file नहीं मिली: HTTP "+response.status);
+   throw new Error("Version file à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¥€: HTTP "+response.status);
   }
 
   const data=await response.json();
 
   if(!data.version){
-   throw new Error("version.json में version नहीं मिला");
+   throw new Error("version.json à¤®à¥‡à¤‚ version à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¤¾");
   }
 
   latestVersion=String(data.version);
@@ -408,30 +417,30 @@ async function checkForUpdate(manual=false){
    updateAvailable=true;
 
    $("updatePanel").classList.add("show");
-   $("updateTitle").textContent="🎉 नया JARVIS अपडेट उपलब्ध है!";
+   $("updateTitle").textContent="ðŸŽ‰ à¤¨à¤¯à¤¾ JARVIS à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¹à¥ˆ!";
    $("updateMessage").textContent=
-    "नया वर्ज़न "+latestVersion+" उपलब्ध है। अभी अपडेट करें।";
+    "à¤¨à¤¯à¤¾ à¤µà¤°à¥à¤œà¤¼à¤¨ "+latestVersion+" à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¹à¥ˆà¥¤ à¤…à¤­à¥€ à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤•à¤°à¥‡à¤‚à¥¤";
 
-   if(status)status.textContent="नया अपडेट उपलब्ध: "+latestVersion;
-   if(settingsStatus)settingsStatus.textContent="नया अपडेट उपलब्ध: "+latestVersion;
+   if(status)status.textContent="à¤¨à¤¯à¤¾ à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤‰à¤ªà¤²à¤¬à¥à¤§: "+latestVersion;
+   if(settingsStatus)settingsStatus.textContent="à¤¨à¤¯à¤¾ à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤‰à¤ªà¤²à¤¬à¥à¤§: "+latestVersion;
 
   }else{
    updateAvailable=false;
    $("updatePanel").classList.remove("show");
 
-   if(status)status.textContent="✓ आपका JARVIS नवीनतम वर्ज़न पर है।";
-   if(settingsStatus)settingsStatus.textContent="आपका ऐप अपडेटेड है।";
+   if(status)status.textContent="âœ“ à¤†à¤ªà¤•à¤¾ JARVIS à¤¨à¤µà¥€à¤¨à¤¤à¤® à¤µà¤°à¥à¤œà¤¼à¤¨ à¤ªà¤° à¤¹à¥ˆà¥¤";
+   if(settingsStatus)settingsStatus.textContent="à¤†à¤ªà¤•à¤¾ à¤à¤ª à¤…à¤ªà¤¡à¥‡à¤Ÿà¥‡à¤¡ à¤¹à¥ˆà¥¤";
 
    if(manual){
-    alert("आपका JARVIS पहले से नवीनतम वर्ज़न पर है।");
+    alert("à¤†à¤ªà¤•à¤¾ JARVIS à¤ªà¤¹à¤²à¥‡ à¤¸à¥‡ à¤¨à¤µà¥€à¤¨à¤¤à¤® à¤µà¤°à¥à¤œà¤¼à¤¨ à¤ªà¤° à¤¹à¥ˆà¥¤");
    }
   }
 
  }catch(error){
   console.error("Update check error:",error);
 
-  if(status)status.textContent="अपडेट चेक नहीं हो पाया। इंटरनेट चेक करें।";
-  if(settingsStatus)settingsStatus.textContent="अपडेट चेक नहीं हो पाया।";
+  if(status)status.textContent="à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤šà¥‡à¤• à¤¨à¤¹à¥€à¤‚ à¤¹à¥‹ à¤ªà¤¾à¤¯à¤¾à¥¤ à¤‡à¤‚à¤Ÿà¤°à¤¨à¥‡à¤Ÿ à¤šà¥‡à¤• à¤•à¤°à¥‡à¤‚à¥¤";
+  if(settingsStatus)settingsStatus.textContent="à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤šà¥‡à¤• à¤¨à¤¹à¥€à¤‚ à¤¹à¥‹ à¤ªà¤¾à¤¯à¤¾à¥¤";
  }
 }
 
@@ -442,7 +451,7 @@ function applyUpdate(){
   return;
  }
 
- if(!confirm("JARVIS को नए वर्ज़न में अपडेट करना है?")){
+ if(!confirm("JARVIS à¤•à¥‹ à¤¨à¤ à¤µà¤°à¥à¤œà¤¼à¤¨ à¤®à¥‡à¤‚ à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤•à¤°à¤¨à¤¾ à¤¹à¥ˆ?")){
   return;
  }
 
@@ -453,13 +462,45 @@ function applyUpdate(){
  const currentUrl=new URL(window.location.href);
  currentUrl.searchParams.set("jarvis_update",Date.now());
 
- $("updateNowBtn").textContent="लोड हो रहा है...";
+ $("updateNowBtn").textContent="à¤²à¥‹à¤¡ à¤¹à¥‹ à¤°à¤¹à¤¾ à¤¹à¥ˆ...";
  $("updateNowBtn").disabled=true;
 
  window.location.replace(currentUrl.toString());
 }
 
 /* NORMAL APP FUNCTIONS */
+/* FULLSCREEN: requests immersive browser/WebView fullscreen from a user gesture. */
+async function toggleFullscreen(){
+ const root=document.documentElement;
+ try{
+  if(document.fullscreenElement || document.webkitFullscreenElement){
+   if(document.exitFullscreen) await document.exitFullscreen();
+   else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+   return;
+  }
+
+  if(root.requestFullscreen){
+   await root.requestFullscreen({navigationUI:"hide"});
+  }else if(root.webkitRequestFullscreen){
+   root.webkitRequestFullscreen();
+  }else{
+   alert("à¤‡à¤¸ APK/WebView à¤®à¥‡à¤‚ HTML Fullscreen API à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆà¥¤ APK à¤¬à¤¨à¤¾à¤¨à¥‡ à¤µà¤¾à¤²à¥‡ à¤à¤ª à¤®à¥‡à¤‚ Hide Status Bar / Immersive Fullscreen à¤šà¤¾à¤²à¥‚ à¤•à¤°à¤¨à¤¾ à¤¹à¥‹à¤—à¤¾à¥¤");
+   return;
+  }
+ }catch(error){
+  console.warn("Fullscreen request failed:",error);
+  alert("à¤«à¥‹à¤¨ à¤•à¤¾ Status Bar à¤‡à¤¸ WebView à¤¸à¥‡ hide à¤¨à¤¹à¥€à¤‚ à¤¹à¥à¤†à¥¤ APK wrapper à¤®à¥‡à¤‚ Native Immersive Fullscreen à¤¸à¤ªà¥‹à¤°à¥à¤Ÿ à¤šà¤¾à¤²à¥‚ à¤•à¤°à¤¨à¤¾ à¤¹à¥‹à¤—à¤¾à¥¤");
+ }
+}
+
+/* Android browsers require a real user gesture; try fullscreen on the first tap. */
+document.addEventListener("pointerdown",function firstFullscreenTap(){
+ const root=document.documentElement;
+ if(!document.fullscreenElement && root.requestFullscreen){
+  root.requestFullscreen({navigationUI:"hide"}).catch(()=>{});
+ }
+},{once:true,capture:true});
+
 function showScreen(name){
  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
  $(name).classList.add("active");
@@ -470,7 +511,7 @@ function setLanguage(lang){
  currentLanguage=lang;
  $("language").value=lang;
  $("profileLang").value=lang;
- $("voiceStatus").textContent=lang==="hi-IN"?"हिंदी चालू है":lang==="en-IN"?"English active":"Hinglish active";
+ $("voiceStatus").textContent=lang==="hi-IN"?"à¤¹à¤¿à¤‚à¤¦à¥€ à¤šà¤¾à¤²à¥‚ à¤¹à¥ˆ":lang==="en-IN"?"English active":"Hinglish active";
 }
 
 function addMessage(text,type){
@@ -496,11 +537,11 @@ function addMessage(text,type){
   actions.className="message-actions";
 
   const speak=document.createElement("button");
-  speak.textContent="🔊 सुनें";
+  speak.textContent="ðŸ”Š à¤¸à¥à¤¨à¥‡à¤‚";
   speak.onclick=()=>speakText(text);
 
   const copy=document.createElement("button");
-  copy.textContent="कॉपी";
+  copy.textContent="à¤•à¥‰à¤ªà¥€";
   copy.onclick=()=>navigator.clipboard?.writeText(text);
 
   actions.append(speak,copy);
@@ -523,7 +564,7 @@ function startListening(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
  if(!SR){
-  $("voiceStatus").textContent="इस ब्राउज़र में Voice Recognition उपलब्ध नहीं है";
+  $("voiceStatus").textContent="à¤‡à¤¸ à¤¬à¥à¤°à¤¾à¤‰à¤œà¤¼à¤° à¤®à¥‡à¤‚ Voice Recognition à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆ";
   return;
  }
 
@@ -539,7 +580,7 @@ function startListening(){
 
  recognition.onstart=()=>{
   isListening=true;
-  $("voiceStatus").textContent="सुन रहा हूँ...";
+  $("voiceStatus").textContent="à¤¸à¥à¤¨ à¤°à¤¹à¤¾ à¤¹à¥‚à¤...";
   $("micBtn").style.background="#b33b50";
  };
 
@@ -549,7 +590,7 @@ function startListening(){
  };
 
  recognition.onerror=e=>{
-  $("voiceStatus").textContent="माइक्रोफोन: "+e.error;
+  $("voiceStatus").textContent="à¤®à¤¾à¤‡à¤•à¥à¤°à¥‹à¤«à¥‹à¤¨: "+e.error;
  };
 
  recognition.onend=()=>{
@@ -558,7 +599,7 @@ function startListening(){
  };
 
  try{recognition.start();}
- catch(e){$("voiceStatus").textContent="माइक्रोफोन शुरू नहीं हुआ";}
+ catch(e){$("voiceStatus").textContent="à¤®à¤¾à¤‡à¤•à¥à¤°à¥‹à¤«à¥‹à¤¨ à¤¶à¥à¤°à¥‚ à¤¨à¤¹à¥€à¤‚ à¤¹à¥à¤†";}
 }
 
 function quick(text){
@@ -569,12 +610,12 @@ function quick(text){
 function localCommand(message){
  const t=message.toLowerCase();
 
- if(t.includes("time")||t.includes("समय")||t.includes("टाइम")){
-  return "अभी समय है "+new Date().toLocaleTimeString("hi-IN");
+ if(t.includes("time")||t.includes("à¤¸à¤®à¤¯")||t.includes("à¤Ÿà¤¾à¤‡à¤®")){
+  return "à¤…à¤­à¥€ à¤¸à¤®à¤¯ à¤¹à¥ˆ "+new Date().toLocaleTimeString("hi-IN");
  }
 
- if(t.includes("date")||t.includes("तारीख")){
-  return "आज "+new Date().toLocaleDateString("hi-IN",{dateStyle:"full"})+" है।";
+ if(t.includes("date")||t.includes("à¤¤à¤¾à¤°à¥€à¤–")){
+  return "à¤†à¤œ "+new Date().toLocaleDateString("hi-IN",{dateStyle:"full"})+" à¤¹à¥ˆà¥¤";
  }
 
  return null;
@@ -597,7 +638,7 @@ async function sendMessage(){
  }
 
  isSending=true;
- $("voiceStatus").textContent="JARVIS सोच रहा है...";
+ $("voiceStatus").textContent="JARVIS à¤¸à¥‹à¤š à¤°à¤¹à¤¾ à¤¹à¥ˆ...";
 
  try{
   const controller=new AbortController();
@@ -623,21 +664,21 @@ async function sendMessage(){
   let data;
 
   try{data=JSON.parse(raw);}
-  catch(e){throw new Error("सर्वर ने सही JSON जवाब नहीं दिया। HTTP "+response.status);}
+  catch(e){throw new Error("à¤¸à¤°à¥à¤µà¤° à¤¨à¥‡ à¤¸à¤¹à¥€ JSON à¤œà¤µà¤¾à¤¬ à¤¨à¤¹à¥€à¤‚ à¤¦à¤¿à¤¯à¤¾à¥¤ HTTP "+response.status);}
 
   if(!response.ok||data.success===false){
    throw new Error(data.error||"Server error "+response.status);
   }
 
   const answer=data.reply||data.response||data.text;
-  if(!answer)throw new Error("AI से खाली जवाब मिला");
+  if(!answer)throw new Error("AI à¤¸à¥‡ à¤–à¤¾à¤²à¥€ à¤œà¤µà¤¾à¤¬ à¤®à¤¿à¤²à¤¾");
 
   respond(answer);
 
  }catch(e){
   console.error(e);
-  const msg=e.name==="AbortError"?"जवाब आने में बहुत समय लगा। दोबारा कोशिश करें।":e.message;
-  addMessage("JARVIS कनेक्शन में समस्या: "+msg,"assistant");
+  const msg=e.name==="AbortError"?"à¤œà¤µà¤¾à¤¬ à¤†à¤¨à¥‡ à¤®à¥‡à¤‚ à¤¬à¤¹à¥à¤¤ à¤¸à¤®à¤¯ à¤²à¤—à¤¾à¥¤ à¤¦à¥‹à¤¬à¤¾à¤°à¤¾ à¤•à¥‹à¤¶à¤¿à¤¶ à¤•à¤°à¥‡à¤‚à¥¤":e.message;
+  addMessage("JARVIS à¤•à¤¨à¥‡à¤•à¥à¤¶à¤¨ à¤®à¥‡à¤‚ à¤¸à¤®à¤¸à¥à¤¯à¤¾: "+msg,"assistant");
   $("voiceStatus").textContent="Connection error";
  }finally{
   isSending=false;
@@ -648,23 +689,23 @@ function respond(text){
  history.push({role:"assistant",content:text});
  addMessage(text,"assistant");
  speakText(text);
- $("voiceStatus").textContent="JARVIS तैयार है";
+ $("voiceStatus").textContent="JARVIS à¤¤à¥ˆà¤¯à¤¾à¤° à¤¹à¥ˆ";
 }
 
 async function requestMicrophone(){
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   stream.getTracks().forEach(track=>track.stop());
-  alert("माइक्रोफोन की अनुमति मिल गई।");
+  alert("à¤®à¤¾à¤‡à¤•à¥à¤°à¥‹à¤«à¥‹à¤¨ à¤•à¥€ à¤…à¤¨à¥à¤®à¤¤à¤¿ à¤®à¤¿à¤² à¤—à¤ˆà¥¤");
  }catch(e){
-  alert("माइक्रोफोन अनुमति नहीं मिली: "+e.message);
+  alert("à¤®à¤¾à¤‡à¤•à¥à¤°à¥‹à¤«à¥‹à¤¨ à¤…à¤¨à¥à¤®à¤¤à¤¿ à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¥€: "+e.message);
  }
 }
 
 async function requestCamera(){
  try{
   if(!navigator.mediaDevices?.getUserMedia){
-   alert("इस ब्राउज़र में कैमरा उपलब्ध नहीं है। HTTPS पर खोलें।");
+   alert("à¤‡à¤¸ à¤¬à¥à¤°à¤¾à¤‰à¤œà¤¼à¤° à¤®à¥‡à¤‚ à¤•à¥ˆà¤®à¤°à¤¾ à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆà¥¤ HTTPS à¤ªà¤° à¤–à¥‹à¤²à¥‡à¤‚à¥¤");
    return;
   }
 
@@ -679,7 +720,7 @@ async function requestCamera(){
   $("cameraPreview").style.display="block";
   $("stopCamera").style.display="inline-block";
  }catch(e){
-  alert("कैमरा अनुमति नहीं मिली: "+e.message);
+  alert("à¤•à¥ˆà¤®à¤°à¤¾ à¤…à¤¨à¥à¤®à¤¤à¤¿ à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¥€: "+e.message);
  }
 }
 
@@ -695,7 +736,7 @@ function stopCamera(){
 
 async function chooseContacts(){
  if(!("contacts" in navigator)||!("ContactsManager" in window)){
-  alert("इस ब्राउज़र में Contact Picker उपलब्ध नहीं है। समर्थित Android ब्राउज़र में HTTPS पर खोलें।");
+  alert("à¤‡à¤¸ à¤¬à¥à¤°à¤¾à¤‰à¤œà¤¼à¤° à¤®à¥‡à¤‚ Contact Picker à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆà¥¤ à¤¸à¤®à¤°à¥à¤¥à¤¿à¤¤ Android à¤¬à¥à¤°à¤¾à¤‰à¤œà¤¼à¤° à¤®à¥‡à¤‚ HTTPS à¤ªà¤° à¤–à¥‹à¤²à¥‡à¤‚à¥¤");
   return;
  }
 
@@ -706,25 +747,25 @@ async function chooseContacts(){
   );
 
   if(!contacts.length){
-   $("contactResult").textContent="आपने कोई कॉन्टैक्ट नहीं चुना।";
+   $("contactResult").textContent="à¤†à¤ªà¤¨à¥‡ à¤•à¥‹à¤ˆ à¤•à¥‰à¤¨à¥à¤Ÿà¥ˆà¤•à¥à¤Ÿ à¤¨à¤¹à¥€à¤‚ à¤šà¥à¤¨à¤¾à¥¤";
    return;
   }
 
   const summary=contacts.map(c=>{
-   return (c.name?.join(", ")||"नाम नहीं")+
+   return (c.name?.join(", ")||"à¤¨à¤¾à¤® à¤¨à¤¹à¥€à¤‚")+
     (c.tel?.length?" | "+c.tel.join(", "):"");
   }).join("\n");
 
-  $("contactResult").textContent="आपके चुने हुए कॉन्टैक्ट:\n"+summary;
+  $("contactResult").textContent="à¤†à¤ªà¤•à¥‡ à¤šà¥à¤¨à¥‡ à¤¹à¥à¤ à¤•à¥‰à¤¨à¥à¤Ÿà¥ˆà¤•à¥à¤Ÿ:\n"+summary;
 
  }catch(e){
-  $("contactResult").textContent="कॉन्टैक्ट नहीं पढ़े गए: "+e.message;
+  $("contactResult").textContent="à¤•à¥‰à¤¨à¥à¤Ÿà¥ˆà¤•à¥à¤Ÿ à¤¨à¤¹à¥€à¤‚ à¤ªà¤¢à¤¼à¥‡ à¤—à¤: "+e.message;
  }
 }
 
 function appControlInfo(){
  alert(
-  "यह JARVIS अभी वेबसाइट है। वेबसाइट को Android की पूरी App Control या Accessibility अनुमति नहीं मिलती। इसके लिए अलग Android APK, Android permissions और स्पष्ट सिस्टम अनुमति की ज़रूरत होगी।"
+  "à¤¯à¤¹ JARVIS à¤…à¤­à¥€ à¤µà¥‡à¤¬à¤¸à¤¾à¤‡à¤Ÿ à¤¹à¥ˆà¥¤ à¤µà¥‡à¤¬à¤¸à¤¾à¤‡à¤Ÿ à¤•à¥‹ Android à¤•à¥€ à¤ªà¥‚à¤°à¥€ App Control à¤¯à¤¾ Accessibility à¤…à¤¨à¥à¤®à¤¤à¤¿ à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¤¤à¥€à¥¤ à¤‡à¤¸à¤•à¥‡ à¤²à¤¿à¤ à¤…à¤²à¤— Android APK, Android permissions à¤”à¤° à¤¸à¥à¤ªà¤·à¥à¤Ÿ à¤¸à¤¿à¤¸à¥à¤Ÿà¤® à¤…à¤¨à¥à¤®à¤¤à¤¿ à¤•à¥€ à¤œà¤¼à¤°à¥‚à¤°à¤¤ à¤¹à¥‹à¤—à¥€à¥¤"
  );
 }
 
@@ -732,7 +773,7 @@ function toggleWakeWord(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
  if(!SR){
-  $("wakeStatus").textContent="इस ब्राउज़र में Wake Word उपलब्ध नहीं है।";
+  $("wakeStatus").textContent="à¤‡à¤¸ à¤¬à¥à¤°à¤¾à¤‰à¤œà¤¼à¤° à¤®à¥‡à¤‚ Wake Word à¤‰à¤ªà¤²à¤¬à¥à¤§ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆà¥¤";
   return;
  }
 
@@ -749,8 +790,8 @@ function toggleWakeWord(){
 
   wakeRecognition.onstart=()=>{
    wakeEnabled=true;
-   $("wakeButton").textContent="वेक-अप बंद करें";
-   $("wakeStatus").textContent="सुन रहा हूँ। “Hey Jarvis” बोलें।";
+   $("wakeButton").textContent="à¤µà¥‡à¤•-à¤…à¤ª à¤¬à¤‚à¤¦ à¤•à¤°à¥‡à¤‚";
+   $("wakeStatus").textContent="à¤¸à¥à¤¨ à¤°à¤¹à¤¾ à¤¹à¥‚à¤à¥¤ â€œHey Jarvisâ€ à¤¬à¥‹à¤²à¥‡à¤‚à¥¤";
   };
 
   wakeRecognition.onresult=e=>{
@@ -768,7 +809,7 @@ function toggleWakeWord(){
      $("userInput").value=command;
      sendMessage();
     }else{
-     $("voiceStatus").textContent="जी, बताइए।";
+     $("voiceStatus").textContent="à¤œà¥€, à¤¬à¤¤à¤¾à¤‡à¤à¥¤";
     }
    }
   };
@@ -786,7 +827,7 @@ function toggleWakeWord(){
   wakeRecognition.start();
 
  }catch(e){
-  $("wakeStatus").textContent="Wake Word शुरू नहीं हो पाया।";
+  $("wakeStatus").textContent="Wake Word à¤¶à¥à¤°à¥‚ à¤¨à¤¹à¥€à¤‚ à¤¹à¥‹ à¤ªà¤¾à¤¯à¤¾à¥¤";
  }
 }
 
@@ -799,8 +840,8 @@ function stopWakeWord(){
   wakeRecognition=null;
  }
 
- $("wakeButton").textContent="वेक-अप चालू करें";
- $("wakeStatus").textContent="वेक-अप बंद है।";
+ $("wakeButton").textContent="à¤µà¥‡à¤•-à¤…à¤ª à¤šà¤¾à¤²à¥‚ à¤•à¤°à¥‡à¤‚";
+ $("wakeStatus").textContent="à¤µà¥‡à¤•-à¤…à¤ª à¤¬à¤‚à¤¦ à¤¹à¥ˆà¥¤";
 }
 
 function saveProfile(){
@@ -808,7 +849,7 @@ function saveProfile(){
   name:$("displayName").value,
   language:currentLanguage
  }));
- alert("प्रोफ़ाइल सेव हो गई।");
+ alert("à¤ªà¥à¤°à¥‹à¤«à¤¼à¤¾à¤‡à¤² à¤¸à¥‡à¤µ à¤¹à¥‹ à¤—à¤ˆà¥¤");
 }
 
 function loadProfile(){
@@ -826,6 +867,9 @@ $("userInput").addEventListener("keydown",e=>{
 window.addEventListener("beforeunload",()=>{
  stopCamera();
  stopWakeWord();
+});
+window.addEventListener("resize",()=>{
+ document.documentElement.style.setProperty("--jarvis-vh",window.innerHeight+"px");
 });
 
 loadProfile();
