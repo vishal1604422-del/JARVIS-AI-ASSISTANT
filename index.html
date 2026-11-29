@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -43,6 +42,15 @@ button:disabled{opacity:.48;cursor:not-allowed}
 #userInput{display:block;flex:1;min-width:0;max-height:130px;min-height:42px;resize:none;outline:0;border:0;background:transparent;color:#fff;padding:10px 0 8px;font-size:15px;line-height:1.45}
 #userInput::placeholder{color:#929292}
 .composer-action{width:40px;height:40px;min-width:40px;border:0;border-radius:50%;display:grid;place-items:center;background:#353535;color:#eee;font-size:17px}
+.composer-action.plus{background:#353535;color:#fff;font-size:25px;font-weight:400}
+.attach-menu{position:fixed;z-index:35;left:max(14px,calc((100vw - 760px)/2));bottom:calc(92px + var(--safe-bottom));width:190px;padding:7px;border:1px solid #414141;border-radius:16px;background:#202020;box-shadow:0 14px 42px #000c}
+.attach-option{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-radius:10px;background:transparent;color:#f5f5f5;text-align:left;font-size:14px}
+.attach-option:active{background:#383838}
+.attach-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:#333;font-size:17px}
+.attachment-strip{display:flex;gap:8px;flex-wrap:wrap;padding:0 4px 8px}
+.attachment-chip{display:flex;align-items:center;gap:7px;max-width:100%;padding:7px 9px;border:1px solid #444;border-radius:12px;background:#292929;color:#ddd;font-size:11px}
+.attachment-chip span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment-chip button{border:0;background:transparent;color:#aaa;font-size:15px;padding:0 2px}
 .composer-action.send{background:#f4f4f4;color:#000;font-size:20px;font-weight:800}
 .composer-action.muted{background:#383838;color:#fff}
 .composer-action.unmuted{background:#e7e7e7;color:#000}
@@ -110,7 +118,9 @@ button:disabled{opacity:.48;cursor:not-allowed}
 
  <footer class="composer-area">
   <div class="composer-wrap">
+   <div class="attachment-strip" id="attachmentStrip" hidden></div>
    <div class="composer">
+    <button class="composer-action plus" id="plusButton" type="button" title="Attach" aria-label="Attach photo or file" aria-expanded="false" onclick="toggleAttachMenu()">＋</button>
     <textarea id="userInput" rows="1" maxlength="6000" placeholder="JARVIS से कुछ भी पूछें..." aria-label="Message JARVIS"></textarea>
     <button class="composer-action muted" id="muteButton" type="button" title="Mute voice replies" aria-label="Mute voice replies" onclick="toggleMute()">🔇</button>
     <button class="composer-action send" id="sendBtn" type="button" title="Send" aria-label="Send message" onclick="sendMessage()">↑</button>
@@ -120,16 +130,24 @@ button:disabled{opacity:.48;cursor:not-allowed}
  </footer>
 </div>
 
+<input id="cameraFileInput" type="file" accept="image/*" capture="environment" hidden onchange="handlePickedFiles(this.files,this)">
+<input id="galleryFileInput" type="file" accept="image/*,video/*" multiple hidden onchange="handlePickedFiles(this.files,this)">
+<input id="documentFileInput" type="file" multiple hidden onchange="handlePickedFiles(this.files,this)">
+<div class="attach-menu" id="attachMenu" hidden role="menu" aria-label="Attach options">
+ <button class="attach-option" type="button" onclick="openAttachmentPicker('camera')"><span class="attach-icon">📷</span>Camera</button>
+ <button class="attach-option" type="button" onclick="openAttachmentPicker('gallery')"><span class="attach-icon">🖼️</span>Gallery</button>
+ <button class="attach-option" type="button" onclick="openAttachmentPicker('files')"><span class="attach-icon">📎</span>Files</button>
+</div>
+
 <div class="profile-menu" id="profileMenu" hidden>
  <div class="profile-head"><strong id="profileName">JARVIS प्रोफाइल</strong><small>सेटिंग्स और डिवाइस कंट्रोल</small></div>
  <button class="menu-item" type="button" onclick="openSettings()"><span class="mi">⚙</span>सेटिंग्स और परमिशन</button>
  <button class="menu-item" type="button" onclick="startListening()"><span class="mi">🎙</span>Voice input शुरू करें</button>
  <button class="menu-item" type="button" onclick="toggleWakeWord()"><span class="mi">◎</span><span id="wakeMenuLabel">Hey Jarvis चालू करें</span></button>
  <button class="menu-item" type="button" onclick="toggleFullscreen()"><span class="mi">⛶</span>Fullscreen</button>
-
  <button class="menu-item" type="button" onclick="checkForUpdate(true)"><span class="mi">↻</span>अपडेट चेक करें</button>
  <button class="menu-item" type="button" onclick="downloadApk()"><span class="mi">↓</span>Download APK</button>
- <div class="menu-separator"></div>
+  <div class="menu-separator"></div>
  <button class="menu-item" type="button" onclick="clearChat()"><span class="mi">⌫</span>नई चैट शुरू करें</button>
 </div>
 
@@ -180,6 +198,8 @@ let updateAvailable=false;
 let nativePermissionWaiters={};
 let wakeRestartTimer=null;
 let toastTimer=null;
+let selectedAttachments=[];
+const MAX_ATTACHMENT_SIZE=10*1024*1024;
 
 const $=id=>document.getElementById(id);
 function localStorageSafeGet(key,fallback){try{return localStorage.getItem(key)??fallback}catch(e){return fallback}}
@@ -193,7 +213,8 @@ function toast(message){
 function setStatus(message){$("voiceStatus").textContent=message;const p=$("permissionStatus");if(p)p.textContent=message}
 function toggleProfileMenu(){const menu=$("profileMenu");menu.hidden=!menu.hidden;$("profileButton").setAttribute("aria-expanded",String(!menu.hidden))}
 function closeProfileMenu(){ $("profileMenu").hidden=true;$("profileButton").setAttribute("aria-expanded","false") }
-document.addEventListener("click",event=>{if(!event.target.closest("#profileMenu")&&!event.target.closest("#profileButton"))closeProfileMenu()});
+document.addEventListener("click",event=>{if(!event.target.closest("#profileMenu")&&!event.target.closest("#profileButton"))closeProfileMenu();if(!event.target.closest("#attachMenu")&&!event.target.closest("#plusButton"))closeAttachMenu()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAttachMenu()});
 function openSettings(){closeProfileMenu();$("settingsBackdrop").hidden=false;refreshPermissionStatus()}
 function closeSettings(){$("settingsBackdrop").hidden=true}
 function backdropClose(event){if(event.target===$("settingsBackdrop"))closeSettings()}
@@ -231,6 +252,40 @@ function downloadApk(){
 }
 function applyUpdate(){downloadApk()}
 
+function toggleAttachMenu(){
+ const menu=$("attachMenu");menu.hidden=!menu.hidden;$("plusButton").setAttribute("aria-expanded",String(!menu.hidden));
+}
+function closeAttachMenu(){ $("attachMenu").hidden=true;$("plusButton").setAttribute("aria-expanded","false"); }
+function openAttachmentPicker(kind){
+ closeAttachMenu();
+ const input=kind==="camera"?$("cameraFileInput"):kind==="gallery"?$("galleryFileInput"):$ ("documentFileInput");
+ if(input){input.value="";input.click()}
+}
+function handlePickedFiles(fileList,input){
+ const files=Array.from(fileList||[]);if(!files.length)return;
+ for(const file of files){
+  if(file.size>MAX_ATTACHMENT_SIZE){toast(file.name+" 10 MB से बड़ी है; इसे नहीं जोड़ा गया।");continue}
+  if(selectedAttachments.some(x=>x.name===file.name&&x.size===file.size)){continue}
+  selectedAttachments.push(file);
+ }
+ renderAttachments();if(input)input.value="";
+}
+function renderAttachments(){
+ const strip=$("attachmentStrip");strip.replaceChildren();strip.hidden=selectedAttachments.length===0;
+ selectedAttachments.forEach((file,index)=>{
+  const chip=document.createElement("div");chip.className="attachment-chip";
+  const icon=document.createElement("b");icon.textContent=file.type.startsWith("image/")?"🖼️":"📎";
+  const name=document.createElement("span");name.textContent=file.name;name.title=file.name;
+  const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label",file.name+" हटाएँ");remove.onclick=()=>{selectedAttachments.splice(index,1);renderAttachments()};
+  chip.append(icon,name,remove);strip.appendChild(chip);
+ });
+}
+async function filesToPayload(files){
+ return Promise.all(files.map(file=>new Promise((resolve,reject)=>{
+  const reader=new FileReader();reader.onload=()=>resolve({name:file.name,type:file.type||"application/octet-stream",size:file.size,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error(file.name+" पढ़ी नहीं जा सकी"));reader.readAsDataURL(file);
+ })));
+}
+
 function addMessage(text,type){
  $("welcome").hidden=true;
  const row=document.createElement("article");row.className="message "+type;
@@ -249,16 +304,19 @@ function speakText(text){if(muted){toast("पहले नीचे 🔊 बट�
 function autoResizeInput(){const input=$("userInput");input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px"}
 $("userInput").addEventListener("input",autoResizeInput);
 $("userInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendMessage()}});
-async function sendMessage(){
+ async function sendMessage(){
  if(isSending)return;
- const input=$("userInput");const message=input.value.trim();if(!message)return;
+ const input=$("userInput");const message=input.value.trim();const files=selectedAttachments.slice();if(!message&&!files.length)return;
  isSending=true;$("sendBtn").disabled=true;$("sendBtn").textContent="…";setStatus("JARVIS जवाब तैयार कर रहा है...");
- input.value="";autoResizeInput();addMessage(message,"user");
-
- const previousHistory=chatHistory.slice(-12);chatHistory.push({role:"user",text:message});
+ input.value="";autoResizeInput();
+ const attachmentNames=files.map(file=>file.name);
+ addMessage([message,attachmentNames.length?"📎 "+attachmentNames.join(", "):""].filter(Boolean).join("\n"),"user");
+ selectedAttachments=[];renderAttachments();
+ const previousHistory=chatHistory.slice(-12);chatHistory.push({role:"user",text:message||"[फाइल अटैच की गई]"});
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);
  try{
-  const response=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language:currentLanguage,history:previousHistory}),signal:controller.signal});
+  const attachmentPayload=files.length?await filesToPayload(files):[];
+  const response=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language:currentLanguage,history:previousHistory,attachments:attachmentPayload}),signal:controller.signal});
   const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(e){throw new Error("Worker ने सही JSON जवाब नहीं दिया। HTTP "+response.status)}
   if(!response.ok)throw new Error(data.error||data.message||("HTTP "+response.status));
   if(data.success===false)throw new Error(data.error||"AI ने अनुरोध स्वीकार नहीं किया।");
