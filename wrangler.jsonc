@@ -1,9 +1,8 @@
-name = "jarvis-ai-brain"
-
-# यहाँ Worker की असली JavaScript फाइल का path आएगा
-main = "./worker.js"
-
-compatibility_date = "2026-11-29"
-
-[ai]
-binding = "AI"
+{
+  "name": "jarvis-ai-brain",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-29",
+  "ai": {
+    "binding": "AI"
+  }
+}
