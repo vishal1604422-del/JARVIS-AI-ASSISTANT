@@ -216,6 +216,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
 
 <div class="profile-menu" id="profileMenu" hidden>
  <div class="profile-head"><strong id="profileName">JARVIS प्रोफाइल</strong><small>सेटिंग्स और डिवाइस कंट्रोल</small></div>
+ <div class="profile-account" style="padding:8px 10px 10px;border-bottom:1px solid #303030;margin-bottom:5px">
+  <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px"><img id="profileAvatar" alt="Profile" hidden style="width:38px;height:38px;border-radius:50%;object-fit:cover;background:#333"><div><strong id="accountStatus" style="font-size:12px">Guest mode</strong><small id="accountHint" style="display:block;color:#999;font-size:10px">इस डिवाइस पर लोकल प्रोफाइल</small></div></div>
+  <input id="profileNameInput" type="text" maxlength="40" placeholder="अपना नाम" style="width:100%;padding:9px;border:1px solid #444;border-radius:9px;background:#222;color:#fff;margin-bottom:7px">
+  <input id="profilePhotoInput" type="file" accept="image/*" style="width:100%;font-size:10px;color:#aaa;margin-bottom:7px">
+  <div style="display:flex;gap:7px"><button class="small-btn primary" style="flex:1" type="button" onclick="saveLocalProfile()">Save Profile</button><button class="small-btn danger" type="button" onclick="logoutLocalProfile()">Logout</button></div>
+ </div>
  <button class="menu-item" type="button" onclick="openSettings()"><span class="mi">⚙</span>सेटिंग्स और परमिशन</button>
  <button class="menu-item" type="button" onclick="startListening()"><span class="mi">🎙</span>Voice input शुरू करें</button>
  <button class="menu-item" type="button" onclick="toggleWakeWord()"><span class="mi">◎</span><span id="wakeMenuLabel">Hey Jarvis चालू करें</span></button>
@@ -235,8 +241,6 @@ button:disabled{opacity:.48;cursor:not-allowed}
   <video id="cameraPreview" autoplay playsinline muted hidden></video>
   <div class="setting-row"><div class="setting-copy"><strong>कैमरा बंद करें</strong><small>कैमरा इस्तेमाल के बाद बंद करें</small></div><button class="small-btn" id="stopCameraButton" type="button" onclick="stopCamera()" disabled>Stop</button></div>
   <div class="setting-row"><div class="setting-copy"><strong>🎙 माइक्रोफोन</strong><small>Voice input और Hey Jarvis के लिए</small></div><button class="small-btn primary" type="button" onclick="requestMicrophone()">Allow</button></div>
-  <div class="setting-row"><div class="setting-copy"><strong>👥 Contacts</strong><small>आपके चुने हुए contacts ही दिखाए जाएँगे</small></div><button class="small-btn primary" type="button" onclick="chooseContacts()">Choose</button></div>
-  <div id="contactResult" class="contact-result"></div>
   <div class="section-title">वॉइस और स्क्रीन</div>
   <div class="setting-row"><div class="setting-copy"><strong>Hey Jarvis Wake Word</strong><small>ऐप foreground में खुला होने पर सुनने की कोशिश करेगा। Background हमेशा-सुनने की सुविधा नहीं है।</small></div><button class="small-btn" id="wakeSettingsButton" type="button" onclick="toggleWakeWord()">Start</button></div>
   <div class="setting-row"><div class="setting-copy"><strong>जवाब की भाषा</strong><small>AI और voice input की भाषा चुनें</small></div><select id="language" class="small-btn" aria-label="Response language" onchange="setLanguage(this.value)"><option value="hi-IN">हिंदी</option><option value="en-IN">English</option><option value="mix">Hinglish</option></select></div>
@@ -286,6 +290,21 @@ function toast(message){
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true},2600);
 }
 function setStatus(message){$("voiceStatus").textContent=message;const p=$("permissionStatus");if(p)p.textContent=message}
+function saveLocalProfile(){
+ const name=$("profileNameInput").value.trim();
+ if(!name){toast("पहले अपना नाम लिखें।");return}
+ localStorageSafeSet("jarvisName",name);
+ const photoInput=$("profilePhotoInput");const file=photoInput.files&&photoInput.files[0];
+ const finish=()=>{applyLocalProfile();toast("प्रोफाइल इस डिवाइस पर सेव हो गई।")};
+ if(file){if(file.size>2*1024*1024){toast("प्रोफाइल फोटो 2 MB से छोटी रखें।");return}const reader=new FileReader();reader.onload=()=>{localStorageSafeSet("jarvisProfilePhoto",String(reader.result));finish()};reader.onerror=()=>toast("फोटो पढ़ी नहीं जा सकी।");reader.readAsDataURL(file)}else finish();
+}
+function applyLocalProfile(){
+ const name=localStorageSafeGet("jarvisName","");const photo=localStorageSafeGet("jarvisProfilePhoto","");
+ $("profileName").textContent=name||"JARVIS प्रोफाइल";$("accountStatus").textContent=name||"Guest mode";$("accountHint").textContent="लोकल प्रोफाइल • इसी डिवाइस पर";$("profileNameInput").value=name;
+ const avatar=$("profileAvatar");if(photo){avatar.src=photo;avatar.hidden=false}else{avatar.removeAttribute("src");avatar.hidden=true}
+ document.title=name?"JARVIS AI - "+name:"JARVIS AI";
+}
+function logoutLocalProfile(){localStorageSafeSet("jarvisName","");localStorageSafeSet("jarvisProfilePhoto","");applyLocalProfile();toast("लोकल प्रोफाइल से लॉगआउट हो गया।")}
 function toggleProfileMenu(){const menu=$("profileMenu");menu.hidden=!menu.hidden;$("profileButton").setAttribute("aria-expanded",String(!menu.hidden))}
 function closeProfileMenu(){ $("profileMenu").hidden=true;$("profileButton").setAttribute("aria-expanded","false") }
 document.addEventListener("click",event=>{if(!event.target.closest("#profileMenu")&&!event.target.closest("#profileButton"))closeProfileMenu();if(!event.target.closest("#attachMenu")&&!event.target.closest("#plusButton"))closeAttachMenu()});
@@ -333,8 +352,11 @@ function toggleAttachMenu(){
 function closeAttachMenu(){ $("attachMenu").hidden=true;$("plusButton").setAttribute("aria-expanded","false"); }
 function openAttachmentPicker(kind){
  closeAttachMenu();
- const input=kind==="camera"?$("cameraFileInput"):kind==="gallery"?$("galleryFileInput"):$ ("documentFileInput");
- if(input){input.value="";input.click()}
+ const input=kind==="camera"?$("cameraFileInput"):kind==="gallery"?$("galleryFileInput"):$("documentFileInput");
+ if(!input){toast("यह विकल्प उपलब्ध नहीं है।");return}
+ // capture=environment asks Android/browser to open the rear camera directly.
+ input.value="";
+ try{input.click()}catch(error){console.error(error);toast("कैमरा/फाइल पिकर नहीं खुला। APK में कैमरा permission जाँचें।")}
 }
 function handlePickedFiles(fileList,input){
  const files=Array.from(fileList||[]);if(!files.length)return;
@@ -357,7 +379,7 @@ function renderAttachments(){
 }
 async function filesToPayload(files){
  return Promise.all(files.map(file=>new Promise((resolve,reject)=>{
-   const reader=new FileReader();reader.onload=()=>resolve({name:file.name,type:file.type||"application/octet-stream",size:file.size,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error(file.name+" पढ़ी नहीं जा सकी"));reader.readAsDataURL(file);
+  const reader=new FileReader();reader.onload=()=>resolve({name:file.name,type:file.type||"application/octet-stream",size:file.size,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error(file.name+" पढ़ी नहीं जा सकी"));reader.readAsDataURL(file);
  })));
 }
 
@@ -375,7 +397,9 @@ function addMessage(text,type){
 }
 async function copyText(text){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}else{const area=document.createElement("textarea");area.value=text;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Copy failed")}toast("कॉपी हो गया।")}catch(error){console.error(error);toast("कॉपी नहीं हो पाया।")}}
 function setAnimeState(state){const girl=$("animeGirl"),caption=$("animeCaption");if(!girl)return;girl.classList.toggle("talking",state==="talking");girl.classList.toggle("listening",state==="listening");if(caption)caption.textContent=state==="talking"?"JARVIS • बोल रही हूँ...":state==="listening"?"JARVIS • सुन रही हूँ...":"JARVIS • आपकी AI साथी"}
-function speakText(text){if(muted){toast("पहले नीचे 🔊 बटन से आवाज़ unmute करें।");return}if(window.Android&&typeof Android.speak==="function"){setAnimeState("talking");Android.speak(String(text),currentLanguage);return}if(!window.speechSynthesis){toast("इस ब्राउज़र में Voice Output उपलब्ध नहीं है।");return}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text));u.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;u.rate=.96;u.pitch=1.12;u.onstart=()=>setAnimeState("talking");u.onend=()=>setAnimeState("idle");u.onerror=()=>setAnimeState("idle");window.speechSynthesis.speak(u)}
+let nativeSpeakFallback=null;
+window.onNativeSpeechFinished=()=>{clearTimeout(nativeSpeakFallback);setAnimeState("idle")};
+function speakText(text){if(muted){toast("पहले नीचे 🔊 बटन से आवाज़ unmute करें।");return}if(window.Android&&typeof Android.speak==="function"){setAnimeState("talking");try{Android.speak(String(text),currentLanguage);clearTimeout(nativeSpeakFallback);nativeSpeakFallback=setTimeout(()=>setAnimeState("idle"),Math.max(2500,String(text).length*75))}catch(error){setAnimeState("idle");toast("Voice reply शुरू नहीं हो पाया।")}return}if(!window.speechSynthesis){toast("इस ब्राउज़र में Voice Output उपलब्ध नहीं है।");return}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text));u.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;u.rate=.96;u.pitch=1.12;u.onstart=()=>setAnimeState("talking");u.onend=()=>setAnimeState("idle");u.onerror=()=>setAnimeState("idle");window.speechSynthesis.speak(u)}
 
 function autoResizeInput(){const input=$("userInput");input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px"}
 $("userInput").addEventListener("input",autoResizeInput);
@@ -511,7 +535,7 @@ window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition()});
 
 (function init(){
  currentLanguage=localStorageSafeGet("jarvisLanguage","hi-IN");$("language").value=currentLanguage;applyMuteState();setAnimeState("idle");
- const name=localStorageSafeGet("jarvisName","");if(name){$("profileName").textContent=name;document.title="JARVIS AI - "+name}
+ applyLocalProfile();
  checkForUpdate(false);
 })();
 </script>
