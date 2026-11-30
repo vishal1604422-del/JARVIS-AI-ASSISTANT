@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
-<title>JARVIS AI</title>
+<title>JARVIS AI — Hybrid Online + Offline</title>
 <style>
 :root{color-scheme:dark;--bg:#000;--surface:#171717;--surface2:#212121;--line:#303030;--text:#f5f5f5;--muted:#a3a3a3;--accent:#10a37f;--danger:#d94848;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -178,7 +178,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
  <div class="update-banner" id="updateBanner" hidden>
   <div><strong id="updateTitle">JARVIS अपडेट उपलब्ध</strong><small id="updateMessage">नया वर्जन उपलब्ध है।</small></div>
   <button class="small-btn primary" type="button" onclick="downloadApk()">Download</button>
-   </div>
+ </div>
 
  <main class="chat-scroll" id="chatScroll">
   <div class="chat-content">
@@ -242,6 +242,10 @@ button:disabled{opacity:.48;cursor:not-allowed}
   <div class="setting-row"><div class="setting-copy"><strong>Hey Jarvis Wake Word</strong><small>ऐप foreground में खुला होने पर सुनने की कोशिश करेगा। Background हमेशा-सुनने की सुविधा नहीं है।</small></div><button class="small-btn" id="wakeSettingsButton" type="button" onclick="toggleWakeWord()">Start</button></div>
   <div class="setting-row"><div class="setting-copy"><strong>जवाब की भाषा</strong><small>AI और voice input की भाषा चुनें</small></div><select id="language" class="small-btn" aria-label="Response language" onchange="setLanguage(this.value)"><option value="hi-IN">हिंदी</option><option value="en-IN">English</option><option value="mix">Hinglish</option></select></div>
   <div class="setting-row"><div class="setting-copy"><strong>Fullscreen</strong><small>Android APK में सिस्टम bars छिपाने की कोशिश करें</small></div><button class="small-btn" type="button" onclick="toggleFullscreen()">Toggle</button></div>
+  <div class="section-title">Offline Question Bank</div>
+  <p class="section-note">पहली बार इंटरनेट के साथ यह बटन दबाकर सार्वजनिक CoQA और TyDi QA डेटा डाउनलोड करें। डाउनलोड पूरा होने पर सवाल-जवाब इसी डिवाइस में सेव रहेंगे और बाद में Offline Mode में खोजे जा सकेंगे। डेटा बड़ा है; Wi‑Fi और पर्याप्त खाली स्टोरेज रखें।</p>
+  <div class="setting-row"><div class="setting-copy"><strong>📚 Offline Q&A डेटाबेस</strong><small id="offlineDbStatus">डेटाबेस अभी सिंक नहीं हुआ।</small></div><button class="small-btn primary" id="offlineDbButton" type="button" onclick="syncOfflineQuestionBank()">Sync</button></div>
+  <div class="setting-row"><div class="setting-copy"><strong>डाउनलोड प्रोग्रेस</strong><small id="offlineDbProgress">सिंक शुरू करने के लिए Sync दबाएँ।</small></div></div>
   <div class="section-title">ऐप अपडेट</div>
   <div class="setting-row"><div class="setting-copy"><strong>JARVIS अपडेट</strong><small id="updateStatus">अपडेट की जाँच अभी नहीं हुई।</small></div><button class="small-btn" type="button" onclick="checkForUpdate(true)">Check</button></div>
   <div class="setting-row"><div class="setting-copy"><strong>APK डाउनलोड</strong><small>डाउनलोड पूरा होने के बाद Android installer से इंस्टॉल करें।</small></div><button class="small-btn primary" type="button" onclick="downloadApk()">Download</button></div>
@@ -358,7 +362,7 @@ function handlePickedFiles(fileList,input){
  const files=Array.from(fileList||[]);if(!files.length)return;
  for(const file of files){
   if(file.size>MAX_ATTACHMENT_SIZE){toast(file.name+" 10 MB से बड़ी है; इसे नहीं जोड़ा गया।");continue}
-   if(selectedAttachments.some(x=>x.name===file.name&&x.size===file.size)){continue}
+  if(selectedAttachments.some(x=>x.name===file.name&&x.size===file.size)){continue}
   selectedAttachments.push(file);
  }
  renderAttachments();if(input)input.value="";
@@ -418,17 +422,75 @@ async function sendMessage(){
   if(data.success===false)throw new Error(data.error||"AI ने अनुरोध स्वीकार नहीं किया।");
   const reply=data.reply||data.response||data.text;if(typeof reply!=="string"||!reply.trim())throw new Error("AI से खाली जवाब मिला। Worker response format जाँचें।");
   chatHistory.push({role:"assistant",text:reply});if(chatHistory.length>24)chatHistory=chatHistory.slice(-24);addMessage(reply,"assistant");setStatus("JARVIS तैयार है");if(!muted)speakText(reply);
- }catch(error){console.error("Worker connection:",error);const offline=error instanceof TypeError||!navigator.onLine||error.name==="AbortError";const reply=offline?offlineReply(message):("JARVIS कनेक्शन में समस्या: "+error.message);chatHistory.push({role:"assistant",text:reply});addMessage(reply,"assistant");setStatus(offline?"Offline Mode · इंटरनेट मिलने पर Online होगा":"कनेक्शन में समस्या");if(!muted)speakText(reply);if(!offline)toast(error.message)}
+ }catch(error){console.error("Worker connection:",error);const offline=error instanceof TypeError||!navigator.onLine||error.name==="AbortError";const reply=offline?await offlineReply(message):("JARVIS कनेक्शन में समस्या: "+error.message);chatHistory.push({role:"assistant",text:reply});addMessage(reply,"assistant");setStatus(offline?"Offline Mode · इंटरनेट मिलने पर Online होगा":"कनेक्शन में समस्या");if(!muted)speakText(reply);if(!offline)toast(error.message)}
  finally{clearTimeout(timeout);isSending=false;$("sendBtn").disabled=false;$("sendBtn").textContent="↑";input.focus();scheduleWakeRestart()}
 }
-function offlineReply(message){
+const OFFLINE_DB_NAME="jarvis_offline_qa_v1";
+const OFFLINE_DB_STORE="qa";
+let offlineDbPromise=null;
+function openOfflineDB(){
+ if(offlineDbPromise)return offlineDbPromise;
+ offlineDbPromise=new Promise((resolve,reject)=>{
+  if(!window.indexedDB){reject(new Error("इस WebView में IndexedDB उपलब्ध नहीं है।"));return}
+  const request=indexedDB.open(OFFLINE_DB_NAME,1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(OFFLINE_DB_STORE)){const store=db.createObjectStore(OFFLINE_DB_STORE,{keyPath:"id"});store.createIndex("source","source",{unique:false})}};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("Offline database नहीं खुला।"));
+ });return offlineDbPromise;
+}
+function parseMaybeJSON(value){if(typeof value!=="string")return value;try{return JSON.parse(value)}catch(e){return value}}
+function cleanQA(q,a,source,id,category){q=String(q||"").replace(/\s+/g," ").trim();a=String(a||"").replace(/\s+/g," ").trim();if(!q||!a||q.length<3||a.length<2||a.length>5000)return null;return {id:String(source)+":"+String(id),source,category,question:q,answer:a}}
+function coqaRowsToQA(row,base){
+ const questions=parseMaybeJSON(row.questions)||[];const answers=parseMaybeJSON(row.answers)||{};const answerList=Array.isArray(answers)?answers:(answers.input_text||answers.answers||[]);const source=String(row.source||"unknown").toLowerCase();
+ // CoQA includes passages under different third-party terms. Exclude MCTest and RACE material.
+ if(["mctest","race"].includes(source))return [];
+ const out=[];for(let i=0;i<Math.min(questions.length,answerList.length);i++){const a=typeof answerList[i]==="string"?answerList[i]:(answerList[i]?.span_text||answerList[i]?.text||answerList[i]?.input_text||"");const item=cleanQA(questions[i],a,"coqa-"+source,base+"-"+i,"conversation");if(item)out.push(item)}return out;
+}
+function utf8ByteSlice(text,start,end){try{const bytes=new TextEncoder().encode(String(text||""));return new TextDecoder("utf-8").decode(bytes.slice(start,end))}catch(e){return ""}}
+function tydiRowsToQA(row,base){
+ const q=row.question_text||row.question||row.query||"";const passage=row.document_plaintext||row.passage_text||row.context||"";const ann=parseMaybeJSON(row.annotations||row.annotation||{});
+ if(ann&&typeof ann==="object"){
+  const starts=ann.minimal_answers_start_byte||ann.minimal_answer_start_byte||ann.minimal_answers?.start_byte||[];
+  const ends=ann.minimal_answers_end_byte||ann.minimal_answer_end_byte||ann.minimal_answers?.end_byte||[];
+  const startList=Array.isArray(starts)?starts:[starts],endList=Array.isArray(ends)?ends:[ends];
+  for(let i=0;i<Math.min(startList.length,endList.length);i++){const st=Number(startList[i]),en=Number(endList[i]);if(st>=0&&en>st){const answer=utf8ByteSlice(passage,st,en);const item=cleanQA(q,answer,"tydiqa",base,"general-knowledge");if(item)return [item]}}
+  const yns=ann.yes_no_answer||ann.yes_no||[];const yn=String(Array.isArray(yns)?yns[0]:yns||"").toUpperCase();if(yn==="YES"||yn==="NO"){const item=cleanQA(q,yn==="YES"?"हाँ।":"नहीं।","tydiqa",base,"general-knowledge");if(item)return [item]}
+ }
+ const direct=row.answer||row.answers?.text||row.answer_text;if(typeof direct==="string"){const item=cleanQA(q,direct,"tydiqa",base,"general-knowledge");if(item)return [item]}
+ return [];
+}
+async function saveOfflineQABatch(records){if(!records.length)return;const db=await openOfflineDB();await new Promise((resolve,reject)=>{const tx=db.transaction(OFFLINE_DB_STORE,"readwrite"),store=tx.objectStore(OFFLINE_DB_STORE);for(const rec of records)store.put(rec);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("डेटा सेव नहीं हुआ"));tx.onabort=()=>reject(tx.error||new Error("डेटा सेव रद्द हुआ"))})}
+async function countOfflineQA(){try{const db=await openOfflineDB();return await new Promise((resolve,reject)=>{const req=db.transaction(OFFLINE_DB_STORE).objectStore(OFFLINE_DB_STORE).count();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}catch(e){return 0}}
+async function fetchDatasetPage(dataset,config,split,offset){const url="https://datasets-server.huggingface.co/rows?dataset="+encodeURIComponent(dataset)+"&config="+encodeURIComponent(config)+"&split="+encodeURIComponent(split)+"&offset="+offset+"&length=100";let last;for(let attempt=0;attempt<4;attempt++){try{const response=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);return await response.json()}catch(e){last=e;await new Promise(r=>setTimeout(r,700*(attempt+1)))}}throw last||new Error("डेटासेट डाउनलोड नहीं हुआ")}
+async function syncOneDataset(dataset,config,split,convert,label){
+ const first=await fetchDatasetPage(dataset,config,split,0);const total=Number(first.num_rows_total||first.num_rows||0);if(!Array.isArray(first.rows))throw new Error(label+" का डेटा फॉर्मेट नहीं मिला");
+ let imported=0;const processPage=async(offset,knownPage)=>{const raw=knownPage||await fetchDatasetPage(dataset,config,split,offset);const batch=[];for(let i=0;i<(raw.rows||[]).length;i++){const row=raw.rows[i]?.row||raw.rows[i];const mapped=convert(row,offset+i);for(const item of mapped)batch.push(item)}if(batch.length){await saveOfflineQABatch(batch);imported+=batch.length}const progress=$("offlineDbProgress");if(progress)progress.textContent=label+" · "+Math.min(offset+100,total)+" / "+total+" source rows · "+imported.toLocaleString()+" Q&A"};
+ await processPage(0,first);for(let offset=100;offset<total;offset+=400){const offsets=[];for(let x=offset;x<Math.min(offset+400,total);x+=100)offsets.push(x);await Promise.all(offsets.map(x=>processPage(x,null)))}return imported;
+}
+async function syncOfflineQuestionBank(){
+ const button=$("offlineDbButton"),status=$("offlineDbStatus"),progress=$("offlineDbProgress");if(!navigator.onLine){toast("डेटाबेस डाउनलोड करने के लिए पहले इंटरनेट कनेक्ट करें।");return}if(button)button.disabled=true;if(status)status.textContent="डेटासेट कनेक्शन शुरू हो रहा है…";
+ try{
+  let totalAdded=0;const jobs=[
+   {dataset:"stanfordnlp/coqa",config:"default",split:"train",convert:coqaRowsToQA,label:"CoQA train"},
+   {dataset:"stanfordnlp/coqa",config:"default",split:"validation",convert:coqaRowsToQA,label:"CoQA validation"},
+   {dataset:"NiiOO/tydiqa",config:"primary_task",split:"train",convert:tydiRowsToQA,label:"TyDi QA train"},
+   {dataset:"NiiOO/tydiqa",config:"primary_task",split:"validation",convert:tydiRowsToQA,label:"TyDi QA validation"}
+  ];
+  for(const job of jobs){try{totalAdded+=await syncOneDataset(job.dataset,job.config,job.split,job.convert,job.label)}catch(error){console.warn("Dataset import skipped:",job.label,error);if(progress)progress.textContent=job.label+" उपलब्ध नहीं: "+error.message}}
+  const count=await countOfflineQA();if(status)status.textContent=count.toLocaleString()+" सवाल-जवाब डिवाइस में सेव हैं।";if(progress)progress.textContent="इस सिंक में "+totalAdded.toLocaleString()+" नए/अपडेटेड रिकॉर्ड जोड़े गए। कुल लोकल रिकॉर्ड: "+count.toLocaleString()+"।";toast("Offline Q&A सिंक पूरा हुआ।");
+ }catch(error){console.error(error);if(status)status.textContent="सिंक पूरा नहीं हुआ: "+error.message;toast("डेटाबेस सिंक में समस्या: "+error.message)}
+ finally{if(button)button.disabled=false}
+}
+function offlineTokens(text){return String(text||"").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(x=>x.length>1&&!/^(hai|hain|ka|ki|ke|ko|se|me|main|the|is|are|was|were|what|when|where|who|how|why|a|an|the|and|or|to|of|in|on|for|का|की|के|को|है|हैं|में|से|और|क्या|कौन|कैसे|कब|कहाँ|क्यों)$/.test(x))}
+async function searchOfflineQA(query){const db=await openOfflineDB(),tokens=offlineTokens(query);if(!tokens.length)return null;const result=await new Promise((resolve,reject)=>{let best=null,bestScore=0;const req=db.transaction(OFFLINE_DB_STORE).objectStore(OFFLINE_DB_STORE).openCursor();req.onsuccess=()=>{const cursor=req.result;if(!cursor){resolve({best,bestScore});return}const item=cursor.value;const hay=String(item.question||"").toLowerCase();let score=0;for(const token of tokens){if(hay.includes(token))score+=token.length>5?2:1}const normalized=score/Math.max(tokens.length,1);if(normalized>bestScore){bestScore=normalized;best=item}cursor.continue()};req.onerror=()=>reject(req.error)});return result.best&&result.bestScore>=0.45?result.best:null}
+async function offlineReply(message){
  const q=String(message||"").trim().toLowerCase();
- if(!q)return "मैं अभी Offline Mode में हूँ। इंटरनेट मिलने पर AI Worker से जवाब दूँगा।";
- if(/^(hi|hello|hey|नमस्ते|हेलो|हाय)\b/.test(q))return "नमस्ते! मैं JARVIS हूँ। अभी Offline Mode में हूँ, लेकिन छोटे लोकल commands में मदद कर सकता हूँ।";
+ if(!q)return "मैं अभी Offline Mode में हूँ। सवाल लिखें, मैं लोकल डेटाबेस में खोजूँगा।";
+ if(/^(hi|hello|hey|नमस्ते|हेलो|हाय)\b/.test(q))return "नमस्ते! मैं JARVIS हूँ। अभी Offline Mode में हूँ।";
  if(q.includes("time")||q.includes("समय"))return "अभी का समय: "+new Date().toLocaleTimeString(currentLanguage==="en-IN"?"en-IN":"hi-IN");
  if(q.includes("date")||q.includes("तारीख"))return "आज की तारीख: "+new Date().toLocaleDateString(currentLanguage==="en-IN"?"en-IN":"hi-IN");
- if(q.includes("who are you")||q.includes("तुम कौन"))return "मैं JARVIS हूँ—आपका AI assistant। Full AI जवाब के लिए इंटरनेट और Worker connection चाहिए।";
- return "अभी इंटरनेट/AI Worker उपलब्ध नहीं है। मैं Offline Mode में हूँ; सामान्य लोकल commands कर सकता हूँ। Full AI जवाब के लिए कनेक्शन वापस आने पर फिर भेजें।";
+ if(q.includes("who are you")||q.includes("तुम कौन"))return "मैं JARVIS हूँ—आपका AI assistant। Offline Mode में लोकल सवाल-जवाब डेटाबेस से मदद करता हूँ।";
+ try{const match=await searchOfflineQA(message);if(match)return match.answer+"\n\n(Offline Q&A · "+match.source+")"}catch(error){console.warn("Offline search failed",error)}
+ const count=await countOfflineQA().catch(()=>0);return count?"इस सवाल का मिलता-जुलता जवाब मेरे लोकल डेटाबेस में नहीं मिला। इंटरनेट मिलने पर Online AI Worker से पूछें।":"अभी Offline Question Bank डाउनलोड नहीं हुआ है। इंटरनेट के साथ Settings → Offline Question Bank → Sync दबाएँ; फिर डेटाबेस डिवाइस में सेव रहेगा।";
 }
 function clearChat(){if(!confirm("नई चैट शुरू करें? मौजूदा स्क्रीन की चैट हट जाएगी।"))return;chatHistory=[];$("messages").replaceChildren();$("welcome").hidden=false;closeProfileMenu();toast("नई चैट शुरू हो गई।")}
 
@@ -533,6 +595,7 @@ window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition()});
  currentLanguage=localStorageSafeGet("jarvisLanguage","hi-IN");$("language").value=currentLanguage;applyMuteState();setAnimeState("idle");
  applyLocalProfile();
  checkForUpdate(false);
+ countOfflineQA().then(count=>{const status=$("offlineDbStatus");if(status)status.textContent=count?count.toLocaleString()+" सवाल-जवाब डिवाइस में सेव हैं।":"डेटाबेस अभी सिंक नहीं हुआ।"}).catch(()=>{});
 })();
 </script>
 </body>
