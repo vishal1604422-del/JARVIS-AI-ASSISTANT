@@ -178,7 +178,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
  <div class="update-banner" id="updateBanner" hidden>
   <div><strong id="updateTitle">JARVIS अपडेट उपलब्ध</strong><small id="updateMessage">नया वर्जन उपलब्ध है।</small></div>
   <button class="small-btn primary" type="button" onclick="downloadApk()">Download</button>
- </div>
+   </div>
 
  <main class="chat-scroll" id="chatScroll">
   <div class="chat-content">
@@ -237,9 +237,6 @@ button:disabled{opacity:.48;cursor:not-allowed}
   <div class="modal-head"><h2 id="settingsTitle">JARVIS सेटिंग्स</h2><button class="close-btn" type="button" aria-label="Close" onclick="closeSettings()">×</button></div>
   <div class="section-title">डिवाइस परमिशन</div>
   <p class="section-note">हर Allow बटन Android ऐप में सिस्टम permission माँगेगा। Browser में उपलब्ध होने पर ब्राउज़र permission dialog खुलेगा।</p>
-  <div class="setting-row"><div class="setting-copy"><strong>📷 कैमरा</strong><small>कैमरा preview खोलने के लिए</small></div><button class="small-btn primary" type="button" onclick="requestCamera()">Allow</button></div>
-  <video id="cameraPreview" autoplay playsinline muted hidden></video>
-  <div class="setting-row"><div class="setting-copy"><strong>कैमरा बंद करें</strong><small>कैमरा इस्तेमाल के बाद बंद करें</small></div><button class="small-btn" id="stopCameraButton" type="button" onclick="stopCamera()" disabled>Stop</button></div>
   <div class="setting-row"><div class="setting-copy"><strong>🎙 माइक्रोफोन</strong><small>Voice input और Hey Jarvis के लिए</small></div><button class="small-btn primary" type="button" onclick="requestMicrophone()">Allow</button></div>
   <div class="section-title">वॉइस और स्क्रीन</div>
   <div class="setting-row"><div class="setting-copy"><strong>Hey Jarvis Wake Word</strong><small>ऐप foreground में खुला होने पर सुनने की कोशिश करेगा। Background हमेशा-सुनने की सुविधा नहीं है।</small></div><button class="small-btn" id="wakeSettingsButton" type="button" onclick="toggleWakeWord()">Start</button></div>
@@ -266,7 +263,6 @@ const DOWNLOAD_APK_URL="https://github.com/vishal1604422-del/JARVIS-AI-ASSISTANT
 let currentLanguage="hi-IN";
 let chatHistory=[];
 let isSending=false;
-let cameraStream=null;
 let recognition=null;
 let wakeRecognition=null;
 let isListening=false;
@@ -362,7 +358,7 @@ function handlePickedFiles(fileList,input){
  const files=Array.from(fileList||[]);if(!files.length)return;
  for(const file of files){
   if(file.size>MAX_ATTACHMENT_SIZE){toast(file.name+" 10 MB से बड़ी है; इसे नहीं जोड़ा गया।");continue}
-  if(selectedAttachments.some(x=>x.name===file.name&&x.size===file.size)){continue}
+   if(selectedAttachments.some(x=>x.name===file.name&&x.size===file.size)){continue}
   selectedAttachments.push(file);
  }
  renderAttachments();if(input)input.value="";
@@ -421,9 +417,18 @@ async function sendMessage(){
   if(!response.ok)throw new Error(data.error||data.message||("HTTP "+response.status));
   if(data.success===false)throw new Error(data.error||"AI ने अनुरोध स्वीकार नहीं किया।");
   const reply=data.reply||data.response||data.text;if(typeof reply!=="string"||!reply.trim())throw new Error("AI से खाली जवाब मिला। Worker response format जाँचें।");
-  chatHistory.push({role:"model",text:reply});if(chatHistory.length>24)chatHistory=chatHistory.slice(-24);addMessage(reply,"assistant");setStatus("JARVIS तैयार है");if(!muted)speakText(reply);
- }catch(error){console.error("Worker connection:",error);const msg=error.name==="AbortError"?"45 सेकंड में जवाब नहीं मिला। इंटरनेट या Worker जाँचें।":error instanceof TypeError?"कनेक्शन नहीं हो पाया। इंटरनेट, Worker URL और CORS जाँचें।":error.message;addMessage("JARVIS कनेक्शन में समस्या: "+msg,"assistant");setStatus("कनेक्शन में समस्या");toast(msg)}
+  chatHistory.push({role:"assistant",text:reply});if(chatHistory.length>24)chatHistory=chatHistory.slice(-24);addMessage(reply,"assistant");setStatus("JARVIS तैयार है");if(!muted)speakText(reply);
+ }catch(error){console.error("Worker connection:",error);const offline=error instanceof TypeError||!navigator.onLine||error.name==="AbortError";const reply=offline?offlineReply(message):("JARVIS कनेक्शन में समस्या: "+error.message);chatHistory.push({role:"assistant",text:reply});addMessage(reply,"assistant");setStatus(offline?"Offline Mode · इंटरनेट मिलने पर Online होगा":"कनेक्शन में समस्या");if(!muted)speakText(reply);if(!offline)toast(error.message)}
  finally{clearTimeout(timeout);isSending=false;$("sendBtn").disabled=false;$("sendBtn").textContent="↑";input.focus();scheduleWakeRestart()}
+}
+function offlineReply(message){
+ const q=String(message||"").trim().toLowerCase();
+ if(!q)return "मैं अभी Offline Mode में हूँ। इंटरनेट मिलने पर AI Worker से जवाब दूँगा।";
+ if(/^(hi|hello|hey|नमस्ते|हेलो|हाय)\b/.test(q))return "नमस्ते! मैं JARVIS हूँ। अभी Offline Mode में हूँ, लेकिन छोटे लोकल commands में मदद कर सकता हूँ।";
+ if(q.includes("time")||q.includes("समय"))return "अभी का समय: "+new Date().toLocaleTimeString(currentLanguage==="en-IN"?"en-IN":"hi-IN");
+ if(q.includes("date")||q.includes("तारीख"))return "आज की तारीख: "+new Date().toLocaleDateString(currentLanguage==="en-IN"?"en-IN":"hi-IN");
+ if(q.includes("who are you")||q.includes("तुम कौन"))return "मैं JARVIS हूँ—आपका AI assistant। Full AI जवाब के लिए इंटरनेट और Worker connection चाहिए।";
+ return "अभी इंटरनेट/AI Worker उपलब्ध नहीं है। मैं Offline Mode में हूँ; सामान्य लोकल commands कर सकता हूँ। Full AI जवाब के लिए कनेक्शन वापस आने पर फिर भेजें।";
 }
 function clearChat(){if(!confirm("नई चैट शुरू करें? मौजूदा स्क्रीन की चैट हट जाएगी।"))return;chatHistory=[];$("messages").replaceChildren();$("welcome").hidden=false;closeProfileMenu();toast("नई चैट शुरू हो गई।")}
 
@@ -460,16 +465,7 @@ async function requestMicrophone(){
   setStatus("माइक्रोफोन अनुमति मिल गई।");toast("माइक्रोफोन अनुमति मिल गई।");
  }catch(error){console.error(error);setStatus("माइक्रोफोन: "+error.message);toast("माइक्रोफोन नहीं खुला: "+error.message)}
 }
-async function requestCamera(){
- closeProfileMenu();
- try{
-  if(window.Android){const granted=await nativePermissionRequest("camera");if(!granted)throw new Error("Android ने कैमरा अनुमति नहीं दी। जरूरत हो तो App Settings खोलें।")}
-  if(!navigator.mediaDevices?.getUserMedia)throw new Error("इस browser/WebView में camera API उपलब्ध नहीं है। HTTPS और Native WebView support जरूरी है।");
-  stopCamera();cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
-  const video=$("cameraPreview");video.srcObject=cameraStream;video.hidden=false;$("stopCameraButton").disabled=false;await video.play().catch(()=>{});setStatus("कैमरा चालू है।");
- }catch(error){console.error(error);stopCamera();setStatus("कैमरा: "+error.message);toast("कैमरा नहीं खुला: "+error.message)}
-}
-function stopCamera(){if(cameraStream){cameraStream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});cameraStream=null}const v=$("cameraPreview");if(v){v.srcObject=null;v.hidden=true}if($("stopCameraButton"))$("stopCameraButton").disabled=true;setStatus("कैमरा बंद है।")}
+function stopCamera(){}
 async function chooseContacts(){
  closeProfileMenu();
  try{
@@ -483,7 +479,7 @@ async function chooseContacts(){
 }
 function openAppSettings(){if(window.Android&&typeof Android.openAppSettings==="function"){Android.openAppSettings();return}toast("Android App Settings केवल APK में उपलब्ध है।")}
 async function refreshPermissionStatus(){
- const states=[];if(navigator.permissions?.query){for(const [label,name] of [["Camera","camera"],["Microphone","microphone"]]){try{const result=await navigator.permissions.query({name});states.push(label+": "+result.state)}catch(e){states.push(label+": browser status unsupported")}}}
+ const states=[];if(navigator.permissions?.query){for(const [label,name] of [["Microphone","microphone"]]){try{const result=await navigator.permissions.query({name});states.push(label+": "+result.state)}catch(e){states.push(label+": browser status unsupported")}}}
  if(states.length)setStatus(states.join(" · "));
 }
 
