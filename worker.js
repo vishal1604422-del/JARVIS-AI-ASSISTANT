@@ -75,6 +75,7 @@ function makeHistory(raw, message) {
 
 export default {
   async fetch(request, env) {
+
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
@@ -225,3 +226,4 @@ export default {
     }
   }
 };
+                    
