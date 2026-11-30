@@ -260,6 +260,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 
 /* Keep the existing AI Worker and update endpoint. */
 const AI_API_URL="https://jarvis-ai-brain.vishal1604422.workers.dev";
+ const AI_MODE = "offline"; // offline या online
 const APP_VERSION="1.0.2";
 const VERSION_URL="https://raw.githubusercontent.com/vishal1604422-del/JARVIS-AI-ASSISTANT/main/version.json";
 const DOWNLOAD_APK_URL="https://github.com/vishal1604422-del/JARVIS-AI-ASSISTANT/releases/download/latest/JARVIS.apk";
@@ -412,6 +413,42 @@ async function sendMessage(){
  const attachmentNames=files.map(file=>file.name);
  addMessage([message,attachmentNames.length?"📎 "+attachmentNames.join(", "):""].filter(Boolean).join("\n"),"user");
  selectedAttachments=[];renderAttachments();
+ 
+if (AI_MODE === "offline") {
+  try {
+    let reply = await offlineReply(message);
+
+    if (files.length) {
+      reply += "\n\nध्यान दें: Offline Mode में फोटो और फाइल का कंटेंट अभी पढ़ा नहीं जाता।";
+    }
+
+    chatHistory.push({role:"assistant",text:reply});
+    if(chatHistory.length>24) chatHistory=chatHistory.slice(-24);
+
+    addMessage(reply,"assistant");
+    setStatus("JARVIS · Offline Mode");
+
+    if(!muted) speakText(reply);
+
+  } catch(error) {
+    console.error("Offline mode error:",error);
+
+    const reply = "Offline जवाब तैयार नहीं हो पाया: " + error.message;
+
+    chatHistory.push({role:"assistant",text:reply});
+    addMessage(reply,"assistant");
+    setStatus("Offline Mode · स्थानीय त्रुटि");
+
+  } finally {
+    isSending=false;
+    $("sendBtn").disabled=false;
+    $("sendBtn").textContent="↑";
+    input.focus();
+    scheduleWakeRestart();
+  }
+
+  return;
+}
  const previousHistory=chatHistory.slice(-12);chatHistory.push({role:"user",text:message||"[फाइल अटैच की गई]"});
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);
  try{
