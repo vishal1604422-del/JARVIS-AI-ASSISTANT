@@ -125,7 +125,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .composer-action.send.busy{opacity:1}.composer-action.send.busy .ar{display:none}
 .composer-action.send.busy .sp{display:block;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.vh{position:fixed;left:-9999px;width:1px;height:1px;opacity:0}
+.vh{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0.01;z-index:-1;pointer-events:none}
 .message{animation:appear .12s ease-out}
 .cam{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
 .cam video{flex:1;min-height:0;width:100%;object-fit:cover}
@@ -204,7 +204,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 
 <input id="cameraFileInput" type="file" accept="image/*" capture="environment" class="vh" onchange="handlePickedFiles(this.files,this)">
 <input id="galleryFileInput" type="file" accept="image/*,video/*" multiple class="vh" onchange="handlePickedFiles(this.files,this)">
-<input id="documentFileInput" type="file" multiple class="vh" onchange="handlePickedFiles(this.files,this)">
+<input id="documentFileInput" type="file" accept="*/*" multiple class="vh" onchange="handlePickedFiles(this.files,this)">
 <div class="attach-menu" id="attachMenu" hidden role="menu" aria-label="Attach options">
  <button class="attach-option" type="button" onclick="openAttachmentPicker('camera')"><span class="attach-icon"><svg class="ic"><use href="#i-cam"/></svg></span>Camera</button>
  <button class="attach-option" type="button" onclick="openAttachmentPicker('gallery')"><span class="attach-icon"><svg class="ic"><use href="#i-img"/></svg></span>Gallery</button>
@@ -237,7 +237,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
   <div class="row"><label>भाषा</label><div class="seg" id="langSeg"><button type="button" data-l="hi-IN" onclick="setLanguage('hi-IN')">हिंदी</button><button type="button" data-l="en-IN" onclick="setLanguage('en-IN')">English</button><button type="button" data-l="mix" onclick="setLanguage('mix')">Hinglish</button></div><select id="language" hidden><option value="hi-IN">हिंदी</option><option value="en-IN">English</option><option value="mix">Hinglish</option></select></div>
   <div class="row sw"><div><strong>जार्विस वेक वर्ड</strong><small>एक बार चालू करें। "जार्विस ऑन" बोलने पर जवाब देगा, "जार्विस ऑफ" पर रुक जाएगा।</small></div><button class="small-btn" id="wakeSettingsButton" type="button" onclick="toggleWakeWord()">Start</button></div>
   <div class="hud-sec">AI कनेक्शन</div>
-  <div class="row"><label>API Key (वेब सर्च के साथ)</label><small>खाली रहने पर JARVIS पूरी तरह ऑफ़लाइन चलता है। Key डालते ही ऑनलाइन हो जाएगा।</small><div class="keybox"><input id="apiKeyInput" type="password" placeholder="API Key" autocomplete="off"><button class="small-btn primary" type="button" onclick="saveApiKey()">सेव</button></div></div>
+  <div class="row"><label>OpenRouter AI कनेक्शन</label><small>API Key सुरक्षित रूप से Cloudflare Worker पर रहती है। इसे इस HTML या ऐप में डालने की जरूरत नहीं है।</small></div>
   <div class="hud-sec">परमिशन</div>
   <div class="row sw"><div><strong>माइक्रोफोन</strong><small>वॉइस और वेक वर्ड के लिए</small></div><button class="small-btn primary" type="button" onclick="requestMicrophone()">Allow</button></div>
   <div class="row sw"><div><strong>कैमरा</strong><small>फोटो लेने के लिए</small></div><button class="small-btn primary" type="button" onclick="requestCamera()">Allow</button></div>
@@ -513,34 +513,6 @@ function offlineReply(message){
  if(/^(hi|hello|hey|नमस्ते|हेलो|हाय)$/.test(q))return 'नमस्ते! मैं JARVIS हूँ। अभी Offline Mode में हूँ, फिर भी अपने स्थानीय ज्ञान से मदद कर सकता हूँ।';
  return 'मैं अभी Offline Mode में हूँ। इस सवाल का सटीक जवाब मेरे स्थानीय FAQ में नहीं मिला। इंटरनेट उपलब्ध होते ही Worker से दोबारा पूछ सकते हैं। आप सवाल को थोड़ा अलग या अधिक स्पष्ट तरीके से भी लिख सकते हैं।';
 }
-async function sendMessage(){
- if(isSending)return;
- const input=$('userInput');const message=input.value.trim();const files=selectedAttachments.slice();if(!message&&!files.length)return;
- isSending=true;$('sendBtn').disabled=true;$('sendBtn').textContent='…';setStatus('JARVIS जवाब तैयार कर रहा है...');
- input.value='';autoResizeInput();
- const attachmentNames=files.map(file=>file.name);
- addMessage([message,attachmentNames.length?'📎 '+attachmentNames.join(', '):''].filter(Boolean).join('\n'),'user');
- selectedAttachments=[];renderAttachments();
- const previousHistory=chatHistory.slice(-12);chatHistory.push({role:'user',text:message||'[फाइल अटैच की गई]'});
- const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);
- try{
-  const attachmentPayload=files.length?await filesToPayload(files):[];
-  const response=await fetch(AI_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,language:currentLanguage,history:previousHistory,attachments:attachmentPayload}),signal:controller.signal});
-  const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(e){throw new Error('Worker ने सही JSON जवाब नहीं दिया। HTTP '+response.status)}
-  if(!response.ok)throw new Error(data.error||data.message||('HTTP '+response.status));
-  if(data.success===false)throw new Error(data.error||'AI ने अनुरोध स्वीकार नहीं किया।');
-  const reply=data.reply||data.response||data.text;if(typeof reply!=='string'||!reply.trim())throw new Error('AI से खाली जवाब मिला। Worker response format जाँचें।');
-  chatHistory.push({role:'assistant',text:reply});if(chatHistory.length>24)chatHistory=chatHistory.slice(-24);addMessage(reply,'assistant');setStatus('JARVIS तैयार है');if(!muted)speakText(reply);
- }catch(error){
-  console.warn('Online Worker unavailable; using local Offline Brain:',error);
-  const reply=offlineReply(message||('Attached files: '+attachmentNames.join(', ')));
-  chatHistory.push({role:'assistant',text:reply});if(chatHistory.length>24)chatHistory=chatHistory.slice(-24);addMessage(reply,'assistant');
-  setStatus('Offline Brain सक्रिय · '+(navigator.onLine?'Online Worker उपलब्ध नहीं':'इंटरनेट कनेक्शन नहीं'));
-  if(!muted)speakText(reply);
- }finally{
-  clearTimeout(timeout);isSending=false;$('sendBtn').disabled=false;$('sendBtn').textContent='↑';input.focus();scheduleWakeRestart();
- }
-}
 function clearChat(){if(!confirm("नई चैट शुरू करें? मौजूदा स्क्रीन की चैट हट जाएगी।"))return;chatHistory=[];$("messages").replaceChildren();$("welcome").hidden=false;$("hero").classList.remove("compact");closeProfileMenu();toast("नई चैट शुरू हो गई।")}
 
 function nativePermissionRequest(name){
@@ -653,8 +625,8 @@ window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition()});
 <script>
 let jvSpeaking=false,jvActive=false,camStream=null,camFacing="environment";
 function apiKey(){return (localStorageSafeGet("jarvisApiKey","")||"").trim()}
-function updateModeBadge(){const b=$("modeBadge"),on=!!apiKey();b.textContent=on?"ऑनलाइन मोड · API + वेब सर्च":"ऑफ़लाइन मोड";b.classList.toggle("on",on)}
-function saveApiKey(){const v=$("apiKeyInput").value.trim();localStorageSafeSet("jarvisApiKey",v);updateModeBadge();toast(v?"API Key सेव हुई। ऑनलाइन मोड चालू।":"API Key हटाई। ऑफ़लाइन मोड चालू।")}
+function updateModeBadge(){const b=$("modeBadge");b.textContent="Worker ऑनलाइन कनेक्शन";b.classList.add("on")}
+function saveApiKey(){toast("API Key Cloudflare Worker में सुरक्षित रखें; ऐप में न डालें।")}
 function setRate(v){localStorageSafeSet("jarvisRate",v);$("rateVal").textContent=Number(v).toFixed(1)+"x"}
 function markSegs(){document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.m==="text")===muted));document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l===currentLanguage))}
 function setReplyMode(m){muted=m==="text";localStorageSafeSet("jarvisMuted",muted);applyMuteState();if(muted&&window.speechSynthesis)speechSynthesis.cancel();if(window.Android&&typeof Android.setMuted==="function")Android.setMuted(muted);markSegs()}
@@ -672,33 +644,41 @@ function speakText(text){
 function setSendBusy(b){const s=$("sendBtn");s.classList.toggle("busy",b);s.disabled=b}
 function showThinking(){$("welcome").hidden=true;$("hero").classList.add("compact");const row=document.createElement("article");row.className="message assistant";const bub=document.createElement("div");bub.className="bubble";bub.innerHTML='JARVIS सोच रहा है<span class="loading-dots"><i></i><i></i><i></i></span>';row.appendChild(bub);$("messages").appendChild(row);$("chatScroll").scrollTop=$("chatScroll").scrollHeight;return row}
 async function sendMessage(){
- if(isSending)return;
- const input=$("userInput"),message=input.value.trim(),files=selectedAttachments.slice();
- if(!message&&!files.length)return;
- isSending=true;setSendBusy(true);setStatus("भेज रहा है…");
- input.value="";autoResizeInput();
- addMessage([message,files.length?"📎 "+files.map(f=>f.name).join(", "):""].filter(Boolean).join("\n"),"user");
- selectedAttachments=[];renderAttachments();
- const hist=chatHistory.slice(-12);chatHistory.push({role:"user",text:message||"[फाइल अटैच की गई]"});
- const think=showThinking();setStatus("सोच रहा है…");
- let reply=null,mode="ऑफ़लाइन";const key=apiKey();
- if(key&&navigator.onLine){
-  const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),25000);
+  if(isSending)return;
+  const input=$("userInput"),message=input.value.trim(),files=selectedAttachments.slice();
+  if(!message&&!files.length)return;
+  isSending=true;setSendBusy(true);setStatus("JARVIS से संपर्क हो रहा है…");
+  input.value="";autoResizeInput();
+  addMessage([message,files.length?"📎 "+files.map(f=>f.name).join(", "):""].filter(Boolean).join("\\n"),"user");
+  selectedAttachments=[];renderAttachments();
+  const hist=chatHistory.slice(-12);
+  chatHistory.push({role:"user",text:message||"[फाइल अटैच की गई]"});
+  const think=showThinking(),ctrl=new AbortController();
+  const timeout=setTimeout(()=>ctrl.abort(),25000);
+  let reply="",mode="ऑफ़लाइन";
   try{
+   if(!navigator.onLine)throw new Error("इंटरनेट कनेक्शन उपलब्ध नहीं है।");
    const payload=files.length?await filesToPayload(files):[];
-   const r=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({message,language:currentLanguage,history:hist,attachments:payload,apiKey:key,webSearch:true}),signal:ctrl.signal});
-   const d=await r.json();reply=d.reply||d.response||d.text;
-   if(!r.ok||typeof reply!=="string"||!reply.trim())throw new Error(d.error||("HTTP "+r.status));
+   const response=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language:currentLanguage,history:hist,attachments:payload}),signal:ctrl.signal,cache:"no-store"});
+   const raw=await response.text();let data;
+   try{data=JSON.parse(raw)}catch(_){throw new Error("Worker का जवाब JSON नहीं है (HTTP "+response.status+")")}
+   if(!response.ok||data.success===false)throw new Error(data.error||data.message||("Worker HTTP "+response.status));
+   reply=data.reply||data.response||data.text||"";
+   if(typeof reply!=="string"||!reply.trim())throw new Error("AI से खाली जवाब मिला।");
    mode="ऑनलाइन";
-  }catch(e){console.warn("Online failed, offline brain:",e);reply=null}
-  clearTimeout(t);
- }
- if(!reply){await new Promise(r=>setTimeout(r,300));reply=offlineReply(message||("Attached files: "+files.map(f=>f.name).join(", ")))}
- think.remove();
- chatHistory.push({role:"assistant",text:reply});if(chatHistory.length>24)chatHistory=chatHistory.slice(-24);
- addMessage(reply,"assistant");setStatus("JARVIS तैयार है · "+mode);
- if(!muted)speakText(reply);
- isSending=false;setSendBusy(false);if(!jvActive)input.focus();scheduleWakeRestart();
+  }catch(error){
+   console.warn("JARVIS Worker request failed:",error);
+   reply=offlineReply(message||("Attached files: "+files.map(f=>f.name).join(", ")));
+   setStatus(error.name==="AbortError"?"Worker ने 25 सेकंड में जवाब नहीं दिया · Offline Brain":"Worker कनेक्शन नहीं मिला · Offline Brain");
+  }finally{clearTimeout(timeout)}
+  think.remove();
+  chatHistory.push({role:"assistant",text:reply});if(chatHistory.length>24)chatHistory=chatHistory.slice(-24);
+  addMessage(reply,"assistant");
+  if(mode==="ऑनलाइन")setStatus("JARVIS तैयार है · ऑनलाइन");
+  else if(navigator.onLine)setStatus("Offline Brain सक्रिय · Worker कनेक्शन जाँचें");
+  else setStatus("Offline Brain सक्रिय · इंटरनेट कनेक्शन नहीं");
+  if(!muted)speakText(reply);
+  isSending=false;setSendBusy(false);if(!jvActive)input.focus();scheduleWakeRestart();
 }
 async function openCamera(){
  try{
@@ -711,7 +691,14 @@ async function openCamera(){
 function closeCamera(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$("camVideo").srcObject=null;$("camBox").hidden=true}
 async function flipCamera(){camFacing=camFacing==="environment"?"user":"environment";closeCamera();await openCamera()}
 function snapPhoto(){const v=$("camVideo");if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(b=>{if(b)handlePickedFiles([new File([b],"photo_"+Date.now()+".jpg",{type:"image/jpeg"})]);closeCamera()},"image/jpeg",.9)}
-function openAttachmentPicker(kind){closeAttachMenu();if(kind==="camera"){openCamera();return}const i=$(kind==="gallery"?"galleryFileInput":"documentFileInput");i.value="";i.click()}
+function openAttachmentPicker(kind){
+ closeAttachMenu();
+ if(kind==="camera"){openCamera();return}
+ const input=$(kind==="gallery"?"galleryFileInput":"documentFileInput");
+ if(!input){toast("फाइल पिकर उपलब्ध नहीं है।");return}
+ input.value="";
+ try{input.click()}catch(error){console.error("File picker error:",error);toast("गैलरी/फाइल नहीं खुली। APK के WebView में file chooser support जाँचें।")}
+}
 async function requestCamera(){
  try{
   if(window.Android){const ok=await nativePermissionRequest("camera");if(!ok)throw new Error("Android ने कैमरा परमिशन नहीं दी।")}
@@ -746,7 +733,7 @@ function toggleWakeWord(){
  navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{s.getTracks().forEach(t=>t.stop());on();localStorageSafeSet("jarvisWake",true);toast("जार्विस सुन रहा है। \"जार्विस ऑन\" बोलिए।");jvStartWake()}).catch(e=>toast("माइक्रोफोन अनुमति नहीं मिली: "+e.message));
 }
 (function init2(){
- $("apiKeyInput").value=apiKey();$("rateRange").value=localStorageSafeGet("jarvisRate","1");setRate($("rateRange").value);
+ $("rateRange").value=localStorageSafeGet("jarvisRate","1");setRate($("rateRange").value);
  updateModeBadge();markSegs();setAnimeState("idle");
  if(localStorageSafeGet("jarvisWake","false")==="true"&&!window.Android){wakeEnabled=true;$("wakeSettingsButton").textContent="Stop";$("wakeMenuLabel").textContent="Hey Jarvis बंद करें";jvStartWake()}
 })();
