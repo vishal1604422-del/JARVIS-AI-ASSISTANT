@@ -156,7 +156,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <div class="app">
  <header class="topbar">
   <div class="brand"><span class="brand-mark">J</span><span>JARVIS</span></div>
-  <button class="profile-btn" id="profileButton" type="button" aria-label="Profile and settings" aria-expanded="false" onclick="toggleProfileMenu()">◉</button>
+  <button class="profile-btn" id="profileButton" type="button" aria-label="Profile and settings" aria-expanded="false" onclick="toggleProfileMenu()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.3 3.2-5 7-5s6.2 1.7 7 5"/></svg></button>
  </header>
 
  <div class="update-banner" id="updateBanner" hidden role="status" aria-live="polite">
@@ -197,7 +197,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
     <button class="composer-action send" id="sendBtn" type="button" title="Send" aria-label="Send message" onclick="sendMessage()"><span class="ar"><svg class="ic"><use href="#i-send"/></svg></span><svg class="ic sp" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg></button>
    </div>
    <div class="composer-hint" id="voiceStatus">JARVIS तैयार है · Voice input प्रोफाइल मेन्यू में</div>
-   <div class="composer-hint" style="opacity:.65;font-size:10px">Hybrid Brain · Online Worker + Local Offline FAQ</div>
+   <div class="composer-hint" style="opacity:.65;font-size:10px">OpenRouter AI · Cloudflare Worker</div>
   </div>
  </footer>
 </div>
@@ -230,7 +230,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 
 <div class="modal-backdrop" id="settingsBackdrop" hidden onclick="backdropClose(event)">
  <section class="modal hud" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-  <div class="hud-head"><div><h2 id="settingsTitle">JARVIS कंट्रोल सेंटर</h2><span class="badge" id="modeBadge">ऑफ़लाइन मोड</span></div><button class="close-btn" type="button" aria-label="Close" onclick="closeSettings()">×</button></div>
+  <div class="hud-head"><div><h2 id="settingsTitle">JARVIS कंट्रोल सेंटर</h2><span class="badge" id="modeBadge">OpenRouter AI</span></div><button class="close-btn" type="button" aria-label="Close" onclick="closeSettings()">×</button></div>
   <div class="hud-sec">आवाज़ और भाषा</div>
   <div class="row"><label>बोलने की स्पीड <b id="rateVal">1.0x</b></label><input type="range" id="rateRange" min="0.6" max="1.6" step="0.1" oninput="setRate(this.value)"></div>
   <div class="row"><label>जवाब का तरीका</label><div class="seg" id="modeSeg"><button type="button" data-m="voice" onclick="setReplyMode('voice')">बोलकर + टेक्स्ट</button><button type="button" data-m="text" onclick="setReplyMode('text')">सिर्फ़ टेक्स्ट</button></div></div>
@@ -439,80 +439,7 @@ function speakText(text){if(muted){toast("पहले नीचे 🔊 बट�
 function autoResizeInput(){const input=$("userInput");input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px"}
 $("userInput").addEventListener("input",autoResizeInput);
 $("userInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendMessage()}});
-/* Offline Brain: targets are planned category quotas; only real curated entries below are counted as loaded records. */
-const OFFLINE_DB_TARGETS={conversation:20000,gk:30000,technology:20000,ai:30000,total:100000};
-const OFFLINE_KNOWLEDGE=[
- {c:'conversation',q:['hello','hi','hey','नमस्ते','हेलो','हाय'],a:'नमस्ते! मैं JARVIS हूँ। बताइए, मैं आपकी क्या मदद करूँ? ',k:['hello','hi','hey','नमस्ते','हेलो','हाय']},
- {c:'conversation',q:['how are you','कैसे हो','क्या हाल है'],a:'मैं ठीक से काम कर रहा हूँ और आपकी मदद के लिए तैयार हूँ। आप कैसे हैं?',k:['कैसे','हाल','how','are']},
- {c:'conversation',q:['thank you','thanks','धन्यवाद','शुक्रिया'],a:'आपका स्वागत है! और किसी चीज़ में मदद चाहिए तो बताइए।',k:['धन्यवाद','शुक्रिया','thanks']},
- {c:'conversation',q:['good morning','सुप्रभात'],a:'सुप्रभात! आपका दिन अच्छा रहे। आज क्या करना चाहेंगे?',k:['morning','सुप्रभात']},
- {c:'conversation',q:['good night','शुभ रात्रि'],a:'शुभ रात्रि! आराम से सोइए।',k:['night','रात्रि']},
- {c:'conversation',q:['who are you','तुम कौन हो','आप कौन हैं'],a:'मैं JARVIS हूँ—एक Hybrid Online और Offline AI Assistant। Online होने पर Worker से और Offline होने पर स्थानीय ज्ञान से जवाब देता हूँ।',k:['कौन','who','jarvis']},
- {c:'conversation',q:['what can you do','तुम क्या कर सकते हो'],a:'मैं सवालों के जवाब, सामान्य जानकारी, टेक्नोलॉजी और AI की बुनियादी समझ, समय-तारीख, तथा उपलब्ध डिवाइस फीचर्स में मदद कर सकता हूँ।',k:['क्या','कर','सकते','capabilities']},
- {c:'conversation',q:['what is your name','तुम्हारा नाम क्या है'],a:'मेरा नाम JARVIS है।',k:['नाम','name']},
- {c:'conversation',q:['sorry','माफ करना','क्षमा करें'],a:'कोई बात नहीं। बताइए, आगे कैसे मदद करूँ?',k:['sorry','माफ','क्षमा']},
- {c:'conversation',q:['help me','मेरी मदद करो','मदद चाहिए'],a:'ज़रूर। अपना सवाल या काम लिखिए। मैं उपलब्ध Offline जानकारी से मदद करने की कोशिश करूँगा।',k:['मदद','help']},
- {c:'gk',q:['capital of india','भारत की राजधानी'],a:'भारत की राजधानी नई दिल्ली है।',k:['भारत','राजधानी','india','capital']},
- {c:'gk',q:['national animal of india','भारत का राष्ट्रीय पशु'],a:'भारत का राष्ट्रीय पशु बाघ है।',k:['राष्ट्रीय','पशु','बाघ']},
- {c:'gk',q:['national bird of india','भारत का राष्ट्रीय पक्षी'],a:'भारत का राष्ट्रीय पक्षी भारतीय मोर है।',k:['राष्ट्रीय','पक्षी','मोर']},
- {c:'gk',q:['national flower of india','भारत का राष्ट्रीय फूल'],a:'भारत का राष्ट्रीय फूल कमल है।',k:['राष्ट्रीय','फूल','कमल']},
- {c:'gk',q:['largest planet','सबसे बड़ा ग्रह'],a:'सौरमंडल का सबसे बड़ा ग्रह बृहस्पति (Jupiter) है।',k:['सबसे','बड़ा','ग्रह','planet']},
- {c:'gk',q:['red planet','लाल ग्रह'],a:'मंगल ग्रह को लाल ग्रह कहा जाता है।',k:['लाल','ग्रह','मंगल']},
- {c:'gk',q:['how many continents','कितने महाद्वीप'],a:'दुनिया में सामान्यतः 7 महाद्वीप माने जाते हैं।',k:['महाद्वीप','continents','कितने']},
- {c:'gk',q:['how many oceans','कितने महासागर'],a:'दुनिया में 5 महासागर माने जाते हैं।',k:['महासागर','oceans','कितने']},
- {c:'gk',q:['who wrote the national anthem of india','भारत का राष्ट्रगान किसने लिखा'],a:'भारत का राष्ट्रगान जन गण मन रवीन्द्रनाथ टैगोर ने लिखा था।',k:['राष्ट्रगान','किसने','लिखा','टैगोर']},
- {c:'gk',q:['when is independence day india','भारत का स्वतंत्रता दिवस कब'],a:'भारत का स्वतंत्रता दिवस 15 अगस्त को मनाया जाता है।',k:['स्वतंत्रता','दिवस','15','अगस्त']},
- {c:'gk',q:['when is republic day india','भारत का गणतंत्र दिवस कब'],a:'भारत का गणतंत्र दिवस 26 जनवरी को मनाया जाता है।',k:['गणतंत्र','दिवस','26','जनवरी']},
- {c:'gk',q:['how many days in a leap year','लीप वर्ष में कितने दिन'],a:'लीप वर्ष में 366 दिन होते हैं।',k:['लीप','वर्ष','366','दिन']},
- {c:'gk',q:['boiling point of water','पानी का क्वथनांक'],a:'सामान्य वायुदाब पर पानी लगभग 100°C पर उबलता है।',k:['पानी','उबल','100','क्वथनांक']},
- {c:'gk',q:['chemical formula of water','पानी का रासायनिक सूत्र'],a:'पानी का रासायनिक सूत्र H₂O है।',k:['पानी','रासायनिक','सूत्र','h2o']},
- {c:'gk',q:['how many bones in adult human','वयस्क मनुष्य में कितनी हड्डियां'],a:'एक सामान्य वयस्क मानव शरीर में 206 हड्डियाँ होती हैं।',k:['हड्डियां','हड्डियाँ','206','मानव']},
- {c:'technology',q:['what is a computer','कंप्यूटर क्या है'],a:'कंप्यूटर एक इलेक्ट्रॉनिक उपकरण है जो डेटा को इनपुट के रूप में लेकर निर्देशों के अनुसार प्रोसेस करता है और आउटपुट देता है।',k:['कंप्यूटर','computer','क्या']},
- {c:'technology',q:['what is hardware','हार्डवेयर क्या है'],a:'हार्डवेयर कंप्यूटर या डिवाइस के वे भौतिक हिस्से हैं जिन्हें छू सकते हैं, जैसे CPU, RAM, स्क्रीन और कीबोर्ड।',k:['hardware','हार्डवेयर','भौतिक']},
- {c:'technology',q:['what is software','सॉफ्टवेयर क्या है'],a:'सॉफ्टवेयर निर्देशों और प्रोग्रामों का समूह है जो कंप्यूटर या मोबाइल को काम करने के लिए बताता है।',k:['software','सॉफ्टवेयर','प्रोग्राम']},
- {c:'technology',q:['what is operating system','ऑपरेटिंग सिस्टम क्या है'],a:'ऑपरेटिंग सिस्टम वह मुख्य सॉफ्टवेयर है जो डिवाइस के हार्डवेयर, ऐप्स, फाइलों और उपयोगकर्ता के बीच काम संभालता है। उदाहरण: Android, Windows और Linux।',k:['operating','system','ऑपरेटिंग','सिस्टम']},
- {c:'technology',q:['what is android','एंड्रॉयड क्या है'],a:'Android एक Linux-आधारित मोबाइल ऑपरेटिंग सिस्टम है, जिसका विकास Google के नेतृत्व में होता है।',k:['android','एंड्रॉयड','मोबाइल']},
- {c:'technology',q:['what is internet','इंटरनेट क्या है'],a:'इंटरनेट दुनिया भर के कंप्यूटर और नेटवर्क को जोड़ने वाला नेटवर्कों का वैश्विक नेटवर्क है।',k:['internet','इंटरनेट','नेटवर्क']},
- {c:'technology',q:['what is website','वेबसाइट क्या है'],a:'वेबसाइट आपस में जुड़े वेब पेजों का समूह है जिसे ब्राउज़र में URL के माध्यम से खोला जाता है।',k:['website','वेबसाइट','web','पेज']},
- {c:'technology',q:['what is html','html क्या है'],a:'HTML (HyperText Markup Language) वेब पेज की संरचना बनाने वाली मार्कअप भाषा है।',k:['html','markup','वेब','पेज']},
- {c:'technology',q:['what is css','css क्या है'],a:'CSS (Cascading Style Sheets) वेब पेज का रंग, लेआउट, आकार और दृश्य रूप तय करती है।',k:['css','style','डिजाइन']},
- {c:'technology',q:['what is javascript','javascript क्या है'],a:'JavaScript वेब पेजों में इंटरैक्टिव व्यवहार और लॉजिक जोड़ने वाली प्रोग्रामिंग भाषा है।',k:['javascript','जावास्क्रिप्ट','प्रोग्रामिंग']},
- {c:'technology',q:['what is ram','ram क्या है'],a:'RAM अस्थायी और तेज़ मेमोरी है जिसमें डिवाइस चल रहे ऐप्स और वर्तमान काम का डेटा रखता है। बिजली बंद होने पर इसका डेटा सामान्यतः मिट जाता है।',k:['ram','मेमोरी','अस्थायी']},
- {c:'technology',q:['what is cpu','cpu क्या है'],a:'CPU (Central Processing Unit) कंप्यूटर का मुख्य प्रोसेसर है, जो निर्देशों को पढ़कर गणना और नियंत्रण का काम करता है।',k:['cpu','प्रोसेसर','गणना']},
- {c:'technology',q:['what is cloud storage','क्लाउड स्टोरेज क्या है'],a:'Cloud Storage में फाइलें इंटरनेट के जरिए दूर स्थित सर्वरों पर रखी जाती हैं, ताकि उन्हें अलग-अलग डिवाइस से एक्सेस किया जा सके।',k:['cloud','storage','क्लाउड','स्टोरेज']},
- {c:'technology',q:['what is database','डेटाबेस क्या है'],a:'डेटाबेस व्यवस्थित तरीके से संग्रहीत डेटा का संग्रह है, जिसे खोजा, बदला और प्रबंधित किया जा सकता है।',k:['database','डेटाबेस','डेटा']},
- {c:'technology',q:['what is api','api क्या है'],a:'API नियमों और इंटरफेस का समूह है जिससे दो सॉफ्टवेयर सिस्टम एक-दूसरे से डेटा या सेवाएँ साझा कर सकते हैं।',k:['api','इंटरफेस','सॉफ्टवेयर']},
- {c:'ai',q:['what is artificial intelligence','आर्टिफिशियल इंटेलिजेंस क्या है','ai क्या है'],a:'Artificial Intelligence (AI) कंप्यूटर विज्ञान का क्षेत्र है जिसमें ऐसी प्रणालियाँ बनाई जाती हैं जो भाषा समझने, पैटर्न पहचानने, अनुमान लगाने और निर्णय-सहायता जैसे काम कर सकें।',k:['artificial','intelligence','एआई','इंटेलिजेंस']},
- {c:'ai',q:['what is machine learning','मशीन लर्निंग क्या है'],a:'Machine Learning, AI की एक शाखा है जिसमें कंप्यूटर उदाहरणों और डेटा से पैटर्न सीखता है और उन पैटर्न के आधार पर अनुमान करता है।',k:['machine','learning','मशीन','लर्निंग']},
- {c:'ai',q:['what is deep learning','डीप लर्निंग क्या है'],a:'Deep Learning, Machine Learning का एक हिस्सा है जो कई परतों वाले neural networks का उपयोग करके जटिल पैटर्न सीखता है।',k:['deep','learning','डीप','लर्निंग']},
- {c:'ai',q:['what is neural network','न्यूरल नेटवर्क क्या है'],a:'Neural Network एक गणनात्मक मॉडल है जो आपस में जुड़े कृत्रिम nodes की परतों से डेटा में पैटर्न सीखता है।',k:['neural','network','न्यूरल','नेटवर्क']},
- {c:'ai',q:['what is chatbot','चैटबॉट क्या है'],a:'Chatbot एक सॉफ्टवेयर है जो टेक्स्ट या आवाज़ के जरिए उपयोगकर्ता से बातचीत करता है। यह नियमों या AI मॉडल पर आधारित हो सकता है।',k:['chatbot','चैटबॉट','बातचीत']},
- {c:'ai',q:['what is generative ai','जनरेटिव ai क्या है'],a:'Generative AI ऐसे मॉडल और सिस्टम हैं जो सीखे हुए पैटर्न के आधार पर नया टेक्स्ट, चित्र, ऑडियो, वीडियो या कोड बना सकते हैं।',k:['generative','जनरेटिव','नया','बनाना']},
- {c:'ai',q:['what is large language model','llm क्या है'],a:'Large Language Model (LLM) एक बड़ा AI मॉडल है जिसे बहुत सारे टेक्स्ट डेटा पर प्रशिक्षित किया जाता है ताकि वह भाषा समझने और टेक्स्ट बनाने जैसे काम कर सके।',k:['large','language','model','llm']},
- {c:'ai',q:['what is prompt engineering','प्रॉम्प्ट इंजीनियरिंग क्या है'],a:'Prompt Engineering में AI को स्पष्ट निर्देश, संदर्भ और अपेक्षित आउटपुट देकर बेहतर परिणाम पाने की तकनीकें शामिल होती हैं।',k:['prompt','engineering','प्रॉम्प्ट']},
- {c:'ai',q:['what is training data','ट्रेनिंग डेटा क्या है'],a:'Training Data वह उदाहरणों वाला डेटा है जिससे AI मॉडल पैटर्न और संबंध सीखता है। डेटा की गुणवत्ता मॉडल के परिणामों को प्रभावित करती है।',k:['training','data','ट्रेनिंग','डेटा']},
- {c:'ai',q:['what is hallucination in ai','ai hallucination क्या है'],a:'AI hallucination तब होती है जब AI आत्मविश्वास से ऐसा उत्तर देता है जो गलत, अप्रमाणित या बनाया हुआ हो। महत्वपूर्ण जानकारी को विश्वसनीय स्रोत से जाँचना चाहिए।',k:['hallucination','गलत','अप्रमाणित']},
- {c:'ai',q:['difference between ai and machine learning','ai और machine learning में अंतर'],a:'AI व्यापक क्षेत्र है जिसका लक्ष्य बुद्धिमान व्यवहार वाली प्रणालियाँ बनाना है। Machine Learning, AI की एक विधि है जिसमें सिस्टम डेटा से सीखता है।',k:['अंतर','difference','machine','learning','ai']},
- {c:'ai',q:['what is offline ai','ऑफलाइन ai क्या है'],a:'Offline AI वह AI सुविधा है जो इंटरनेट के बिना डिवाइस पर चलती है। इसके लिए मॉडल और जरूरी डेटा डिवाइस में उपलब्ध होना चाहिए। केवल FAQ डेटाबेस को पूरा AI मॉडल नहीं कहा जा सकता।',k:['offline','ऑफलाइन','बिना','इंटरनेट']}
-];
-function normalizeOfflineText(value){return String(value||'').toLowerCase().normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim()}
-function findOfflineAnswer(message){
- const q=normalizeOfflineText(message);if(!q)return null;
- const exact=OFFLINE_KNOWLEDGE.find(item=>item.q.some(v=>normalizeOfflineText(v)===q));if(exact)return exact.a;
- const words=q.split(' ').filter(w=>w.length>1);let best=null,bestScore=0;
- for(const item of OFFLINE_KNOWLEDGE){let score=0;const keys=[...new Set(item.k.map(normalizeOfflineText))];for(const key of keys){if(key&&q.includes(key))score+=key.length>3?2:1}for(const variant of item.q){const v=normalizeOfflineText(variant);if(v&&q.includes(v))score+=4}if(score>bestScore){bestScore=score;best=item}}
- const threshold=words.length<=2?2:3;return best&&bestScore>=threshold?best.a:null;
-}
-function offlineReply(message){
- const raw=String(message||'').trim();const q=normalizeOfflineText(raw);
- if(!q)return 'मैं अभी Offline Mode में हूँ। आप टेक्स्ट में सवाल लिख सकते हैं।';
- if(/\b(time|समय|कितने बजे)\b/.test(q))return 'अभी का समय: '+new Date().toLocaleTimeString(currentLanguage==='en-IN'?'en-IN':'hi-IN');
- if(/\b(date|तारीख|आज कौन सा दिन)\b/.test(q))return 'आज की तारीख: '+new Date().toLocaleDateString(currentLanguage==='en-IN'?'en-IN':'hi-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
- const local=findOfflineAnswer(raw);if(local)return local;
- if(/\d+\s*[+\-*/x×]\s*\d+/.test(q)){try{const m=q.match(/(\d+(?:\.\d+)?)\s*([+\-*/x×])\s*(\d+(?:\.\d+)?)/);if(m){const a=Number(m[1]),b=Number(m[3]),op=m[2];const result=op==='+'?a+b:op==='-'?a-b:op==='/'?(b? a/b:'शून्य से भाग नहीं कर सकते'):a*b;return 'जवाब: '+result}}catch(e){}}
- if(/^(hi|hello|hey|नमस्ते|हेलो|हाय)$/.test(q))return 'नमस्ते! मैं JARVIS हूँ। अभी Offline Mode में हूँ, फिर भी अपने स्थानीय ज्ञान से मदद कर सकता हूँ।';
- return 'मैं अभी Offline Mode में हूँ। इस सवाल का सटीक जवाब मेरे स्थानीय FAQ में नहीं मिला। इंटरनेट उपलब्ध होते ही Worker से दोबारा पूछ सकते हैं। आप सवाल को थोड़ा अलग या अधिक स्पष्ट तरीके से भी लिख सकते हैं।';
-}
+/* Online-only mode: all AI replies come from the Cloudflare OpenRouter Worker. */
 function clearChat(){if(!confirm("नई चैट शुरू करें? मौजूदा स्क्रीन की चैट हट जाएगी।"))return;chatHistory=[];$("messages").replaceChildren();$("welcome").hidden=false;$("hero").classList.remove("compact");closeProfileMenu();toast("नई चैट शुरू हो गई।")}
 
 function nativePermissionRequest(name){
@@ -625,7 +552,7 @@ window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition()});
 <script>
 let jvSpeaking=false,jvActive=false,camStream=null,camFacing="environment";
 function apiKey(){return (localStorageSafeGet("jarvisApiKey","")||"").trim()}
-function updateModeBadge(){const b=$("modeBadge");b.textContent="Worker ऑनलाइन कनेक्शन";b.classList.add("on")}
+function updateModeBadge(){const b=$("modeBadge");b.textContent="OpenRouter Worker सेट है";b.classList.remove("on")}
 function saveApiKey(){toast("API Key Cloudflare Worker में सुरक्षित रखें; ऐप में न डालें।")}
 function setRate(v){localStorageSafeSet("jarvisRate",v);$("rateVal").textContent=Number(v).toFixed(1)+"x"}
 function markSegs(){document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.m==="text")===muted));document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l===currentLanguage))}
@@ -647,6 +574,7 @@ async function sendMessage(){
   if(isSending)return;
   const input=$("userInput"),message=input.value.trim(),files=selectedAttachments.slice();
   if(!message&&!files.length)return;
+  if(files.length){toast("फोटो/फाइल विश्लेषण अभी Worker में चालू नहीं है। कृपया पहले अटैचमेंट हटाएँ और टेक्स्ट सवाल भेजें।");return;}
   isSending=true;setSendBusy(true);setStatus("JARVIS से संपर्क हो रहा है…");
   input.value="";autoResizeInput();
   addMessage([message,files.length?"📎 "+files.map(f=>f.name).join(", "):""].filter(Boolean).join("\\n"),"user");
@@ -655,11 +583,9 @@ async function sendMessage(){
   chatHistory.push({role:"user",text:message||"[फाइल अटैच की गई]"});
   const think=showThinking(),ctrl=new AbortController();
   const timeout=setTimeout(()=>ctrl.abort(),25000);
-  let reply="",mode="ऑफ़लाइन";
+  let reply="",mode="";
   try{
-   if(!navigator.onLine)throw new Error("इंटरनेट कनेक्शन उपलब्ध नहीं है।");
-   const payload=files.length?await filesToPayload(files):[];
-   const response=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language:currentLanguage,history:hist,attachments:payload}),signal:ctrl.signal,cache:"no-store"});
+   const response=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language:currentLanguage,history:hist}),signal:ctrl.signal,cache:"no-store"});
    const raw=await response.text();let data;
    try{data=JSON.parse(raw)}catch(_){throw new Error("Worker का जवाब JSON नहीं है (HTTP "+response.status+")")}
    if(!response.ok||data.success===false)throw new Error(data.error||data.message||("Worker HTTP "+response.status));
@@ -667,16 +593,14 @@ async function sendMessage(){
    if(typeof reply!=="string"||!reply.trim())throw new Error("AI से खाली जवाब मिला।");
    mode="ऑनलाइन";
   }catch(error){
-   console.warn("JARVIS Worker request failed:",error);
-   reply=offlineReply(message||("Attached files: "+files.map(f=>f.name).join(", ")));
-   setStatus(error.name==="AbortError"?"Worker ने 25 सेकंड में जवाब नहीं दिया · Offline Brain":"Worker कनेक्शन नहीं मिला · Offline Brain");
+   console.error("JARVIS OpenRouter Worker request failed:",error);
+   reply="ऑनलाइन AI कनेक्शन में समस्या: "+String(error.message||"अज्ञात नेटवर्क त्रुटि");
+   setStatus(error.name==="AbortError"?"OpenRouter Worker timeout · फिर कोशिश करें":"OpenRouter Worker कनेक्शन असफल · "+String(error.message||"Network error"));
   }finally{clearTimeout(timeout)}
   think.remove();
   chatHistory.push({role:"assistant",text:reply});if(chatHistory.length>24)chatHistory=chatHistory.slice(-24);
   addMessage(reply,"assistant");
-  if(mode==="ऑनलाइन")setStatus("JARVIS तैयार है · ऑनलाइन");
-  else if(navigator.onLine)setStatus("Offline Brain सक्रिय · Worker कनेक्शन जाँचें");
-  else setStatus("Offline Brain सक्रिय · इंटरनेट कनेक्शन नहीं");
+  if(mode==="ऑनलाइन")setStatus("JARVIS तैयार है · OpenRouter ऑनलाइन");
   if(!muted)speakText(reply);
   isSending=false;setSendBusy(false);if(!jvActive)input.focus();scheduleWakeRestart();
 }
