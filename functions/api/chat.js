@@ -1,137 +1,238 @@
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = "openai/gpt-oss-120b:nitro";
-const MAX_MESSAGE_LENGTH = 8000;
+
+const MAX_BODY_BYTES = 96 * 1024;
+const MAX_MESSAGE_CHARS = 8000;
 const MAX_HISTORY_ITEMS = 12;
-const MAX_HISTORY_TEXT = 4000;
+const MAX_HISTORY_CHARS = 3000;
+const UPSTREAM_TIMEOUT_MS = 25000;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff"
+      "Cache-Control": "no-store, max-age=0",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer"
     }
   });
 }
 
-function cleanText(value, maxLength) {
-  if (typeof value !== "string") return "";
-  return value.trim().slice(0, maxLength);
+function text(value, limit) {
+  return typeof value === "string"
+    ? value.trim().slice(0, limit)
+    : "";
 }
 
 export async function onRequest({ request, env }) {
-  if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204 });
+  if (request.method !== "POST") {
+    return json({
+      success: false,
+      error: "केवल POST अनुरोध स्वीकार है।"
+    }, 405);
   }
 
-  if (request.method !== "POST") {
-    return json({ success: false, error: "Method not allowed" }, 405);
+  if (!(request.headers.get("content-type") || "")
+    .toLowerCase().includes("application/json")) {
+    return json({
+      success: false,
+      error: "JSON अनुरोध आवश्यक है।"
+    }, 415);
   }
 
   const apiKey = env.OPENROUTER_API_KEY;
-  if (!apiKey) {
-    return json({ success: false, error: "Server API key is not configured" }, 500);
+
+  if (!apiKey || typeof apiKey !== "string") {
+    return json({
+      success: false,
+      error: "Cloudflare में OPENROUTER_API_KEY Secret सेट नहीं है।"
+    }, 503);
+  }
+
+  const declaredLength = Number(
+    request.headers.get("content-length") || 0
+  );
+
+  if (declaredLength > MAX_BODY_BYTES) {
+    return json({
+      success: false,
+      error: "अनुरोध बहुत बड़ा है।"
+    }, 413);
+  }
+
+  let raw;
+
+  try {
+    raw = await request.text();
+
+    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
+      return json({
+        success: false,
+        error: "अनुरोध बहुत बड़ा है।"
+      }, 413);
+    }
+  } catch {
+    return json({
+      success: false,
+      error: "अनुरोध पढ़ा नहीं जा सका।"
+    }, 400);
   }
 
   let body;
-  try {
-    const contentType = request.headers.get("content-type") || "";
-    if (!contentType.includes("application/json")) {
-      return json({ success: false, error: "JSON request required" }, 415);
-    }
 
-    const raw = await request.text();
-    if (raw.length > 50000) {
-      return json({ success: false, error: "Request too large" }, 413);
-    }
+  try {
     body = JSON.parse(raw);
   } catch {
-    return json({ success: false, error: "Invalid request data" }, 400);
+    return json({
+      success: false,
+      error: "अमान्य JSON डेटा।"
+    }, 400);
   }
 
-  const userMessage = cleanText(body.message, MAX_MESSAGE_LENGTH);
+  const userMessage = text(body?.message, MAX_MESSAGE_CHARS);
+
   if (!userMessage) {
-    return json({ success: false, error: "Message is empty" }, 400);
+    return json({
+      success: false,
+      error: "पहले अपना सवाल लिखें।"
+    }, 400);
   }
 
-  const history = Array.isArray(body.history) ? body.history : [];
-  const safeHistory = history.slice(-MAX_HISTORY_ITEMS).map(item => {
-    const role = item?.role === "assistant" ? "assistant" : "user";
-    const content = cleanText(
-      item?.text ?? item?.content ?? "",
-      MAX_HISTORY_TEXT
-    );
-    return content ? { role, content } : null;
-  }).filter(Boolean);
+  // चुना हुआ मॉडल अभी टेक्स्ट चैट के लिए सेट है।
+  if (Array.isArray(body.attachments) && body.attachments.length) {
+    return json({
+      success: false,
+      error: "इस समय फोटो/फाइल विश्लेषण चालू नहीं है।"
+    }, 422);
+  }
 
-  const messages = [
-    {
-      role: "system",
-      content: "You are JARVIS, a helpful AI assistant. Reply naturally and clearly in the user's language. Be concise when appropriate. Never claim to have performed a phone action unless the app confirms it."
-    },
-    ...safeHistory,
-    { role: "user", content: userMessage }
-  ];
+  const history = Array.isArray(body.history)
+    ? body.history.slice(-MAX_HISTORY_ITEMS)
+    : [];
+
+  const messages = [{
+    role: "system",
+    content:
+      "You are JARVIS, a capable and friendly AI assistant. " +
+      "Reply in the language used by the user, especially natural Hindi " +
+      "when the user writes Hindi. Be clear, useful and concise. " +
+      "Never claim that you performed an action on the user's device " +
+      "unless the app confirms it. For actions such as sending messages " +
+      "or emails, ask for confirmation first."
+  }];
+
+  for (const item of history) {
+    const role =
+      item?.role === "assistant" ? "assistant" :
+      item?.role === "user" ? "user" : null;
+
+    const content = text(
+      item?.text ?? item?.content,
+      MAX_HISTORY_CHARS
+    );
+
+    if (role && content) {
+      messages.push({ role, content });
+    }
+  }
+
+  messages.push({
+    role: "user",
+    content: userMessage
+  });
+
+  const controller = new AbortController();
+
+  const timer = setTimeout(
+    () => controller.abort(),
+    UPSTREAM_TIMEOUT_MS
+  );
 
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 25000);
+    const upstream = await fetch(OPENROUTER_URL, {
+      method: "POST",
+      signal: controller.signal,
 
-    let upstream;
-    try {
-      upstream = await fetch(OPENROUTER_URL, {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://jarvis-ai-assistant.pages.dev",
-          "X-Title": "JARVIS AI Assistant"
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          messages,
-          temperature: 0.6,
-          max_tokens: 1200,
-          stream: false
-        })
-      });
-    } finally {
-      clearTimeout(timeout);
-    }
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer":
+          request.headers.get("Origin") || "https://example.com",
+        "X-Title": "JARVIS AI Assistant"
+      },
 
-    const result = await upstream.json().catch(() => ({}));
+      body: JSON.stringify({
+        model: MODEL,
+        messages,
+        temperature: 0.6,
+        max_tokens: 1200,
+        stream: false
+      })
+    });
+
+    const result = await upstream.json().catch(() => null);
 
     if (!upstream.ok) {
-      console.error("OpenRouter error status:", upstream.status);
+      console.error(
+        "OpenRouter request failed; status:",
+        upstream.status
+      );
+
+      if (upstream.status === 429) {
+        return json({
+          success: false,
+          error: "AI सेवा अभी व्यस्त है। कुछ देर बाद फिर कोशिश करें।"
+        }, 429);
+      }
+
+      if (
+        upstream.status === 401 ||
+        upstream.status === 403
+      ) {
+        return json({
+          success: false,
+          error: "OpenRouter API Key या उसकी अनुमति जाँचें।"
+        }, 502);
+      }
+
       return json({
         success: false,
-        error: upstream.status === 429
-          ? "AI service is busy. Please try again shortly."
-          : "AI service could not complete the request."
-      }, upstream.status === 429 ? 429 : 502);
+        error: "OpenRouter से जवाब नहीं मिला। थोड़ी देर बाद फिर कोशिश करें।"
+      }, 502);
     }
 
     const reply = result?.choices?.[0]?.message?.content;
+
     if (typeof reply !== "string" || !reply.trim()) {
-      return json({ success: false, error: "AI returned an empty response" }, 502);
+      return json({
+        success: false,
+        error: "AI ने खाली जवाब दिया।"
+      }, 502);
     }
 
     return json({
       success: true,
       reply: reply.trim()
     });
+
   } catch (error) {
-    console.error("Chat backend error:", error?.name || "UnknownError");
+    const timedOut = error?.name === "AbortError";
+
+    console.error(
+      "JARVIS backend error:",
+      timedOut ? "timeout" : "network failure"
+    );
 
     return json({
       success: false,
-      error: error?.name === "AbortError"
-        ? "AI response timed out. Please try again."
-        : "Connection problem. Please try again."
-    }, 504);
-  }
-        }
+      error: timedOut
+        ? "AI जवाब देने में समय ले रहा है। फिर कोशिश करें।"
+        : "AI सर्वर से कनेक्शन नहीं बन पाया।"
+    }, timedOut ? 504 : 502);
 
+  } finally {
+    clearTimeout(timer);
+  }
+}
