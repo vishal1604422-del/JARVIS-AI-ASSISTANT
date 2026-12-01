@@ -1,6 +1,5 @@
 
-const MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const GEMINI_MODEL = "gemini-2.5-flash";
+const MODEL = "openai/gpt-oss-120b:nitro";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +22,7 @@ function makeHistory(raw, message) {
   const items = [];
 
   if (Array.isArray(raw)) {
-    for (const item of raw) {
+    for (const item of raw.slice(-10)) {
       if (!item || typeof item !== "object") continue;
 
       let role = item.role;
@@ -36,7 +35,7 @@ function makeHistory(raw, message) {
 
       const content = String(
         item.text ?? item.content ?? ""
-      ).trim();
+      ).trim().slice(0, 3000);
 
       if (content) items.push({ role, content });
     }
@@ -44,11 +43,7 @@ function makeHistory(raw, message) {
 
   const last = items[items.length - 1];
 
-  if (
-    last &&
-    last.role === "user" &&
-    last.content === message
-  ) {
+  if (last?.role === "user" && last.content === message) {
     items.pop();
   }
 
@@ -86,7 +81,8 @@ export default {
     if (request.method === "GET") {
       return json({
         success: true,
-        message: "JARVIS Worker is running",
+        message: "JARVIS OpenRouter Worker is running",
+        provider: "OpenRouter",
         model: MODEL
       });
     }
@@ -96,6 +92,13 @@ export default {
         success: false,
         error: "Method not allowed"
       }, 405);
+    }
+
+    if (!env.OPENROUTER_API_KEY) {
+      return json({
+        success: false,
+        error: "OPENROUTER_API_KEY is not configured"
+      }, 500);
     }
 
     try {
@@ -119,111 +122,100 @@ export default {
         }, 400);
       }
 
-      const history = makeHistory(body.history, message);
+      const history = makeHistory(
+        body.history,
+        message.slice(0, 10000)
+      );
 
-      // Primary AI: Cloudflare Workers AI
-      if (env.AI) {
-        try {
-          const messages = [
-            {
-              role: "system",
-              content: "You are JARVIS, a helpful AI assistant. Reply clearly and naturally in the user's language."
+      const controller = new AbortController();
+      const timeout = setTimeout(
+        () => controller.abort(),
+        25000
+      );
+
+      let response;
+
+      try {
+        response = await fetch(
+          "https://openrouter.ai/api/v1/chat/completions",
+          {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              "Authorization": `Bearer ${env.OPENROUTER_API_KEY}`,
+              "Content-Type": "application/json",
+              "HTTP-Referer": "https://jarvis-ai-assistant",
+              "X-Title": "JARVIS AI Assistant"
             },
-            ...history
-          ];
-
-          const result = await env.AI.run(MODEL, {
-            messages,
-            chat_template_kwargs: {
-              enable_thinking: false
-            }
-          });
-
-          const reply =
-            result?.response ||
-            result?.choices?.[0]?.message?.content;
-
-          if (reply && String(reply).trim()) {
-            return json({
-              success: true,
-              reply: String(reply).trim(),
-              provider: "Cloudflare AI"
-            });
+            body: JSON.stringify({
+              model: MODEL,
+              messages: [
+                {
+                  role: "system",
+                  content:
+                    "You are JARVIS, an intelligent and helpful personal AI assistant. " +
+                    "Understand the user's intent carefully. " +
+                    "Reply naturally in the user's language, especially Hindi and English. " +
+                    "Give accurate, direct and useful answers. " +
+                    "Avoid unnecessary introductions and repetition. " +
+                    "If you are unsure about a fact, say so instead of inventing it. " +
+                    "Keep simple answers short and explain complex topics clearly."
+                },
+                ...history
+              ],
+              temperature: 0.3,
+              max_tokens: 700,
+              stream: false,
+              provider: {
+                sort: "latency",
+                allow_fallbacks: true
+              }
+            })
           }
-
-          throw new Error("Cloudflare AI returned no text");
-
-        } catch (error) {
-          console.log("Cloudflare AI failed:", error.message);
-        }
+        );
+      } finally {
+        clearTimeout(timeout);
       }
 
-      // Backup AI: Google Gemini
-      if (env.GEMINI_API_KEY) {
-        try {
-          const contents = history.map(item => ({
-            role: item.role === "assistant" ? "model" : "user",
-            parts: [{ text: item.content }]
-          }));
+      const data = await response.json();
 
-          const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "x-goog-api-key": env.GEMINI_API_KEY
-              },
-              body: JSON.stringify({
-                systemInstruction: {
-                  parts: [{
-                    text: "You are JARVIS, a helpful AI assistant. Reply clearly and naturally in the user's language."
-                  }]
-                },
-                contents,
-                generationConfig: {
-                  temperature: 0.7,
-                  maxOutputTokens: 1024
-                }
-              })
-            }
-          );
+      if (!response.ok) {
+        console.log("OpenRouter error:", response.status);
 
-          const data = await response.json();
+        return json({
+          success: false,
+          error: "OpenRouter request failed",
+          status: response.status,
+          details: data.error?.message || "AI service unavailable"
+        }, 502);
+      }
 
-          const reply = data.candidates?.[0]?.content?.parts
-            ?.map(part => part.text || "")
-            .join("")
-            .trim();
+      const reply = data.choices?.[0]?.message?.content;
 
-          if (response.ok && reply) {
-            return json({
-              success: true,
-              reply,
-              provider: "Gemini"
-            });
-          }
-
-          console.log("Gemini failed:", data.error?.message);
-
-        } catch (error) {
-          console.log("Gemini request failed:", error.message);
-        }
+      if (!reply || !String(reply).trim()) {
+        return json({
+          success: false,
+          error: "AI returned an empty response"
+        }, 502);
       }
 
       return json({
-        success: false,
-        error: "Both AI services are unavailable"
-      }, 503);
+        success: true,
+        reply: String(reply).trim(),
+        provider: "OpenRouter",
+        model: data.model || MODEL
+      });
 
     } catch (error) {
-      console.log("Worker error:", error.message);
+      console.log("JARVIS error:", error.message);
 
       return json({
         success: false,
-        error: "Server error"
+        error: error.name === "AbortError"
+          ? "AI response timed out"
+          : "AI connection failed",
+        details: error.message
       }, 500);
     }
   }
 };
-                    
