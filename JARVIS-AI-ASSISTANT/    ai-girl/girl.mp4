@@ -1,1 +1,3 @@
-
+<video id="avatarVideo" autoplay muted loop playsinline>
+  <source src="./girl.mp4" type="video/mp4">
+</video>
