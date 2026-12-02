@@ -1,4 +1,3 @@
-
 package com.jarvis.ai;
 
 import android.Manifest;
@@ -24,6 +23,7 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
 
     private static final int PERMISSION_REQUEST = 700;
     private static final int CONTACT_PICKER = 701;
+    private static final int FILE_CHOOSER_REQUEST = 702;
+    private ValueCallback<Uri[]> filePathCallback;
 
     private static final String APK_URL =
         "https://github.com/vishal1604422-del/JARVIS-AI-ASSISTANT/releases/download/latest/JARVIS.apk";
@@ -112,6 +114,33 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+
+            @Override
+            public boolean onShowFileChooser(
+                WebView view,
+                ValueCallback<Uri[]> filePath,
+                FileChooserParams fileChooserParams
+            ) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                    filePathCallback = null;
+                }
+
+                filePathCallback = filePath;
+
+                try {
+                    Intent intent = fileChooserParams.createIntent();
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    startActivityForResult(intent, FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (Exception error) {
+                    android.util.Log.e("JARVIS", "File chooser error", error);
+                    filePathCallback = null;
+                    filePath.onReceiveValue(null);
+                    showToast("Gallery या Files नहीं खुल पाए।");
+                    return true;
+                }
+            }
 
             @Override
             public void onPermissionRequest(PermissionRequest request) {
@@ -562,6 +591,21 @@ public class MainActivity extends Activity {
         Intent data
     ) {
         super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == FILE_CHOOSER_REQUEST) {
+            if (filePathCallback != null) {
+                Uri[] results = null;
+                if (resultCode == RESULT_OK && data != null) {
+                    results = WebChromeClient.FileChooserParams.parseResult(
+                        resultCode,
+                        data
+                    );
+                }
+                filePathCallback.onReceiveValue(results);
+                filePathCallback = null;
+            }
+            return;
+        }
 
         if (requestCode == CONTACT_PICKER) {
 
@@ -1055,6 +1099,11 @@ public class MainActivity extends Activity {
             tts.stop();
             tts.shutdown();
             tts = null;
+        }
+
+        if (filePathCallback != null) {
+            filePathCallback.onReceiveValue(null);
+            filePathCallback = null;
         }
 
         if (webView != null) {
