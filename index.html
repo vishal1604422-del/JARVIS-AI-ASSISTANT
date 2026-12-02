@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <title>JARVIS AI</title>
 <style>
-:root{color-scheme:dark;--bg:#000;--surface:#171717;--surface2:#212121;--line:#303030;--text:#f5f5f5;--muted:#a3a3a3;--accent:#10a37f;--danger:#d94848;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:dark;--bg:#000;--surface:#141414;--surface2:#1e1e1e;--line:#2d2d2d;--text:#f5f5f5;--muted:#9e9e9e;--accent:#ffffff;--danger:#e5484d;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;min-height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 body{overflow:hidden;overscroll-behavior:none}
@@ -19,7 +19,9 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .topbar{height:58px;min-height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #1a1a1a;background:#000;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;letter-spacing:.2px}
 .brand-mark{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#f1f1f1;color:#000;font-weight:900;font-size:19px}
-.profile-btn{width:38px;height:38px;border:1px solid #343434;border-radius:50%;background:#1c1c1c;display:grid;place-items:center;font-size:17px}
+.top-actions{display:flex;align-items:center;gap:8px}
+.profile-btn{width:38px;height:38px;border:1px solid #303030;border-radius:50%;background:#181818;display:grid;place-items:center;font-size:17px;transition:background .15s,border-color .15s}
+.profile-btn:active{background:#282828}
 .chat-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;padding:18px 14px 20px}
 .chat-content{width:100%;max-width:760px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 .welcome{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 8px 38px;gap:14px}
@@ -60,31 +62,65 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .composer-action.send.busy{opacity:1}.composer-action.send.busy .ar{display:none}
 .composer-action.send.busy .sp{display:block;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.composer-action.muted{background:#383838;color:#fff}
-.composer-action.unmuted{background:#e7e7e7;color:#000}
 .composer-action.live-btn{background:#2e2e2e;color:#fff}
-.composer-hint{text-align:center;color:#777;font-size:10px;padding-top:7px}
-.profile-menu{position:fixed;z-index:30;top:calc(52px + var(--safe-top));right:12px;width:min(290px,calc(100vw - 24px));padding:8px;border:1px solid #353535;border-radius:17px;background:#171717;box-shadow:0 18px 55px #000c}
-.profile-head{padding:10px 11px 12px;border-bottom:1px solid #303030;margin-bottom:5px}
-.profile-head strong{display:block;font-size:14px}
-.profile-head small{color:var(--muted);font-size:11px}
-.menu-item{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:#e8e8e8;font-size:13px}
-.menu-item:active{background:#303030}
-.menu-item .mi{width:20px;text-align:center;color:#bcbcbc}
-.menu-separator{height:1px;background:#303030;margin:5px 3px}
-.modal-backdrop{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:#000b;padding:12px 12px calc(12px + var(--safe-bottom))}
-.modal{width:100%;max-width:580px;max-height:min(88dvh,760px);overflow:auto;border:1px solid #353535;border-radius:22px;background:#141414;padding:18px 16px 20px;box-shadow:0 20px 70px #000}
-.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-.modal-head h2{font-size:18px;margin:0;font-weight:650}
-.close-btn{width:34px;height:34px;border:0;border-radius:50%;background:#2b2b2b;font-size:18px}
-.small-btn{border:1px solid #454545;border-radius:10px;background:#282828;padding:9px 12px;font-size:12px;white-space:nowrap}
-.small-btn.primary{background:#e8e8e8;color:#000;border-color:#e8e8e8;font-weight:650}
-.small-btn.danger{border-color:#663333;color:#ffb4b4}
-.status-line{min-height:18px;color:#a4d5c5;font-size:11px;line-height:1.5;margin-top:8px;overflow-wrap:anywhere}
+.composer-hint{text-align:center;color:#777;font-size:10.5px;padding-top:7px}
+
+/* Modern Settings Modal */
+.modal-backdrop{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:12px 12px calc(12px + var(--safe-bottom))}
+.modal{width:100%;max-width:540px;max-height:min(88dvh,760px);overflow-y:auto;border:1px solid #2c2c2c;border-radius:26px;background:#111111;padding:20px 18px 24px;box-shadow:0 24px 80px rgba(0,0,0,.9)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #222}
+.modal-head h2{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+.modal-head p{margin:3px 0 0;font-size:11.5px;color:#8e8e8e}
+.close-btn{width:34px;height:34px;border:1px solid #2c2c2c;border-radius:50%;background:#1d1d1d;font-size:18px;display:grid;place-items:center}
+.close-btn:active{background:#2e2e2e}
+
+.set-card{background:#181818;border:1px solid #262626;border-radius:18px;padding:14px;margin-top:14px}
+.set-card-title{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#8a8a8a;margin:0 0 12px}
+
+/* Profile Card inside Settings */
+.prof-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.prof-avatar{width:46px;height:46px;border-radius:50%;background:#262626;border:1px solid #383838;display:grid;place-items:center;font-weight:700;font-size:18px;color:#fff;object-fit:cover;overflow:hidden;flex-shrink:0}
+.prof-inputs{display:flex;gap:8px;align-items:center}
+.prof-inputs input[type=text]{flex:1;min-width:0;padding:10px 12px;border:1px solid #303030;border-radius:12px;background:#101010;color:#fff;font-size:13.5px;outline:0}
+.prof-inputs input[type=text]:focus{border-color:#666}
+
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #232323}
+.set-row:first-of-type{border-top:0;padding-top:2px}
+.set-row:last-of-type{padding-bottom:2px}
+.set-info strong{display:block;font-size:14px;font-weight:600;color:#f2f2f2}
+.set-info small{display:block;font-size:11.5px;color:#8e8e8e;margin-top:3px;line-height:1.4}
+
+/* Modern Toggle Switch */
+.switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;inset:0;background:#2c2c2c;border-radius:26px;transition:.22s}
+.slider:before{position:absolute;content:"";height:20px;width:20px;left:3px;bottom:3px;background:#9e9e9e;border-radius:50%;transition:.22s}
+.switch input:checked + .slider{background:#ffffff}
+.switch input:checked + .slider:before{transform:translateX(20px);background:#000000}
+
+/* Segmented Pills */
+.seg{display:flex;gap:6px;margin-top:10px;background:#101010;padding:4px;border-radius:12px;border:1px solid #252525}
+.seg button{flex:1;padding:8px 6px;border:0;border-radius:9px;background:transparent;color:#a3a3a3;font-size:12.5px;font-weight:500;transition:.15s}
+.seg button.on{background:#f1f1f1;color:#000;font-weight:650}
+
+.range-wrap{margin-top:10px}
+.range-wrap input[type=range]{width:100%;accent-color:#fff}
+
+.pill-btn{border:1px solid #343434;border-radius:11px;background:#222222;color:#f2f2f2;padding:8px 13px;font-size:12px;font-weight:600;white-space:nowrap;transition:.15s}
+.pill-btn:active{background:#333}
+.pill-btn.primary{background:#f2f2f2;color:#000;border-color:#f2f2f2}
+.pill-btn.danger{background:rgba(229,72,77,.12);border-color:rgba(229,72,77,.4);color:#ff8b8e}
+
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.perm-card{background:#121212;border:1px solid #252525;border-radius:13px;padding:11px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.perm-card strong{font-size:13px;display:block}
+.perm-card span{font-size:11px;color:#8a8a8a}
+
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .update-banner{margin:10px auto 0;width:calc(100% - 24px);max-width:760px;padding:12px 14px;border:1px solid #285747;border-radius:14px;background:#0d2019;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .update-banner strong{display:block;font-size:12px;color:#c9f5e3}
 .update-banner small{display:block;font-size:10px;color:#a8c9bb;margin-top:3px}
-.toast{position:fixed;left:50%;bottom:calc(100px + var(--safe-bottom));transform:translateX(-50%);z-index:70;max-width:calc(100vw - 30px);background:#292929;border:1px solid #444;color:#f5f5f5;padding:10px 14px;border-radius:12px;font-size:12px;box-shadow:0 7px 28px #000a;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(100px + var(--safe-bottom));transform:translateX(-50%);z-index:80;max-width:calc(100vw - 30px);background:#262626;border:1px solid #444;color:#f5f5f5;padding:10px 15px;border-radius:13px;font-size:12.5px;box-shadow:0 8px 30px #000c;text-align:center}
 .loading-dots{display:inline-flex;gap:4px;margin-left:6px}
 .loading-dots i{width:5px;height:5px;background:#aaa;border-radius:50%;animation:pulse 1s infinite alternate}
 .loading-dots i:nth-child(2){animation-delay:.2s}.loading-dots i:nth-child(3){animation-delay:.4s}
@@ -96,21 +132,6 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .cam video{flex:1;min-height:0;width:100%;object-fit:cover}
 .cam-bar{display:flex;justify-content:space-around;align-items:center;padding:16px 16px calc(18px + var(--safe-bottom))}
 .shutter{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:#e8e8e8}
-.hud{background:#121212;border-color:#2e2e2e}
-.hud-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
-.hud-head h2{margin:0;font-size:18px;letter-spacing:.4px}
-.badge{display:inline-block;margin-top:6px;font-size:11px;padding:3px 10px;border-radius:12px;border:1px solid #353535;color:#a3a3a3}
-.hud-sec{margin:18px 0 2px;font-size:12px;font-weight:650;color:#e5e5e5;letter-spacing:.6px}
-.row{padding:12px 0;border-bottom:1px solid #242424}
-.row label,.row strong{display:block;font-size:13px;font-weight:550}
-.row small{display:block;font-size:11px;color:#999;margin-top:4px;line-height:1.45}
-.row.sw{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.row b{float:right;color:#fff;font-weight:600}
-.row input[type=range]{width:100%;accent-color:#fff;margin-top:8px}
-.seg{display:flex;gap:6px;margin-top:8px}
-.seg button{flex:1;padding:9px 6px;border:1px solid #353535;border-radius:10px;background:#1e1e1e;font-size:12px}
-.seg button.on{background:#f1f1f1;border-color:#f1f1f1;color:#000;font-weight:600}
-#muteButton{display:none}
 .live{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(30px + env(safe-area-inset-top,0px)) 20px calc(26px + var(--safe-bottom));background:#000}
 .live[hidden]{display:none}
 #liveState{font-size:15px;color:#d4d4d4;letter-spacing:.5px}
@@ -132,7 +153,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .lb{width:62px;height:62px;border-radius:50%;border:1px solid #353535;background:#1c1c1c;color:#fff;display:grid;place-items:center}
 .lb.end{background:#e5484d;border-color:#e5484d}
 .lb.off{background:#fff;color:#000}
-@media(min-width:700px){.chat-scroll{padding-left:24px;padding-right:24px}.composer-area{padding-left:24px;padding-right:24px}.modal-backdrop{align-items:center}.modal{border-radius:20px}}
+@media(min-width:700px){.chat-scroll{padding-left:24px;padding-right:24px}.composer-area{padding-left:24px;padding-right:24px}.modal-backdrop{align-items:center}.modal{border-radius:24px}}
 @media(max-height:560px){.topbar{height:48px;min-height:48px}.welcome{padding:10px}.welcome-mark{width:42px;height:42px}.welcome h1{font-size:23px}.composer-area{padding-top:5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -141,12 +162,15 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <div class="app">
  <header class="topbar">
   <div class="brand"><span class="brand-mark">J</span><span>JARVIS</span></div>
-  <button class="profile-btn" id="profileButton" type="button" aria-label="Profile and settings" aria-expanded="false" onclick="toggleProfileMenu()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.3 3.2-5 7-5s6.2 1.7 7 5"/></svg></button>
+  <div class="top-actions">
+   <button class="profile-btn" type="button" title="नई चैट" aria-label="New chat" onclick="clearChat()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+   <button class="profile-btn" id="settingsButton" type="button" title="Settings" aria-label="Settings" onclick="openSettings()"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </div>
  </header>
 
  <div class="update-banner" id="updateBanner" hidden role="status" aria-live="polite">
   <div><strong id="updateTitle">JARVIS का नया अपडेट उपलब्ध है</strong><small id="updateMessage">नया वर्जन उपलब्ध है।</small><small id="updateNotes" style="display:block;margin-top:5px;white-space:pre-line"></small></div>
-  <button class="small-btn primary" type="button" onclick="applyUpdate()">Update Now</button>
+  <button class="pill-btn primary" type="button" onclick="applyUpdate()">Update</button>
  </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -161,7 +185,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
   <div class="chat-content">
    <section class="welcome" id="welcome">
     <div class="welcome-mark">J</div>
-    <h1>नमस्ते, मैं JARVIS हूँ।</h1>
+    <h1 id="welcomeHeading">नमस्ते, मैं JARVIS हूँ।</h1>
     <p>आज मैं आपकी क्या मदद कर सकता हूँ?</p>
     <div class="prompt-chips">
      <button class="prompt-chip" type="button" onclick="useQuickPrompt('मेरे लिए एक क्रिएटिव आइडिया या इमेज कॉन्सेप्ट सुझाओ')"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></svg>चित्र बनाएँ</button>
@@ -179,14 +203,11 @@ button:disabled{opacity:.48;cursor:not-allowed}
    <div class="attachment-strip" id="attachmentStrip" hidden></div>
    <div class="composer">
     <button class="composer-action plus" id="plusButton" type="button" title="Attach" aria-label="Attach photo or file" aria-expanded="false" onclick="toggleAttachMenu()"><svg class="ic"><use href="#i-plus"/></svg></button>
-    <textarea id="userInput" rows="1" maxlength="6000" placeholder="JARVIS से कुछ भी पूछें..." aria-label="Message JARVIS"></textarea>
-    <button class="composer-action" id="micButton" type="button" title="बोलकर लिखें" aria-label="Voice typing" onclick="startListening()"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+    <textarea id="userInput" rows="1" maxlength="6000" placeholder="कुछ भी पूछें..." aria-label="Message JARVIS"></textarea>
     <button class="composer-action live-btn" id="liveButton" type="button" title="Live conversation" aria-label="Live conversation" onclick="liveOpen()"><svg class="ic" viewBox="0 0 24 24"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 10v4"/></svg></button>
-    <button class="composer-action muted" id="muteButton" type="button" title="Mute voice replies" aria-label="Mute voice replies" onclick="toggleMute()">🔇</button>
     <button class="composer-action send" id="sendBtn" type="button" title="Send" aria-label="Send message" onclick="sendMessage()"><span class="ar"><svg class="ic"><use href="#i-send"/></svg></span><svg class="ic sp" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg></button>
    </div>
-   <div class="composer-hint" id="voiceStatus">JARVIS तैयार है · Voice input प्रोफाइल मेन्यू में</div>
-   <div class="composer-hint" style="opacity:.65;font-size:10px">OpenRouter AI · Cloudflare Worker</div>
+   <div class="composer-hint" id="voiceStatus">JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है</div>
   </div>
  </footer>
 </div>
@@ -200,45 +221,121 @@ button:disabled{opacity:.48;cursor:not-allowed}
  <label for="documentFileInput" class="attach-option" onclick="openNativeFilesOrLabel(event)"><span class="attach-icon"><svg class="ic"><use href="#i-file"/></svg></span>Files</label>
 </div>
 
-<div class="profile-menu" id="profileMenu" hidden>
- <div class="profile-head"><strong id="profileName">JARVIS प्रोफाइल</strong><small>सेटिंग्स और डिवाइस कंट्रोल</small></div>
- <div class="profile-account" style="padding:8px 10px 10px;border-bottom:1px solid #303030;margin-bottom:5px">
-  <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px"><img id="profileAvatar" alt="Profile" hidden style="width:38px;height:38px;border-radius:50%;object-fit:cover;background:#333"><div><strong id="accountStatus" style="font-size:12px">Guest mode</strong><small id="accountHint" style="display:block;color:#999;font-size:10px">इस डिवाइस पर लोकल प्रोफाइल</small></div></div>
-  <input id="profileNameInput" type="text" maxlength="40" placeholder="अपना नाम" style="width:100%;padding:9px;border:1px solid #444;border-radius:9px;background:#222;color:#fff;margin-bottom:7px">
-  <input id="profilePhotoInput" type="file" accept="image/*" style="width:100%;font-size:10px;color:#aaa;margin-bottom:7px">
-  <div style="display:flex;gap:7px"><button class="small-btn primary" style="flex:1" type="button" onclick="saveLocalProfile()">Save Profile</button><button class="small-btn danger" type="button" onclick="logoutLocalProfile()">Logout</button></div>
- </div>
- <button class="menu-item" type="button" onclick="openSettings()"><span class="mi">⚙</span>सेटिंग्स और परमिशन</button>
- <button class="menu-item" type="button" onclick="startListening()"><span class="mi">🎙</span>Voice input शुरू करें</button>
- <button class="menu-item" type="button" onclick="toggleWakeWord()"><span class="mi">◎</span><span id="wakeMenuLabel">Hey Jarvis चालू करें</span></button>
- <button class="menu-item" type="button" onclick="toggleFullscreen()"><span class="mi">⛶</span>Fullscreen</button>
- <button class="menu-item" id="updateMenuItem" type="button" onclick="openAvailableUpdate()" hidden><span class="mi">⬆</span><span id="updateMenuLabel">नया अपडेट उपलब्ध</span></button>
- <div class="menu-separator"></div>
- <button class="menu-item" type="button" onclick="clearChat()"><span class="mi">⌫</span>नई चैट शुरू करें</button>
-</div>
-
+<!-- Modern Upgraded Settings Modal -->
 <div class="modal-backdrop" id="settingsBackdrop" hidden onclick="backdropClose(event)">
- <section class="modal hud" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-  <div class="hud-head"><div><h2 id="settingsTitle">JARVIS कंट्रोल सेंटर</h2><span class="badge" id="modeBadge">OpenRouter AI</span></div><button class="close-btn" type="button" aria-label="Close" onclick="closeSettings()">×</button></div>
-  <div class="hud-sec">आवाज़ और भाषा</div>
-  <div class="row"><label>बोलने की स्पीड <b id="rateVal">1.0x</b></label><input type="range" id="rateRange" min="0.6" max="1.6" step="0.1" oninput="setRate(this.value)"></div>
-  <div class="row"><label>जवाब का तरीका</label><div class="seg" id="modeSeg"><button type="button" data-m="voice" onclick="setReplyMode('voice')">बोलकर + टेक्स्ट</button><button type="button" data-m="text" onclick="setReplyMode('text')">सिर्फ़ टेक्स्ट</button></div></div>
-  <div class="row"><label>भाषा</label><div class="seg" id="langSeg"><button type="button" data-l="hi-IN" onclick="setLanguage('hi-IN')">हिंदी</button><button type="button" data-l="en-IN" onclick="setLanguage('en-IN')">English</button><button type="button" data-l="mix" onclick="setLanguage('mix')">Hinglish</button></div><select id="language" onchange="setLanguage(this.value)" hidden><option value="hi-IN">हिंदी</option><option value="en-IN">English</option><option value="mix">Hinglish</option></select></div>
-  <div class="row sw"><div><strong>जार्विस वेक वर्ड</strong><small>एक बार चालू करें। "जार्विस ऑन" बोलने पर जवाब देगा, "जार्विस ऑफ" पर रुक जाएगा।</small></div><button class="small-btn" id="wakeSettingsButton" type="button" onclick="toggleWakeWord()">Start</button></div>
-  <div class="hud-sec">AI कनेक्शन</div>
-  <div class="row"><label>OpenRouter AI कनेक्शन</label><small>API Key सुरक्षित रूप से Cloudflare Worker पर रहती है। इसे इस HTML या ऐप में डालने की जरूरत नहीं है।</small></div>
-  <div class="hud-sec">परमिशन</div>
-  <div class="row sw"><div><strong>माइक्रोफोन</strong><small>वॉइस और वेक वर्ड के लिए</small></div><button class="small-btn primary" type="button" onclick="requestMicrophone()">Allow</button></div>
-  <div class="row sw"><div><strong>कैमरा</strong><small>फोटो लेने के लिए</small></div><button class="small-btn primary" type="button" onclick="requestCamera()">Allow</button></div>
-  <div class="hud-sec">डिस्प्ले और अपडेट</div>
-  <div class="row sw"><div><strong>Fullscreen</strong></div><button class="small-btn" type="button" onclick="toggleFullscreen()">Toggle</button></div>
-  <div class="row"><strong>Installed Version</strong><small id="installedVersion">JARVIS v1.0.3</small></div>
-  <div class="row"><strong>अपडेट स्थिति</strong><small id="updateStatus">अपडेट की जाँच अभी नहीं हुई।</small></div>
-  <div id="permissionStatus" class="status-line" role="status">JARVIS तैयार है।</div>
-  <button class="small-btn" type="button" style="margin-top:12px" onclick="openAppSettings()">Android App Settings खोलें</button>
+ <section class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal-head">
+   <div>
+    <h2 id="settingsTitle">Settings</h2>
+    <p id="settingsSubtitle">JARVIS v1.0.3 · स्मार्ट असिस्टेंट कंट्रोल</p>
+   </div>
+   <button class="close-btn" type="button" aria-label="Close" onclick="closeSettings()">×</button>
+  </div>
+
+  <!-- 1. Profile & Personalization -->
+  <div class="set-card">
+   <h3 class="set-card-title">प्रोफाइल</h3>
+   <div class="prof-row">
+    <div class="prof-avatar" id="avatarWrap"><span id="avatarLetter">J</span><img id="profileAvatar" alt="Profile" hidden style="width:100%;height:100%;object-fit:cover"></div>
+    <div style="flex:1;min-width:0">
+     <strong id="profileDisplayName" style="font-size:15px;display:block">User</strong>
+     <small style="color:#8a8a8a;font-size:11.5px">JARVIS आपका नाम और पिछली बातें याद रखता है</small>
+    </div>
+    <label class="pill-btn" style="cursor:pointer">फोटो<input id="profilePhotoInput" type="file" accept="image/*" hidden onchange="saveLocalProfile()"></label>
+   </div>
+   <div class="prof-inputs">
+    <input id="profileNameInput" type="text" maxlength="40" placeholder="अपना नाम लिखें...">
+    <button class="pill-btn primary" type="button" onclick="saveLocalProfile()">Save</button>
+   </div>
+  </div>
+
+  <!-- 2. Voice & Always-On Controls -->
+  <div class="set-card">
+   <h3 class="set-card-title">आवाज़ और भाषा</h3>
+
+   <div class="set-row">
+    <div class="set-info">
+     <strong>Always-On सुनना</strong>
+     <small>बिना बटन दबाए सीधे बोलकर बात करें</small>
+    </div>
+    <label class="switch">
+     <input type="checkbox" id="wakeToggle" onchange="toggleWakeWord(this.checked)">
+     <span class="slider"></span>
+    </label>
+   </div>
+
+   <div class="set-row">
+    <div class="set-info">
+     <strong>बोलकर जवाब दें</strong>
+     <small>JARVIS हर जवाब आवाज़ में पढ़कर सुनाएगा</small>
+    </div>
+    <label class="switch">
+     <input type="checkbox" id="voiceReplyToggle" checked onchange="setReplyMode(this.checked?'voice':'text')">
+     <span class="slider"></span>
+    </label>
+   </div>
+
+   <div class="set-row" style="display:block">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+     <strong style="font-size:14px">बोलने की स्पीड</strong>
+     <span id="rateVal" style="font-size:13px;font-weight:700;color:#fff">1.0x</span>
+    </div>
+    <div class="range-wrap">
+     <input type="range" id="rateRange" min="0.7" max="1.5" step="0.1" oninput="setRate(this.value)">
+    </div>
+   </div>
+
+   <div class="set-row" style="display:block">
+    <strong style="font-size:14px">भाषा चुनें</strong>
+    <div class="seg" id="langSeg">
+     <button type="button" data-l="hi-IN" onclick="setLanguage('hi-IN')">हिंदी</button>
+     <button type="button" data-l="en-IN" onclick="setLanguage('en-IN')">English</button>
+     <button type="button" data-l="mix" onclick="setLanguage('mix')">Hinglish</button>
+    </div>
+   </div>
+  </div>
+
+  <!-- 3. Saved Chat Memory -->
+  <div class="set-card">
+   <h3 class="set-card-title">चैट मेमोरी और हिस्ट्री</h3>
+   <div class="set-row">
+    <div class="set-info">
+     <strong>ऑटो चैट सेव (चालू)</strong>
+     <small id="memoryCountText">0 मैसेज सुरक्षित हैं · ऐप बंद होने पर भी याद रहेंगे</small>
+    </div>
+    <button class="pill-btn danger" type="button" onclick="clearChat()">चैट मिटाएँ</button>
+   </div>
+  </div>
+
+  <!-- 4. Device Permissions -->
+  <div class="set-card">
+   <h3 class="set-card-title">डिवाइस परमिशन</h3>
+   <div class="perm-grid">
+    <div class="perm-card">
+     <div><strong>माइक्रोफोन</strong><span id="micPermLabel">वॉइस के लिए</span></div>
+     <button class="pill-btn primary" type="button" onclick="requestMicrophone()">Allow</button>
+    </div>
+    <div class="perm-card">
+     <div><strong>कैमरा</strong><span id="camPermLabel">फोटो के लिए</span></div>
+     <button class="pill-btn primary" type="button" onclick="requestCamera()">Allow</button>
+    </div>
+   </div>
+  </div>
+
+  <!-- 5. Display & App Actions -->
+  <div class="set-card">
+   <h3 class="set-card-title">ऐप और डिस्प्ले</h3>
+   <div class="action-grid">
+    <button class="pill-btn" type="button" onclick="toggleFullscreen()">Fullscreen</button>
+    <button class="pill-btn" id="checkUpdateBtn" type="button" onclick="checkForUpdate(true)">अपडेट चेक करें</button>
+   </div>
+   <div id="updateStatus" style="font-size:11.5px;color:#8a8a8a;margin-top:10px;text-align:center">JARVIS नवीनतम वर्जन पर है (v1.0.3)</div>
+  </div>
  </section>
 </div>
-<div class="cam" id="camBox" hidden><video id="camVideo" autoplay playsinline muted></video><div class="cam-bar"><button class="small-btn" type="button" onclick="closeCamera()">बंद करें</button><button class="shutter" type="button" aria-label="फोटो लें" onclick="snapPhoto()"></button><button class="small-btn" type="button" onclick="flipCamera()">पलटें</button></div></div>
+
+<div class="cam" id="camBox" hidden><video id="camVideo" autoplay playsinline muted></video><div class="cam-bar"><button class="pill-btn" type="button" onclick="closeCamera()">बंद करें</button><button class="shutter" type="button" aria-label="फोटो लें" onclick="snapPhoto()"></button><button class="pill-btn" type="button" onclick="flipCamera()">पलटें</button></div></div>
+
 <div class="live" id="live" hidden data-s="l">
  <span id="liveState">सुन रहा हूँ…</span>
  <button class="orb" id="orb" type="button" aria-label="बीच में टोकें" onclick="liveTapOrb()"><i></i><i></i></button>
@@ -250,11 +347,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <script>
 "use strict";
 
-/* Keep the existing AI Worker and update endpoint. */
 const AI_API_URL="https://jarvis-ai-brain.vishal1604422.workers.dev";
 const APP_VERSION="1.0.3";
 const VERSION_URL="https://raw.githubusercontent.com/vishal1604422-del/JARVIS-AI-ASSISTANT/main/version.json";
 const DOWNLOAD_APK_URL="https://github.com/vishal1604422-del/JARVIS-AI-ASSISTANT/releases/download/latest/JARVIS.apk";
+const HISTORY_KEY="jarvis_saved_chat_v1";
+const MAX_STORED_MESSAGES=60;
 
 let currentLanguage="hi-IN";
 let chatHistory=[];
@@ -262,8 +360,12 @@ let isSending=false;
 let recognition=null;
 let wakeRecognition=null;
 let isListening=false;
-let wakeEnabled=false;
+let wakeEnabled=localStorageSafeGet("jarvisWake","true")!=="false";
 let muted=localStorageSafeGet("jarvisMuted","false")==="true";
+
+/* इस सेशन में पहली बार "हे Jarvis / हाय" बोलने का ट्रैक */
+let firstGreetingSpoken=false;
+
 let latestVersion=null;
 let updateAvailable=false;
 let latestReleaseNotes="";
@@ -280,7 +382,7 @@ function localStorageSafeGet(key,fallback){try{return localStorage.getItem(key)?
 function localStorageSafeSet(key,value){try{localStorage.setItem(key,String(value))}catch(e){console.warn("Storage unavailable",e)}}
 function speechApi(){return window.SpeechRecognition||window.webkitSpeechRecognition||null}
 
-/* बोलने के लिए स्टार (*), हैश (#), बुलेट/डैश और सभी इमोजी साफ करें */
+/* बोलने के लिए स्टार (*), हैश (#), बुलेट/डैश और इमोजी साफ करें */
 function cleanSpeechText(text){
  return String(text||"")
   .replace(/[*#_`~>|•●▪■◆★☆]+/g," ")
@@ -288,6 +390,50 @@ function cleanSpeechText(text){
   .replace(/[\p{Extended_Pictographic}️‍]/gu," ")
   .replace(/\s+/g," ")
   .trim();
+}
+
+/* चेक करें कि यूज़र ने हाय / हे जार्विस बोला या भेजा है */
+function isGreetingMessage(msg){
+ const cleaned=String(msg||"").toLowerCase()
+  .replace(/[.,!?।\-_"'()]/g," ")
+  .replace(/\b(jarvis|जार्विस|जारविस|जार्विश|जरविस|hey|हे|oye|ओये|bro|boss|बॉस)\b/g," ")
+  .replace(/\s+/g," ")
+  .trim();
+ if(!cleaned)return true;
+ return /^(hi+|hii+|hello+|helo+|hey+|namaste|namaskar|pranam|salaam|salam|हाय|हाए|हेलो|हैलो|नमस्ते|नमस्कार|प्रणाम|सलाम|कैसे हो|कैसे हैं|क्या हाल है|whats up|sup)$/i.test(cleaned);
+}
+
+/* चैट हिस्ट्री को फोन में स्थायी रूप से सेव और लोड करना */
+function saveChatHistory(){
+ try{
+  const trimmed=chatHistory.slice(-MAX_STORED_MESSAGES);
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(trimmed));
+  updateMemoryBadge();
+ }catch(e){
+  console.warn("History save failed:",e);
+ }
+}
+
+function loadChatHistory(){
+ try{
+  const raw=localStorage.getItem(HISTORY_KEY);
+  if(!raw)return;
+  const parsed=JSON.parse(raw);
+  if(Array.isArray(parsed)&&parsed.length){
+   chatHistory=parsed.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.text==="string");
+   $("messages").replaceChildren();
+   chatHistory.forEach(m=>renderMessageBubble(m.text,m.role,false));
+   $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
+  }
+ }catch(e){
+  console.warn("History load failed:",e);
+ }
+ updateMemoryBadge();
+}
+
+function updateMemoryBadge(){
+ const el=$("memoryCountText");
+ if(el)el.textContent=chatHistory.length+" मैसेज सुरक्षित हैं · ऐप बंद होने पर भी याद रहेंगे";
 }
 
 function useQuickPrompt(promptText){
@@ -301,52 +447,61 @@ function toast(message){
  const el=$("toast");el.textContent=String(message);el.hidden=false;
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true},2600);
 }
-function setStatus(message){$("voiceStatus").textContent=message;const p=$("permissionStatus");if(p)p.textContent=message}
+function setStatus(message){$("voiceStatus").textContent=message}
+
 function saveLocalProfile(){
  const name=$("profileNameInput").value.trim();
- if(!name){toast("पहले अपना नाम लिखें।");return}
- localStorageSafeSet("jarvisName",name);
- const photoInput=$("profilePhotoInput");const file=photoInput.files&&photoInput.files[0];
- const finish=()=>{applyLocalProfile();toast("प्रोफाइल इस डिवाइस पर सेव हो गई।")};
- if(file){if(file.size>2*1024*1024){toast("प्रोफाइल फोटो 2 MB से छोटी रखें।");return}const reader=new FileReader();reader.onload=()=>{localStorageSafeSet("jarvisProfilePhoto",String(reader.result));finish()};reader.onerror=()=>toast("फोटो पढ़ी नहीं जा सकी।");reader.readAsDataURL(file)}else finish();
+ if(name)localStorageSafeSet("jarvisName",name);
+ const photoInput=$("profilePhotoInput");
+ const file=photoInput.files&&photoInput.files[0];
+ const finish=()=>{applyLocalProfile();toast("प्रोफाइल सेव हो गई।")};
+ if(file){
+  if(file.size>2*1024*1024){toast("फोटो 2 MB से छोटी रखें।");return}
+  const reader=new FileReader();
+  reader.onload=()=>{localStorageSafeSet("jarvisProfilePhoto",String(reader.result));finish()};
+  reader.onerror=()=>toast("फोटो पढ़ी नहीं जा सकी।");
+  reader.readAsDataURL(file);
+ }else{
+  if(!name){toast("अपना नाम लिखें।");return}
+  finish();
+ }
 }
+
 function applyLocalProfile(){
- const name=localStorageSafeGet("jarvisName","");const photo=localStorageSafeGet("jarvisProfilePhoto","");
- $("profileName").textContent=name||"JARVIS प्रोफाइल";$("accountStatus").textContent=name||"Guest mode";$("accountHint").textContent="लोकल प्रोफाइल • इसी डिवाइस पर";$("profileNameInput").value=name;
- const avatar=$("profileAvatar");if(photo){avatar.src=photo;avatar.hidden=false}else{avatar.removeAttribute("src");avatar.hidden=true}
+ const name=localStorageSafeGet("jarvisName","");
+ const photo=localStorageSafeGet("jarvisProfilePhoto","");
+ $("profileDisplayName").textContent=name||"User";
+ $("profileNameInput").value=name;
+ $("welcomeHeading").textContent=name?("नमस्ते "+name+", मैं JARVIS हूँ।"):"नमस्ते, मैं JARVIS हूँ।";
+ const avatar=$("profileAvatar"),letter=$("avatarLetter");
+ if(photo){
+  avatar.src=photo;avatar.hidden=false;letter.hidden=true;
+ }else{
+  avatar.removeAttribute("src");avatar.hidden=true;letter.hidden=false;
+  letter.textContent=(name?name[0]:"J").toUpperCase();
+ }
  document.title=name?"JARVIS AI - "+name:"JARVIS AI";
 }
-function logoutLocalProfile(){localStorageSafeSet("jarvisName","");localStorageSafeSet("jarvisProfilePhoto","");applyLocalProfile();toast("लोकल प्रोफाइल से लॉगआउट हो गया।")}
-function toggleProfileMenu(){const menu=$("profileMenu");menu.hidden=!menu.hidden;$("profileButton").setAttribute("aria-expanded",String(!menu.hidden))}
-function closeProfileMenu(){ $("profileMenu").hidden=true;$("profileButton").setAttribute("aria-expanded","false") }
-document.addEventListener("click",event=>{if(!event.target.closest("#profileMenu")&&!event.target.closest("#profileButton"))closeProfileMenu();if(!event.target.closest("#attachMenu")&&!event.target.closest("#plusButton"))closeAttachMenu()});
-document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAttachMenu()});
-function openSettings(){closeProfileMenu();$("settingsBackdrop").hidden=false;refreshPermissionStatus()}
+
+document.addEventListener("click",event=>{
+ if(!event.target.closest("#attachMenu")&&!event.target.closest("#plusButton"))closeAttachMenu();
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"){closeAttachMenu();closeSettings()}
+});
+
+function openSettings(){
+ updateMemoryBadge();
+ $("settingsBackdrop").hidden=false;
+ refreshPermissionStatus();
+}
 function closeSettings(){$("settingsBackdrop").hidden=true}
 function backdropClose(event){if(event.target===$("settingsBackdrop"))closeSettings()}
-function toggleMute(){
- muted=!muted;localStorageSafeSet("jarvisMuted",muted);
- const button=$("muteButton");button.textContent=muted?"🔇":"🔊";
- button.classList.toggle("muted",muted);button.classList.toggle("unmuted",!muted);
- button.title=muted?"Unmute voice replies":"Mute voice replies";
- button.setAttribute("aria-label",button.title);
- if(muted&&window.speechSynthesis)window.speechSynthesis.cancel();
- if(window.Android&&typeof Android.setMuted==="function")Android.setMuted(muted);
- toast(muted?"JARVIS की आवाज़ mute है।":"JARVIS की आवाज़ unmute है।");
-}
-function applyMuteState(){const b=$("muteButton");b.textContent=muted?"🔇":"🔊";b.classList.toggle("muted",muted);b.classList.toggle("unmuted",!muted);b.title=muted?"Unmute voice replies":"Mute voice replies";b.setAttribute("aria-label",b.title)}
 
 function compareVersions(a,b){const aa=String(a).split(".").map(n=>parseInt(n,10)||0),bb=String(b).split(".").map(n=>parseInt(n,10)||0);for(let i=0;i<Math.max(aa.length,bb.length);i++){const x=aa[i]||0,y=bb[i]||0;if(x>y)return 1;if(x<y)return -1}return 0}
-function openAvailableUpdate(){
- if(!updateAvailable)return;
- closeProfileMenu();
- const banner=$("updateBanner");if(banner)banner.scrollIntoView({behavior:"smooth",block:"start"});
-}
 function renderUpdateState(){
- const banner=$("updateBanner"),menuItem=$("updateMenuItem"),menuLabel=$("updateMenuLabel");
+ const banner=$("updateBanner");
  if(banner)banner.hidden=!updateAvailable;
- if(menuItem)menuItem.hidden=!updateAvailable;
- if(menuLabel&&updateAvailable)menuLabel.textContent="Update Available · v"+latestVersion;
  if(updateAvailable){
   $("updateTitle").textContent="JARVIS का नया अपडेट उपलब्ध है · v"+latestVersion;
   $("updateMessage").textContent="आपका वर्जन "+APP_VERSION+" है। नया वर्जन "+latestVersion+" उपलब्ध है।";
@@ -373,19 +528,17 @@ async function checkForUpdate(manual=false){
   if(manual&&updateAvailable)toast("नया अपडेट उपलब्ध है · v"+latestVersion);
   return updateAvailable;
  }catch(error){
-  console.error("Update check:",error);
-  if(status)status.textContent="अपडेट चेक नहीं हो पाया। इंटरनेट उपलब्ध होने पर फिर कोशिश होगी।";
+  if(status)status.textContent="JARVIS v"+APP_VERSION+" (ऑफलाइन चेक)";
   if(manual)toast("अपडेट चेक नहीं हो पाया। इंटरनेट जाँचें।");
   return false;
  }
 }
 
 function downloadApk(){
- closeProfileMenu();
  try{
   if(window.Android&&typeof Android.downloadApk==="function"){Android.downloadApk();toast("APK डाउनलोड शुरू किया जा रहा है...");return}
   const link=document.createElement("a");link.href=DOWNLOAD_APK_URL;link.target="_blank";link.rel="noopener";link.download="JARVIS.apk";document.body.appendChild(link);link.click();link.remove();toast("APK लिंक खोला गया।")
- }catch(error){console.error(error);toast("APK डाउनलोड शुरू नहीं हुआ।")}
+ }catch(error){toast("APK डाउनलोड शुरू नहीं हुआ।")}
 }
 function applyUpdate(){
  if(!updateAvailable){toast("अभी कोई नया अपडेट उपलब्ध नहीं है।");return}
@@ -395,7 +548,7 @@ function applyUpdate(){
 function toggleAttachMenu(){
  const menu=$("attachMenu");menu.hidden=!menu.hidden;$("plusButton").setAttribute("aria-expanded",String(!menu.hidden));
 }
-function closeAttachMenu(){ $("attachMenu").hidden=true;$("plusButton").setAttribute("aria-expanded","false"); }
+function closeAttachMenu(){$("attachMenu").hidden=true;$("plusButton").setAttribute("aria-expanded","false")}
 function handlePickedFiles(fileList,input){
  const files=Array.from(fileList||[]);if(!files.length)return;
  for(const file of files){
@@ -416,7 +569,7 @@ function renderAttachments(){
  });
 }
 
-function addMessage(text,type){
+function renderMessageBubble(text,type,scroll=true){
  $("welcome").hidden=true;
  const row=document.createElement("article");row.className="message "+type;
  const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=String(text);row.appendChild(bubble);
@@ -426,9 +579,15 @@ function addMessage(text,type){
   const listen=document.createElement("button");listen.type="button";listen.textContent="🔊 सुनें";listen.onclick=()=>speakText(String(text));
   tools.append(copy,listen);row.appendChild(tools);
  }
- $("messages").appendChild(row);$("chatScroll").scrollTop=$("chatScroll").scrollHeight;
+ $("messages").appendChild(row);
+ if(scroll)$("chatScroll").scrollTop=$("chatScroll").scrollHeight;
 }
-async function copyText(text){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}else{const area=document.createElement("textarea");area.value=text;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Copy failed")}toast("कॉपी हो गया।")}catch(error){console.error(error);toast("कॉपी नहीं हो पाया।")}}
+
+function addMessage(text,type){
+ renderMessageBubble(text,type,true);
+}
+
+async function copyText(text){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}else{const area=document.createElement("textarea");area.value=text;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Copy failed")}toast("कॉपी हो गया।")}catch(error){toast("कॉपी नहीं हो पाया।")}}
 let nativeSpeakFallback=null;
 
 function getPreferredHindiVoice(){
@@ -437,11 +596,25 @@ function getPreferredHindiVoice(){
  const hindi=voices.filter(v=>/^hi([-_]|$)/i.test(v.lang||""));
  return hindi[0]||null;
 }
+if(window.speechSynthesis&&typeof speechSynthesis.onvoiceschanged!=="undefined"){
+ speechSynthesis.onvoiceschanged=()=>{try{speechSynthesis.getVoices()}catch(e){}};
+}
 
 function autoResizeInput(){const input=$("userInput");input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px"}
 $("userInput").addEventListener("input",autoResizeInput);
 $("userInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendMessage()}});
-function clearChat(){if(!confirm("नई चैट शुरू करें? मौजूदा स्क्रीन की चैट हट जाएगी।"))return;chatHistory=[];$("messages").replaceChildren();$("welcome").hidden=false;closeProfileMenu();toast("नई चैट शुरू हो गई।")}
+
+function clearChat(){
+ if(!confirm("क्या आप पुरानी चैट हिस्ट्री मिटाकर नई चैट शुरू करना चाहते हैं?"))return;
+ chatHistory=[];
+ firstGreetingSpoken=false;
+ try{localStorage.removeItem(HISTORY_KEY)}catch(e){}
+ $("messages").replaceChildren();
+ $("welcome").hidden=false;
+ updateMemoryBadge();
+ closeSettings();
+ toast("चैट हिस्ट्री साफ कर दी गई।");
+}
 
 function nativePermissionRequest(name){
  return new Promise((resolve,reject)=>{
@@ -456,86 +629,148 @@ function nativePermissionRequest(name){
 window.onNativePermission=(name,granted,message)=>{
  const resolve=nativePermissionWaiters[name];if(resolve){delete nativePermissionWaiters[name];resolve(!!granted)}
  const text=message||((granted?"अनुमति मिल गई: ":"अनुमति नहीं मिली: ")+name);setStatus(text);toast(text);
+ refreshPermissionStatus();
 };
-window.onNativeSpeechResult=text=>{if(text){$("userInput").value=String(text);autoResizeInput();sendMessage()}else{setStatus("आवाज से टेक्स्ट नहीं मिला।");scheduleWakeRestart()}};
-window.onNativeWakeStatus=(enabled,message)=>{wakeEnabled=!!enabled;$("wakeSettingsButton").textContent=wakeEnabled?"Stop":"Start";$("wakeMenuLabel").textContent=wakeEnabled?"Hey Jarvis बंद करें":"Hey Jarvis चालू करें";setStatus(message|| (wakeEnabled?"Hey Jarvis सुन रहा है।":"Wake Word बंद है।"))};
-window.onNativeWakeWord=()=>{toast("Hey Jarvis सुन लिया। अब बोलिए...");startListening()};
+window.onNativeSpeechResult=text=>{
+ if(liveOn){
+  liveRecActive=false;
+  if(text&&String(text).trim())liveAsk(String(text).trim());
+  else if(liveOn&&!liveBusy&&!liveMicOff)setTimeout(liveListen,350);
+  return;
+ }
+ if(text&&String(text).trim()){$("userInput").value=String(text).trim();autoResizeInput();sendMessage()}
+ else{setStatus("JARVIS सुन रहा है… सीधे बोलें");scheduleWakeRestart()}
+};
+window.onNativeWakeStatus=(enabled,message)=>{
+ wakeEnabled=!!enabled;
+ const wt=$("wakeToggle");if(wt)wt.checked=wakeEnabled;
+ setStatus(message||(wakeEnabled?"JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है":"Always-On बंद है।"));
+};
+window.onNativeWakeWord=text=>{
+ if(typeof text==="string"&&text.trim()){
+  jvHandle(text);
+ }else{
+  toast("JARVIS सुन रहा है… बोलिए");
+  if(window.Android&&typeof Android.startVoiceInput==="function")Android.startVoiceInput(currentLanguage==="mix"?"hi-IN":currentLanguage);
+ }
+};
 window.onNativeDownloadResult=(success,message)=>{toast(message||(success?"APK डाउनलोड शुरू हुआ।":"APK डाउनलोड शुरू नहीं हुआ।"))};
 
 async function requestMicrophone(){
- closeProfileMenu();
  try{
-  if(window.Android){const granted=await nativePermissionRequest("microphone");if(!granted)throw new Error("Android ने माइक्रोफोन अनुमति नहीं दी। जरूरत हो तो App Settings खोलें।")}
-  if(!navigator.mediaDevices?.getUserMedia)throw new Error("इस browser/WebView में microphone API उपलब्ध नहीं है।");
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());
-  setStatus("माइक्रोफोन अनुमति मिल गई।");toast("माइक्रोफोन अनुमति मिल गई।");
- }catch(error){console.error(error);setStatus("माइक्रोफोन: "+error.message);toast("माइक्रोफोन नहीं खुला: "+error.message)}
+  if(window.Android){const granted=await nativePermissionRequest("microphone");if(!granted)throw new Error("माइक्रोफोन अनुमति नहीं मिली।")}
+  if(navigator.mediaDevices?.getUserMedia){
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   stream.getTracks().forEach(t=>t.stop());
+  }
+  setStatus("माइक्रोफोन अनुमति मिल गई।");toast("माइक्रोफोन चालू है।");
+  refreshPermissionStatus();
+  scheduleWakeRestart();
+ }catch(error){toast("माइक्रोफोन नहीं खुला: "+error.message)}
 }
-function stopCamera(){}
-function openAppSettings(){if(window.Android&&typeof Android.openAppSettings==="function"){Android.openAppSettings();return}toast("Android App Settings केवल APK में उपलब्ध है।")}
 async function refreshPermissionStatus(){
- const states=[];if(navigator.permissions?.query){for(const [label,name] of [["Microphone","microphone"]]){try{const result=await navigator.permissions.query({name});states.push(label+": "+result.state)}catch(e){states.push(label+": browser status unsupported")}}}
- if(states.length)setStatus(states.join(" · "));
+ if(!navigator.permissions?.query)return;
+ try{
+  const m=await navigator.permissions.query({name:"microphone"});
+  $("micPermLabel").textContent=m.state==="granted"?"अनुमति मिली हुई है":"वॉइस के लिए";
+ }catch(e){}
+ try{
+  const c=await navigator.permissions.query({name:"camera"});
+  $("camPermLabel").textContent=c.state==="granted"?"अनुमति मिली हुई है":"फोटो के लिए";
+ }catch(e){}
 }
 
-function startListening(){
- closeProfileMenu();
- if(window.Android&&typeof Android.startVoiceInput==="function"){Android.startVoiceInput(currentLanguage);setStatus("Android voice input खुल रहा है...");return}
- const SR=speechApi();if(!SR){toast("इस browser में Voice Recognition उपलब्ध नहीं है।");return}
- if(isListening){try{recognition.stop()}catch(e){}return}
- stopWakeRecognition();
- try{
-  recognition=new SR();recognition.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
-  recognition.onstart=()=>{isListening=true;setStatus("सुन रहा हूँ...")};
-  recognition.onresult=event=>{let finalText="";for(let i=event.resultIndex;i<event.results.length;i++){const text=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=text}if(finalText.trim()){$("userInput").value=finalText.trim();autoResizeInput();sendMessage()}};
-  recognition.onerror=event=>{const map={"not-allowed":"माइक्रोफोन की अनुमति नहीं मिली।","no-speech":"आवाज सुनाई नहीं दी।","audio-capture":"माइक्रोफोन उपलब्ध नहीं है।","network":"Voice Recognition नेटवर्क समस्या।"};setStatus(map[event.error]||("Voice input: "+event.error))};
-  recognition.onend=()=>{isListening=false;setStatus("JARVIS तैयार है");scheduleWakeRestart()};recognition.start();
- }catch(error){isListening=false;console.error(error);toast("Voice input शुरू नहीं हुआ: "+error.message);scheduleWakeRestart()}
+function stopWakeRecognition(){
+ clearTimeout(wakeRestartTimer);
+ if(wakeRecognition){
+  const old=wakeRecognition;
+  wakeRecognition=null;
+  old.onend=null;
+  old.onerror=null;
+  old.onresult=null;
+  try{old.stop()}catch(e){}
+ }
 }
-function stopWakeRecognition(){clearTimeout(wakeRestartTimer);if(wakeRecognition){const old=wakeRecognition;wakeRecognition=null;old.onend=null;try{old.stop()}catch(e){}}}
-function stopWakeWord(){wakeEnabled=false;stopWakeRecognition();if(window.Android&&typeof Android.stopWakeWord==="function")Android.stopWakeWord();$("wakeSettingsButton").textContent="Start";$("wakeMenuLabel").textContent="Hey Jarvis चालू करें";toast("Hey Jarvis बंद है।")}
+function stopWakeWord(){
+ wakeEnabled=false;
+ localStorageSafeSet("jarvisWake","false");
+ const wt=$("wakeToggle");if(wt)wt.checked=false;
+ stopWakeRecognition();
+ if(window.Android&&typeof Android.stopWakeWord==="function")Android.stopWakeWord();
+ setStatus("Always-On बंद है · चैट मेमोरी सुरक्षित है");
+}
 
 async function toggleFullscreen(){
  try{
   if(window.Android&&typeof Android.toggleFullscreen==="function"){Android.toggleFullscreen();return}
   if(document.fullscreenElement){await document.exitFullscreen();return}
   if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:"hide"})}
-  else toast("इस browser में Fullscreen API उपलब्ध नहीं है।")
- }catch(error){console.warn(error);toast("Fullscreen शुरू नहीं हो पाया।")}
+  else toast("इस browser में Fullscreen उपलब्ध नहीं है।")
+ }catch(error){toast("Fullscreen शुरू नहीं हो पाया।")}
 }
 
-document.addEventListener("visibilitychange",()=>{if(document.hidden){stopCamera();stopWakeRecognition();if(recognition){try{recognition.stop()}catch(e){}}if(window.speechSynthesis)window.speechSynthesis.cancel()}else{scheduleWakeRestart()}});
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){
+  stopCamera();
+  stopWakeRecognition();
+  if(recognition){try{recognition.stop()}catch(e){}}
+  if(window.speechSynthesis)window.speechSynthesis.cancel();
+ }else{
+  scheduleWakeRestart();
+ }
+});
 window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition()});
 
 (function init(){
- currentLanguage=localStorageSafeGet("jarvisLanguage","hi-IN");$("language").value=currentLanguage;applyMuteState();
+ currentLanguage=localStorageSafeGet("jarvisLanguage","hi-IN");
+ muted=localStorageSafeGet("jarvisMuted","false")==="true";
+ if(window.Android&&typeof Android.setMuted==="function")Android.setMuted(muted);
  applyLocalProfile();
- $("installedVersion").textContent="JARVIS v"+APP_VERSION;
+ loadChatHistory();
+ $("settingsSubtitle").textContent="JARVIS v"+APP_VERSION+" · स्मार्ट असिस्टेंट कंट्रोल";
  checkForUpdate(false);
  updateCheckTimer=setInterval(()=>{if(!document.hidden)checkForUpdate(false)},30*60*1000);
 })();
 </script>
 
 <script>
-let jvSpeaking=false,jvActive=false,camStream=null,camFacing="environment";
-function updateModeBadge(){const b=$("modeBadge");b.textContent="OpenRouter Worker सेट है";b.classList.remove("on")}
+let jvSpeaking=false,jvActive=true,camStream=null,camFacing="environment",camOpening=false;
+
 function setRate(v){localStorageSafeSet("jarvisRate",v);$("rateVal").textContent=Number(v).toFixed(1)+"x"}
-function markSegs(){document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.m==="text")===muted));document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l===currentLanguage))}
-function setReplyMode(m){muted=m==="text";localStorageSafeSet("jarvisMuted",muted);applyMuteState();if(muted&&window.speechSynthesis)speechSynthesis.cancel();if(window.Android&&typeof Android.setMuted==="function")Android.setMuted(muted);markSegs()}
-function setLanguage(l){currentLanguage=l;localStorageSafeSet("jarvisLanguage",l);$("language").value=l;markSegs();toast("भाषा बदल दी गई।")}
-window.onNativeSpeechFinished=()=>{clearTimeout(nativeSpeakFallback);setTimeout(()=>{jvSpeaking=false},500)};
+function markSegs(){
+ document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l===currentLanguage));
+ const vr=$("voiceReplyToggle");if(vr)vr.checked=!muted;
+ const wt=$("wakeToggle");if(wt)wt.checked=wakeEnabled;
+}
+function setReplyMode(m){
+ muted=m==="text";
+ localStorageSafeSet("jarvisMuted",muted);
+ if(muted&&window.speechSynthesis)speechSynthesis.cancel();
+ if(window.Android&&typeof Android.setMuted==="function")Android.setMuted(muted);
+ markSegs();
+ toast(muted?"सिर्फ़ टेक्स्ट मोड चालू":"बोलकर जवाब देना चालू");
+}
+function setLanguage(l){
+ currentLanguage=l;
+ localStorageSafeSet("jarvisLanguage",l);
+ markSegs();
+ toast("भाषा बदल दी गई।");
+}
+
+window.onNativeSpeechFinished=()=>{clearTimeout(nativeSpeakFallback);setTimeout(()=>{jvSpeaking=false;scheduleWakeRestart()},400)};
 function speakText(text){
- if(muted){toast("सेटिंग्स में जवाब देने का तरीका बोलकर चुनें।");return}
+ if(muted)return;
  text=cleanSpeechText(text);
  if(!text)return;
  jvSpeaking=true;
- const done=()=>{setTimeout(()=>{jvSpeaking=false},500)};
+ stopWakeRecognition();
+ const done=()=>{setTimeout(()=>{jvSpeaking=false;scheduleWakeRestart()},400)};
  if(window.Android&&typeof Android.speak==="function"){
-  try{Android.speak(text,currentLanguage);clearTimeout(nativeSpeakFallback);nativeSpeakFallback=setTimeout(done,Math.max(2500,text.length*75))}
-  catch(e){done();toast("Voice reply शुरू नहीं हो पाया।")}
+  try{Android.speak(text,currentLanguage==="mix"?"hi-IN":currentLanguage);clearTimeout(nativeSpeakFallback);nativeSpeakFallback=setTimeout(done,Math.max(2500,text.length*80))}
+  catch(e){done()}
   return;
  }
- if(!window.speechSynthesis){done();toast("इस ब्राउज़र में Voice Output नहीं है।");return}
+ if(!window.speechSynthesis){done();return}
  speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance(text);
  u.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
@@ -546,17 +781,61 @@ function speakText(text){
 }
 function setSendBusy(b){const s=$("sendBtn");s.classList.toggle("busy",b);s.disabled=b}
 function showThinking(){$("welcome").hidden=true;const row=document.createElement("article");row.className="message assistant";const bub=document.createElement("div");bub.className="bubble";bub.innerHTML='JARVIS सोच रहा है<span class="loading-dots"><i></i><i></i><i></i></span>';row.appendChild(bub);$("messages").appendChild(row);$("chatScroll").scrollTop=$("chatScroll").scrollHeight;return row}
+
+/* AI को निर्देश: पूरी बातचीत में बात के हिसाब से स्वाभाविक रूप से 'हे बॉस' या 'हाँ बॉस' बोले, लेकिन 'आज क्या करना है?' बार-बार न दोहराए */
+function buildContextHistory(){
+ const userName=localStorageSafeGet("jarvisName","").trim();
+ const styleRule="निर्देश: यूज़र से बातचीत करते समय बात के हिसाब से स्वाभाविक रूप से 'हे बॉस' या 'हाँ बॉस' कहकर जवाब दो, लेकिन 'आज क्या करना है?' बार-बार मत दोहराओ। सीधे काम की बात का सटीक जवाब दो।"+(userName?" यूज़र का नाम "+userName+" है।":"");
+ const recent=chatHistory.slice(-20);
+ return [{role:"user",text:styleRule},...recent];
+}
+
+/* बाद की सामान्य बातचीत में अगर AI गलती से 'आज क्या करना है' दोहराए तो हटा दें, और बात के हिसाब से 'हे बॉस' / 'हाँ बॉस' रखें */
+function formatConversationReply(rawReply){
+ let text=String(rawReply||"").trim();
+ if(!text)return text;
+ text=text.replace(/^(हे\s*बॉस|हाँ\s*बॉस|हां\s*बॉस|hey\s*boss|yes\s*boss)[,!\s]*(आज\s*क्या\s*करना\s*है\??|what\s*do\s*we\s*need\s*to\s*do\s*today\??)[,!\s]*/i,"हाँ बॉस, ");
+ if(!/^(हे\s*बॉस|हाँ\s*बॉस|हां\s*बॉस|hey\s*boss|yes\s*boss)/i.test(text)){
+  text="हाँ बॉस, "+text;
+ }
+ return text.trim();
+}
+
 async function sendMessage(){
   if(isSending)return;
   const input=$("userInput"),message=input.value.trim(),files=selectedAttachments.slice();
   if(!message&&!files.length)return;
   if(files.length){toast("फोटो/फाइल विश्लेषण अभी Worker में चालू नहीं है। कृपया पहले अटैचमेंट हटाएँ और टेक्स्ट सवाल भेजें।");return;}
-  isSending=true;setSendBusy(true);setStatus("JARVIS से संपर्क हो रहा है…");
+
+  isSending=true;setSendBusy(true);stopWakeRecognition();
   input.value="";autoResizeInput();
-  addMessage([message,files.length?"📎 "+files.map(f=>f.name).join(", "):""].filter(Boolean).join("\n"),"user");
+  addMessage(message,"user");
   selectedAttachments=[];renderAttachments();
-  const hist=chatHistory.slice(-12);
-  chatHistory.push({role:"user",text:message||"[फाइल अटैच की गई]"});
+
+  /* 1. जब पहली बार "हाय" या "हे Jarvis" भेजा जाए तो एक बार बोलेगा: "हे बॉस, आज क्या करना है?" */
+  if(!firstGreetingSpoken && isGreetingMessage(message)){
+   firstGreetingSpoken=true;
+   const firstReply="हे बॉस, आज क्या करना है?";
+   chatHistory.push({role:"user",text:message});
+   chatHistory.push({role:"assistant",text:firstReply});
+   saveChatHistory();
+   addMessage(firstReply,"assistant");
+   setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
+   isSending=false;setSendBusy(false);
+   if(!muted)speakText(firstReply);
+   else scheduleWakeRestart();
+   return;
+  }
+
+  /* पहली बार के बाद अब सामान्य बातचीत चालू हो गई है */
+  firstGreetingSpoken=true;
+
+  /* 2. पूरी बातचीत में बात के हिसाब से "हे बॉस" / "हाँ बॉस" के साथ जवाब देगा */
+  setStatus("JARVIS से संपर्क हो रहा है…");
+  const hist=buildContextHistory();
+  chatHistory.push({role:"user",text:message});
+  saveChatHistory();
+
   const think=showThinking(),ctrl=new AbortController();
   const timeout=setTimeout(()=>ctrl.abort(),25000);
   let reply="",mode="";
@@ -567,136 +846,465 @@ async function sendMessage(){
    if(!response.ok||data.success===false)throw new Error(data.error||data.message||("Worker HTTP "+response.status));
    reply=data.reply||data.response||data.text||"";
    if(typeof reply!=="string"||!reply.trim())throw new Error("AI से खाली जवाब मिला।");
+   reply=formatConversationReply(reply);
    mode="ऑनलाइन";
   }catch(error){
    console.error("JARVIS OpenRouter Worker request failed:",error);
-   reply="ऑनलाइन AI कनेक्शन में समस्या: "+String(error.message||"अज्ञात नेटवर्क त्रुटि");
-   setStatus(error.name==="AbortError"?"OpenRouter Worker timeout · फिर कोशिश करें":"OpenRouter Worker कनेक्शन असफल · "+String(error.message||"Network error"));
+   reply="हाँ बॉस, कनेक्शन में समस्या है: "+String(error.message||"अज्ञात नेटवर्क त्रुटि");
+   setStatus(error.name==="AbortError"?"Worker timeout · फिर कोशिश करें":"कनेक्शन असफल · "+String(error.message||"Network error"));
   }finally{clearTimeout(timeout)}
   think.remove();
-  chatHistory.push({role:"assistant",text:reply});if(chatHistory.length>24)chatHistory=chatHistory.slice(-24);
+
+  chatHistory.push({role:"assistant",text:reply});
+  if(chatHistory.length>MAX_STORED_MESSAGES)chatHistory=chatHistory.slice(-MAX_STORED_MESSAGES);
+  saveChatHistory();
+
   addMessage(reply,"assistant");
-  if(mode==="ऑनलाइन")setStatus("JARVIS तैयार है · OpenRouter ऑनलाइन");
-  if(!muted)speakText(reply);
-  isSending=false;setSendBusy(false);if(!jvActive)input.focus();scheduleWakeRestart();
+  if(mode==="ऑनलाइन")setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
+  isSending=false;setSendBusy(false);
+  if(!muted){
+   speakText(reply);
+  }else{
+   scheduleWakeRestart();
+  }
 }
+
+/* कैमरा ऑन-ऑफ फ्लिकर फिक्स */
 async function openCamera(){
+ if(camOpening)return;
+ camOpening=true;
  try{
-  if(window.Android&&typeof Android.requestCameraPermission==="function"){const ok=await nativePermissionRequest("camera");if(!ok){toast("कैमरा परमिशन नहीं मिली। सेटिंग्स में Allow दबाएँ।");return}}
+  stopWakeRecognition();
+  if(camStream){
+   camStream.getTracks().forEach(t=>t.stop());
+   camStream=null;
+  }
+  if(window.Android&&typeof Android.requestCameraPermission==="function"){
+   const ok=await nativePermissionRequest("camera");
+   if(!ok){
+    toast("कैमरा परमिशन नहीं मिली। Settings में Allow दबाएँ।");
+    camOpening=false;
+    scheduleWakeRestart();
+    return;
+   }
+  }
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("no camera api");
-  camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing}});
-  $("camVideo").srcObject=camStream;$("camBox").hidden=false;
- }catch(e){console.warn(e);const i=$("cameraFileInput");i.value="";i.click()}
+  const stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:{ideal:camFacing},width:{ideal:1280},height:{ideal:720}},
+   audio:false
+  });
+  camStream=stream;
+  const video=$("camVideo");
+  video.srcObject=stream;
+  $("camBox").hidden=false;
+  try{await video.play()}catch(e){}
+ }catch(e){
+  console.warn(e);
+  closeCamera();
+  const i=$("cameraFileInput");i.value="";i.click();
+ }finally{
+  camOpening=false;
+ }
 }
-function closeCamera(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$("camVideo").srcObject=null;$("camBox").hidden=true}
-async function flipCamera(){camFacing=camFacing==="environment"?"user":"environment";closeCamera();await openCamera()}
-function snapPhoto(){const v=$("camVideo");if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(b=>{if(b)handlePickedFiles([new File([b],"photo_"+Date.now()+".jpg",{type:"image/jpeg"})]);closeCamera()},"image/jpeg",.9)}
+function closeCamera(){
+ if(camStream){
+  camStream.getTracks().forEach(t=>t.stop());
+  camStream=null;
+ }
+ const video=$("camVideo");
+ if(video){
+  try{video.pause()}catch(e){}
+  video.srcObject=null;
+ }
+ $("camBox").hidden=true;
+ scheduleWakeRestart();
+}
+async function flipCamera(){
+ if(camOpening)return;
+ camFacing=camFacing==="environment"?"user":"environment";
+ if(camStream){
+  camStream.getTracks().forEach(t=>t.stop());
+  camStream=null;
+ }
+ await openCamera();
+}
+function snapPhoto(){
+ const v=$("camVideo");
+ if(!v.videoWidth)return;
+ const c=document.createElement("canvas");
+ c.width=v.videoWidth;
+ c.height=v.videoHeight;
+ c.getContext("2d").drawImage(v,0,0);
+ c.toBlob(b=>{
+  if(b)handlePickedFiles([new File([b],"photo_"+Date.now()+".jpg",{type:"image/jpeg"})]);
+  closeCamera();
+ },"image/jpeg",.9);
+}
 async function requestCamera(){
  try{
-  if(window.Android){const ok=await nativePermissionRequest("camera");if(!ok)throw new Error("Android ने कैमरा परमिशन नहीं दी।")}
+  if(window.Android){const ok=await nativePermissionRequest("camera");if(!ok)throw new Error("कैमरा परमिशन नहीं मिली।")}
   if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){const s=await navigator.mediaDevices.getUserMedia({video:true});s.getTracks().forEach(t=>t.stop())}
-  setStatus("कैमरा परमिशन मिल गई।");toast("कैमरा परमिशन मिल गई।");
- }catch(e){setStatus("कैमरा: "+e.message);toast("कैमरा नहीं खुला: "+e.message)}
+  toast("कैमरा चालू है।");
+  refreshPermissionStatus();
+ }catch(e){toast("कैमरा नहीं खुला: "+e.message)}
 }
+
+/* Always-On चैट वॉइस */
 function jvHandle(t){
- const s=String(t).toLowerCase(),has=/jarvis|जार्विस|जारविस|जार्विश|जरविस/.test(s);
- if(has&&/off|ऑफ|बंद/.test(s)){jvActive=false;setStatus("जार्विस ऑफ · स्टैंडबाय");toast("जार्विस ऑफ");return}
- let msg=s;
- if(has){jvActive=true;msg=s.replace(/(hey|हे)?\s*(jarvis|जार्विस|जारविस|जार्विश|जरविस)\s*(on|ऑन|चालू)?/g,"").trim()}
- if(jvActive&&msg.length>2){$("userInput").value=msg;autoResizeInput();sendMessage()}
- else if(has)toast("जार्विस ऑन। बोलिए…");
+ const s=String(t||"").trim();
+ if(!s)return;
+ const lower=s.toLowerCase();
+ if(/^(jarvis|जार्विस|जारविस)\s*(off|ऑफ|बंद)$/.test(lower)){
+  stopWakeWord();
+  toast("Always-On बंद कर दिया गया।");
+  return;
+ }
+ $("userInput").value=s;
+ autoResizeInput();
+ sendMessage();
 }
+
 function jvStartWake(){
- if(!wakeEnabled||document.hidden||wakeRecognition)return;const SR=speechApi();if(!SR)return;
- const r=new SR();wakeRecognition=r;r.lang="hi-IN";r.continuous=true;r.interimResults=false;
- r.onresult=e=>{if(jvSpeaking||isSending)return;for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)jvHandle(e.results[i][0].transcript)};
- r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")stopWakeWord()};
- r.onend=()=>{if(wakeRecognition===r)wakeRecognition=null;if(wakeEnabled)setTimeout(jvStartWake,100)};
- try{r.start()}catch(e){wakeRecognition=null;setTimeout(jvStartWake,500)}
+ if(!wakeEnabled||document.hidden||wakeRecognition||isSending||jvSpeaking||liveOn||!$("camBox").hidden)return;
+ if(window.Android&&typeof Android.startWakeWord==="function"){
+  try{Android.startWakeWord()}catch(e){}
+  return;
+ }
+ const SR=speechApi();
+ if(!SR)return;
+ const r=new SR();
+ wakeRecognition=r;
+ r.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
+ r.continuous=true;
+ r.interimResults=false;
+ r.maxAlternatives=1;
+ r.onstart=()=>{
+  setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
+ };
+ r.onresult=e=>{
+  if(jvSpeaking||isSending||liveOn)return;
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   if(e.results[i].isFinal){
+    const spoken=e.results[i][0].transcript;
+    if(spoken&&spoken.trim())jvHandle(spoken);
+   }
+  }
+ };
+ r.onerror=e=>{
+  if(wakeRecognition===r)wakeRecognition=null;
+  if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+   setStatus("माइक्रोफोन परमिशन Allow करें");
+   return;
+  }
+  if(wakeEnabled&&!isSending&&!jvSpeaking&&!liveOn){
+   clearTimeout(wakeRestartTimer);
+   wakeRestartTimer=setTimeout(jvStartWake,700);
+  }
+ };
+ r.onend=()=>{
+  if(wakeRecognition===r)wakeRecognition=null;
+  if(wakeEnabled&&!isSending&&!jvSpeaking&&!liveOn&&!document.hidden){
+   clearTimeout(wakeRestartTimer);
+   wakeRestartTimer=setTimeout(jvStartWake,350);
+  }
+ };
+ try{r.start()}catch(e){
+  wakeRecognition=null;
+  clearTimeout(wakeRestartTimer);
+  wakeRestartTimer=setTimeout(jvStartWake,800);
+ }
 }
 function startWakeRecognition(){jvStartWake()}
-function scheduleWakeRestart(){if(!wakeEnabled||isListening||isSending||document.hidden)return;setTimeout(()=>{if(window.Android&&typeof Android.startWakeWord==="function")Android.startWakeWord();else jvStartWake()},150)}
-function toggleWakeWord(){
- if(wakeEnabled){localStorageSafeSet("jarvisWake",false);jvActive=false;stopWakeWord();return}
- const on=()=>{wakeEnabled=true;$("wakeSettingsButton").textContent="Stop";$("wakeMenuLabel").textContent="Hey Jarvis बंद करें"};
- if(window.Android&&typeof Android.startWakeWord==="function"){on();Android.startWakeWord();return}
- if(!speechApi()||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast("इस browser में Wake Word उपलब्ध नहीं है।");return}
- navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{s.getTracks().forEach(t=>t.stop());on();localStorageSafeSet("jarvisWake",true);toast("जार्विस सुन रहा है। \"जार्विस ऑन\" बोलिए।");jvStartWake()}).catch(e=>toast("माइक्रोफोन अनुमति नहीं मिली: "+e.message));
+function scheduleWakeRestart(){
+ if(!wakeEnabled||isSending||jvSpeaking||liveOn||document.hidden||!$("camBox").hidden)return;
+ clearTimeout(wakeRestartTimer);
+ wakeRestartTimer=setTimeout(()=>{
+  if(window.Android&&typeof Android.startWakeWord==="function")Android.startWakeWord();
+  else jvStartWake();
+ },350);
+}
+function toggleWakeWord(forceState){
+ const next=typeof forceState==="boolean"?forceState:!wakeEnabled;
+ if(!next){
+  stopWakeWord();
+  toast("Always-On बंद है।");
+  return;
+ }
+ wakeEnabled=true;
+ localStorageSafeSet("jarvisWake","true");
+ markSegs();
+ setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
+ toast("Always-On चालू हो गया।");
+ scheduleWakeRestart();
 }
 (function init2(){
  $("rateRange").value=localStorageSafeGet("jarvisRate","1");setRate($("rateRange").value);
- updateModeBadge();markSegs();
- if(localStorageSafeGet("jarvisWake","false")==="true"&&!window.Android){wakeEnabled=true;$("wakeSettingsButton").textContent="Stop";$("wakeMenuLabel").textContent="Hey Jarvis बंद करें";jvStartWake()}
+ markSegs();
+ if(wakeEnabled){
+  setTimeout(()=>{
+   if(window.Android&&typeof Android.startWakeWord==="function")Android.startWakeWord();
+   else jvStartWake();
+  },400);
+ }
 })();
 </script>
 
 <script>
-let liveOn=false,liveBusy=false,liveMicOff=false,liveRec=null,liveDone=null,liveHearT=0;
+/* लाइव कन्वर्सेशन मोड */
+let liveOn=false,liveBusy=false,liveMicOff=false,liveRec=null,liveRecActive=false,liveDone=null,liveHearT=0,liveWatchdog=null,liveSpeakTimer=null;
+
 function liveSet(s,t){$("live").dataset.s=s;$("liveState").textContent=t}
 function liveCan(){return !!(speechApi()||(window.Android&&typeof Android.startVoiceInput==="function"))}
+
 function liveOpen(){
  if(!liveCan()){toast("इस ब्राउज़र/ऐप में आवाज़ पहचान उपलब्ध नहीं है। क्रोम में खोलें।");return}
- liveOn=true;liveBusy=true;liveMicOff=false;$("live").hidden=false;$("liveMic").classList.remove("off");$("liveText").textContent="";
- stopWakeRecognition();liveSpeak("यस बॉस, आज क्या करना है?");
-}
-function liveStop(){
- liveOn=false;liveBusy=false;liveDone=null;liveStopRec();
+ stopWakeRecognition();
+ if(window.Android&&typeof Android.stopWakeWord==="function"){try{Android.stopWakeWord()}catch(e){}}
  if(window.speechSynthesis)speechSynthesis.cancel();
- $("live").hidden=true;setStatus("JARVIS तैयार है");scheduleWakeRestart();
+ liveStopRec();
+
+ liveOn=true;
+ liveBusy=false;
+ liveMicOff=false;
+ $("live").hidden=false;
+ $("liveMic").classList.remove("off");
+ $("liveText").textContent="";
+ liveListen();
 }
+
+function liveStop(){
+ liveOn=false;
+ liveBusy=false;
+ liveDone=null;
+ clearTimeout(liveWatchdog);
+ clearTimeout(liveSpeakTimer);
+ liveStopRec();
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ $("live").hidden=true;
+ setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
+ scheduleWakeRestart();
+}
+
 function liveListen(){
  if(!liveOn||liveBusy||liveMicOff)return;
- liveSet("l","सुन रहा हूँ…");
- if(window.Android&&typeof Android.startVoiceInput==="function"){Android.startVoiceInput(currentLanguage);return}
- const SR=speechApi();if(!SR)return;
- liveStopRec();const r=new SR();liveRec=r;let got=false;
- r.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;r.continuous=false;r.interimResults=true;
- r.onresult=e=>{let fin="",tmp="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else tmp+=t}
-  $("liveText").textContent=fin||tmp;const o=$("orb");o.classList.add("hear");clearTimeout(liveHearT);liveHearT=setTimeout(()=>o.classList.remove("hear"),400);
-  if(fin.trim()){got=true;liveAsk(fin.trim())}};
- r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){toast("माइक्रोफोन की अनुमति नहीं मिली।");liveStop()}};
- r.onend=()=>{if(liveRec===r)liveRec=null;if(liveOn&&!got&&!liveBusy)setTimeout(liveListen,250)};
- try{r.start()}catch(e){setTimeout(liveListen,500)}
+ liveSet("l","सुन रहा हूँ… बोलिए");
+ clearTimeout(liveWatchdog);
+
+ if(window.Android&&typeof Android.startVoiceInput==="function"){
+  liveRecActive=true;
+  try{
+   Android.startVoiceInput(currentLanguage==="mix"?"hi-IN":currentLanguage);
+  }catch(e){
+   liveRecActive=false;
+   setTimeout(liveListen,600);
+  }
+  liveWatchdog=setTimeout(()=>{
+   if(liveOn&&!liveBusy&&!liveMicOff){
+    liveRecActive=false;
+    liveListen();
+   }
+  },12000);
+  return;
+ }
+
+ const SR=speechApi();
+ if(!SR)return;
+ liveStopRec();
+ const r=new SR();
+ liveRec=r;
+ liveRecActive=true;
+ let got=false;
+ r.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
+ r.continuous=false;
+ r.interimResults=true;
+ r.maxAlternatives=1;
+
+ r.onstart=()=>{
+  if(liveOn&&!liveBusy)liveSet("l","सुन रहा हूँ… बोलिए");
+ };
+ r.onresult=e=>{
+  let fin="",tmp="";
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const t=e.results[i][0].transcript;
+   if(e.results[i].isFinal)fin+=t;
+   else tmp+=t;
+  }
+  const shown=(fin||tmp).trim();
+  if(shown)$("liveText").textContent=shown;
+  const o=$("orb");
+  o.classList.add("hear");
+  clearTimeout(liveHearT);
+  liveHearT=setTimeout(()=>o.classList.remove("hear"),400);
+  if(fin.trim()&&!got){
+   got=true;
+   liveRecActive=false;
+   liveAsk(fin.trim());
+  }
+ };
+ r.onerror=e=>{
+  if(liveRec===r){liveRec=null;liveRecActive=false;}
+  if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+   toast("माइक्रोफोन की अनुमति नहीं मिली।");
+   liveStop();
+   return;
+  }
+  if(liveOn&&!got&&!liveBusy&&!liveMicOff){
+   setTimeout(liveListen,450);
+  }
+ };
+ r.onend=()=>{
+  if(liveRec===r){liveRec=null;liveRecActive=false;}
+  if(liveOn&&!got&&!liveBusy&&!liveMicOff){
+   setTimeout(liveListen,300);
+  }
+ };
+ try{r.start()}catch(e){
+  liveRec=null;
+  liveRecActive=false;
+  if(liveOn&&!liveBusy&&!liveMicOff)setTimeout(liveListen,600);
+ }
 }
+
 async function liveAsk(text){
- liveBusy=true;liveStopRec();liveSet("t","सोच रहा हूँ…");
- addMessage(text,"user");const hist=chatHistory.slice(-12);chatHistory.push({role:"user",text});
- let reply="";const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),25000);
+ if(!liveOn)return;
+ liveBusy=true;
+ clearTimeout(liveWatchdog);
+ liveStopRec();
+ liveSet("t","सोच रहा हूँ…");
+ $("liveText").textContent="आप: "+text;
+ addMessage(text,"user");
+
+ /* पहली बार हाय / हे Jarvis बोलने पर एक बार बोलेगा: "हे बॉस, आज क्या करना है?" */
+ if(!firstGreetingSpoken && isGreetingMessage(text)){
+  firstGreetingSpoken=true;
+  const firstReply="हे बॉस, आज क्या करना है?";
+  chatHistory.push({role:"user",text});
+  chatHistory.push({role:"assistant",text:firstReply});
+  saveChatHistory();
+  addMessage(firstReply,"assistant");
+  $("liveText").textContent=firstReply;
+  liveSpeak(firstReply);
+  return;
+ }
+
+ firstGreetingSpoken=true;
+
+ const hist=buildContextHistory();
+ chatHistory.push({role:"user",text});
+ saveChatHistory();
+
+ let reply="";
+ const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),25000);
  try{
-  const r=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,language:currentLanguage,history:hist}),signal:ctrl.signal,cache:"no-store"});
-  const d=JSON.parse(await r.text());reply=d.reply||d.response||d.text;
+  const r=await fetch(AI_API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:text,language:currentLanguage,history:hist}),
+   signal:ctrl.signal,
+   cache:"no-store"
+  });
+  const d=JSON.parse(await r.text());
+  reply=d.reply||d.response||d.text;
   if(!r.ok||d.success===false||typeof reply!=="string"||!reply.trim())throw new Error(d.error||("HTTP "+r.status));
- }catch(e){console.warn(e);reply="कनेक्शन में समस्या है। एक बार फिर बोलिए।"}
- clearTimeout(to);if(!liveOn)return;
- chatHistory.push({role:"assistant",text:reply});addMessage(reply,"assistant");
- $("liveText").textContent=reply;liveSpeak(reply);
+  reply=formatConversationReply(reply);
+ }catch(e){
+  console.warn(e);
+  reply="हाँ बॉस, कनेक्शन में समस्या है। एक बार फिर बोलिए।";
+ }
+ clearTimeout(to);
+ if(!liveOn)return;
+
+ chatHistory.push({role:"assistant",text:reply});
+ if(chatHistory.length>MAX_STORED_MESSAGES)chatHistory=chatHistory.slice(-MAX_STORED_MESSAGES);
+ saveChatHistory();
+
+ addMessage(reply,"assistant");
+ $("liveText").textContent=reply;
+ liveSpeak(reply);
 }
+
 function liveSpeak(text){
+ if(!liveOn)return;
+ liveBusy=true;
+ liveStopRec();
  liveSet("s","बोल रहा हूँ…");
- const done=()=>{liveDone=null;liveBusy=false;if(liveOn)setTimeout(liveListen,300)};
- liveDone=done;text=cleanSpeechText(text);
- if(!text){done();return}
- if(window.Android&&typeof Android.speak==="function"){try{Android.speak(text,currentLanguage)}catch(e){done()}return}
+ clearTimeout(liveSpeakTimer);
+
+ const done=()=>{
+  clearTimeout(liveSpeakTimer);
+  liveDone=null;
+  liveBusy=false;
+  if(liveOn&&!liveMicOff)setTimeout(liveListen,350);
+ };
+ liveDone=done;
+ const clean=cleanSpeechText(text);
+ if(!clean){done();return}
+
+ if(window.Android&&typeof Android.speak==="function"){
+  try{
+   Android.speak(clean,currentLanguage==="mix"?"hi-IN":currentLanguage);
+   liveSpeakTimer=setTimeout(()=>{if(liveDone===done)done()},Math.max(2500,clean.length*85));
+  }catch(e){done()}
+  return;
+ }
+
  if(!window.speechSynthesis){done();return}
- speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(clean);
  u.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
- const v=getPreferredHindiVoice();if(v&&/^hi([-_]|$)/i.test(v.lang||""))u.voice=v;
- u.rate=Number(localStorageSafeGet("jarvisRate","1"));u.pitch=1.05;
- u.onend=()=>{if(liveDone===done)done()};u.onerror=u.onend;speechSynthesis.speak(u);
+ const v=getPreferredHindiVoice();
+ if(v&&/^hi([-_]|$)/i.test(v.lang||""))u.voice=v;
+ u.rate=Number(localStorageSafeGet("jarvisRate","1"));
+ u.pitch=1.05;
+ u.onend=()=>{if(liveDone===done)done()};
+ u.onerror=()=>{if(liveDone===done)done()};
+ liveSpeakTimer=setTimeout(()=>{if(liveDone===done)done()},Math.max(3000,clean.length*90));
+ speechSynthesis.speak(u);
 }
-function liveTapOrb(){if($("live").dataset.s==="s"&&window.speechSynthesis)speechSynthesis.cancel()}
+
+function liveTapOrb(){
+ if($("live").dataset.s==="s"){
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  if(liveDone){const f=liveDone;liveDone=null;f()}
+ }else if(!liveBusy&&!liveMicOff){
+  liveListen();
+ }
+}
+
 function liveToggleMic(){
- liveMicOff=!liveMicOff;$("liveMic").classList.toggle("off",liveMicOff);
- if(liveMicOff){liveStopRec();liveSet("m","माइक बंद")}else if(!liveBusy)liveListen();
+ liveMicOff=!liveMicOff;
+ $("liveMic").classList.toggle("off",liveMicOff);
+ if(liveMicOff){
+  clearTimeout(liveWatchdog);
+  liveStopRec();
+  liveSet("m","माइक बंद है");
+ }else if(!liveBusy){
+  liveListen();
+ }
 }
+
 const _nsr=window.onNativeSpeechResult,_nsf=window.onNativeSpeechFinished;
-window.onNativeSpeechResult=t=>{if(liveOn){if(t)liveAsk(String(t));else setTimeout(liveListen,300)}else if(_nsr)_nsr(t)};
-window.onNativeSpeechFinished=()=>{if(liveDone){clearTimeout(nativeSpeakFallback);const f=liveDone;liveDone=null;f()}else if(_nsf)_nsf()};
+window.onNativeSpeechResult=t=>{
+ if(liveOn){
+  liveRecActive=false;
+  clearTimeout(liveWatchdog);
+  if(t&&String(t).trim())liveAsk(String(t).trim());
+  else if(!liveBusy&&!liveMicOff)setTimeout(liveListen,350);
+ }else if(_nsr)_nsr(t);
+};
+window.onNativeSpeechFinished=()=>{
+ if(liveDone){
+  clearTimeout(nativeSpeakFallback);
+  clearTimeout(liveSpeakTimer);
+  const f=liveDone;
+  liveDone=null;
+  f();
+ }else if(_nsf)_nsf();
+};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&liveOn)liveStop()});
 </script>
 
 <script>
-/* Android app bridge: files, camera and voice errors. */
 const _nf={};
 window.onNativeFileStart=(id,name,mime)=>{_nf[id]={name,mime,parts:[]}};
 window.onNativeFileChunk=(id,b64)=>{const f=_nf[id];if(!f)return;const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);f.parts.push(u)};
@@ -724,12 +1332,20 @@ function openAttachmentPicker(kind){
  const i=$(kind==="gallery"?"galleryFileInput":"documentFileInput");i.value="";i.click();
 }
 window.onNativeSpeechError=c=>{
+ liveRecActive=false;
+ clearTimeout(liveWatchdog);
+ if(c==="no-speech"||c==="7"||c==="6"){
+  if(liveOn&&!liveBusy&&!liveMicOff)setTimeout(liveListen,350);
+  else scheduleWakeRestart();
+  return;
+ }
  const msg=c==="perm"?"माइक्रोफोन की अनुमति नहीं मिली।":c==="unavailable"?"इस फोन में आवाज़ पहचान सेवा नहीं मिली। Google app अपडेट करें।":"आवाज़ पहचान में दिक्कत ("+c+")";
  toast(msg);setStatus(msg);if(liveOn)liveStop();else scheduleWakeRestart();
 };
 function liveStopRec(){
+ liveRecActive=false;
  if(window.Android&&typeof Android.stopVoiceInput==="function"){try{Android.stopVoiceInput()}catch(e){}}
- if(liveRec){const r=liveRec;liveRec=null;r.onend=null;try{r.abort()}catch(e){}}
+ if(liveRec){const r=liveRec;liveRec=null;r.onend=null;r.onerror=null;r.onresult=null;try{r.abort()}catch(e){}}
 }
 </script>
 </body>
