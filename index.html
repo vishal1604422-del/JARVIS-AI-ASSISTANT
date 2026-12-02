@@ -39,9 +39,17 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .bubble{max-width:min(88%,680px);padding:12px 15px;border-radius:19px;font-size:15px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 .user .bubble{background:#2b2b2b;border-bottom-right-radius:6px;font-weight:400}
 .assistant .bubble{padding-left:0;padding-right:0;background:transparent;border-radius:0;font-size:16px;font-weight:600;color:#ffffff;letter-spacing:.15px}
-.message-tools{display:flex;gap:7px;padding-left:2px}
-.message-tools button{font-size:12px;color:#a3a3a3;background:transparent;border:0;padding:5px 7px;border-radius:8px}
-.message-tools button:active{background:#222}
+
+/* Premium Action Bar under Assistant Messages */
+.message-tools{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:4px;border-radius:14px;background:rgba(24,24,26,.85);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.tool-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:#d4d4d8;font-size:12px;font-weight:600;letter-spacing:.2px;transition:all .18s ease}
+.tool-pill svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.tool-pill:hover{background:rgba(255,255,255,.08);color:#ffffff;border-color:rgba(255,255,255,.1)}
+.tool-pill:active{transform:scale(.95);background:rgba(255,255,255,.14)}
+.tool-pill.copied{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.35);color:#6ee7b7}
+.tool-pill.speaking{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#ffffff}
+.tool-divider{width:1px;height:14px;background:rgba(255,255,255,.1)}
+
 .composer-area{width:100%;padding:10px 14px calc(12px + var(--safe-bottom));background:linear-gradient(180deg,rgba(0,0,0,.80),#000 22%);z-index:4}
 .composer-wrap{max-width:760px;margin:0 auto}
 .composer{display:flex;align-items:flex-end;gap:8px;padding:8px 9px 8px 14px;border:1px solid #3a3a3a;border-radius:27px;background:#1c1c1c;box-shadow:0 8px 30px rgba(0,0,0,.35)}
@@ -179,6 +187,9 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5M10 13h5M10 16.5h5"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
 </defs></svg>
 
  <main class="chat-scroll" id="chatScroll">
@@ -569,15 +580,61 @@ function renderAttachments(){
  });
 }
 
+function createSvgIcon(symbolId){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("viewBox","0 0 24 24");
+ const use=document.createElementNS("http://www.w3.org/2000/svg","use");
+ use.setAttribute("href","#"+symbolId);
+ svg.appendChild(use);
+ return svg;
+}
+
 function renderMessageBubble(text,type,scroll=true){
  $("welcome").hidden=true;
  const row=document.createElement("article");row.className="message "+type;
  const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=String(text);row.appendChild(bubble);
  if(type==="assistant"){
   const tools=document.createElement("div");tools.className="message-tools";
-  const copy=document.createElement("button");copy.type="button";copy.textContent="कॉपी";copy.onclick=()=>copyText(String(text));
-  const listen=document.createElement("button");listen.type="button";listen.textContent="🔊 सुनें";listen.onclick=()=>speakText(String(text));
-  tools.append(copy,listen);row.appendChild(tools);
+
+  const copy=document.createElement("button");
+  copy.type="button";
+  copy.className="tool-pill";
+  copy.setAttribute("aria-label","Copy text");
+  const copyIcon=createSvgIcon("i-copy");
+  const copyLabel=document.createElement("span");
+  copyLabel.textContent="Copy";
+  copy.append(copyIcon,copyLabel);
+  copy.onclick=async()=>{
+   const ok=await copyText(String(text));
+   if(ok){
+    copy.classList.add("copied");
+    copy.replaceChildren(createSvgIcon("i-check"),Object.assign(document.createElement("span"),{textContent:"Copied"}));
+    setTimeout(()=>{
+     copy.classList.remove("copied");
+     copy.replaceChildren(createSvgIcon("i-copy"),Object.assign(document.createElement("span"),{textContent:"Copy"}));
+    },1600);
+   }
+  };
+
+  const divider=document.createElement("span");
+  divider.className="tool-divider";
+
+  const listen=document.createElement("button");
+  listen.type="button";
+  listen.className="tool-pill";
+  listen.setAttribute("aria-label","Listen to message");
+  const volIcon=createSvgIcon("i-vol");
+  const volLabel=document.createElement("span");
+  volLabel.textContent="Listen";
+  listen.append(volIcon,volLabel);
+  listen.onclick=()=>{
+   document.querySelectorAll(".tool-pill.speaking").forEach(el=>el.classList.remove("speaking"));
+   listen.classList.add("speaking");
+   speakText(String(text),()=>{listen.classList.remove("speaking")});
+  };
+
+  tools.append(copy,divider,listen);
+  row.appendChild(tools);
  }
  $("messages").appendChild(row);
  if(scroll)$("chatScroll").scrollTop=$("chatScroll").scrollHeight;
@@ -587,7 +644,22 @@ function addMessage(text,type){
  renderMessageBubble(text,type,true);
 }
 
-async function copyText(text){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}else{const area=document.createElement("textarea");area.value=text;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Copy failed")}toast("कॉपी हो गया।")}catch(error){toast("कॉपी नहीं हो पाया।")}}
+async function copyText(text){
+ try{
+  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}
+  else{
+   const area=document.createElement("textarea");
+   area.value=text;area.style.position="fixed";area.style.opacity="0";
+   document.body.appendChild(area);area.select();
+   const ok=document.execCommand("copy");area.remove();
+   if(!ok)throw new Error("Copy failed");
+  }
+  return true;
+ }catch(error){
+  toast("कॉपी नहीं हो पाया।");
+  return false;
+ }
+}
 let nativeSpeakFallback=null;
 
 function getPreferredHindiVoice(){
@@ -734,7 +806,7 @@ window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition()});
 </script>
 
 <script>
-let jvSpeaking=false,jvActive=true,camStream=null,camFacing="environment",camOpening=false;
+let jvSpeaking=false,jvActive=true,camStream=null,camFacing="environment",camOpening=false,activeSpeakEndCb=null;
 
 function setRate(v){localStorageSafeSet("jarvisRate",v);$("rateVal").textContent=Number(v).toFixed(1)+"x"}
 function markSegs(){
@@ -757,14 +829,16 @@ function setLanguage(l){
  toast("भाषा बदल दी गई।");
 }
 
-window.onNativeSpeechFinished=()=>{clearTimeout(nativeSpeakFallback);setTimeout(()=>{jvSpeaking=false;scheduleWakeRestart()},400)};
-function speakText(text){
- if(muted)return;
+window.onNativeSpeechFinished=()=>{clearTimeout(nativeSpeakFallback);setTimeout(()=>{jvSpeaking=false;if(typeof activeSpeakEndCb==="function"){const cb=activeSpeakEndCb;activeSpeakEndCb=null;cb()}scheduleWakeRestart()},400)};
+function speakText(text,onEndCb){
+ if(typeof activeSpeakEndCb==="function"){try{activeSpeakEndCb()}catch(e){}}
+ activeSpeakEndCb=typeof onEndCb==="function"?onEndCb:null;
+ if(muted){if(activeSpeakEndCb){const cb=activeSpeakEndCb;activeSpeakEndCb=null;cb()}return}
  text=cleanSpeechText(text);
- if(!text)return;
+ if(!text){if(activeSpeakEndCb){const cb=activeSpeakEndCb;activeSpeakEndCb=null;cb()}return}
  jvSpeaking=true;
  stopWakeRecognition();
- const done=()=>{setTimeout(()=>{jvSpeaking=false;scheduleWakeRestart()},400)};
+ const done=()=>{setTimeout(()=>{jvSpeaking=false;if(typeof activeSpeakEndCb==="function"){const cb=activeSpeakEndCb;activeSpeakEndCb=null;cb()}scheduleWakeRestart()},400)};
  if(window.Android&&typeof Android.speak==="function"){
   try{Android.speak(text,currentLanguage==="mix"?"hi-IN":currentLanguage);clearTimeout(nativeSpeakFallback);nativeSpeakFallback=setTimeout(done,Math.max(2500,text.length*80))}
   catch(e){done()}
