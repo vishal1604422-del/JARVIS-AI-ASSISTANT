@@ -40,6 +40,11 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .user .bubble{background:#2b2b2b;border-bottom-right-radius:6px;font-weight:400}
 .assistant .bubble{padding-left:0;padding-right:0;background:transparent;border-radius:0;font-size:16px;font-weight:600;color:#ffffff;letter-spacing:.15px}
 
+/* Clickable Links inside Chat Bubbles */
+.chat-link{display:inline-flex;align-items:center;gap:5px;color:#60a5fa;text-decoration:underline;text-underline-offset:3px;word-break:break-all;font-weight:600;padding:1px 4px;border-radius:6px;background:rgba(96,165,250,.12);transition:background .15s,color .15s}
+.chat-link:hover,.chat-link:active{background:rgba(96,165,250,.24);color:#93c5fd}
+.chat-link svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
 /* Premium Action Bar under Assistant Messages */
 .message-tools{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:4px;border-radius:14px;background:rgba(24,24,26,.85);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.45)}
 .tool-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:#d4d4d8;font-size:12px;font-weight:600;letter-spacing:.2px;transition:all .18s ease}
@@ -190,6 +195,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
 <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></symbol>
 </defs></svg>
 
  <main class="chat-scroll" id="chatScroll">
@@ -393,14 +399,82 @@ function localStorageSafeGet(key,fallback){try{return localStorage.getItem(key)?
 function localStorageSafeSet(key,value){try{localStorage.setItem(key,String(value))}catch(e){console.warn("Storage unavailable",e)}}
 function speechApi(){return window.SpeechRecognition||window.webkitSpeechRecognition||null}
 
-/* बोलने के लिए स्टार (*), हैश (#), बुलेट/डैश और इमोजी साफ करें */
+/* बोलने के लिए URL लिंक, स्टार (*), हैश (#), बुलेट/डैश और इमोजी साफ करें */
 function cleanSpeechText(text){
  return String(text||"")
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi,"$1")
+  .replace(/\b(?:https?:\/\/|www\.)[^\s<>"')\]}]+/gi," लिंक ")
   .replace(/[*#_`~>|•●▪■◆★☆]+/g," ")
   .replace(/(^|\s)[-–—]+(?=\s|$)/g," ")
   .replace(/[\p{Extended_Pictographic}️‍]/gu," ")
   .replace(/\s+/g," ")
   .trim();
+}
+
+/* किसी भी लिंक को क्लिक करने योग्य बनाकर Android / Browser में खोलना */
+function openExternalUrl(rawUrl){
+ let url=String(rawUrl||"").trim();
+ if(!url)return;
+ if(!/^https?:\/\//i.test(url))url="https://"+url;
+ try{
+  if(window.Android){
+   if(typeof Android.openExternalUrl==="function"){Android.openExternalUrl(url);return}
+   if(typeof Android.openUrl==="function"){Android.openUrl(url);return}
+   if(typeof Android.openBrowser==="function"){Android.openBrowser(url);return}
+  }
+  const win=window.open(url,"_blank","noopener,noreferrer");
+  if(!win){
+   const a=document.createElement("a");
+   a.href=url;a.target="_blank";a.rel="noopener noreferrer";
+   document.body.appendChild(a);a.click();a.remove();
+  }
+ }catch(e){
+  window.location.href=url;
+ }
+}
+
+/* टेक्स्ट के अंदर मौजूद सभी URLs और Markdown [नाम](लिंक) को असली क्लिक होने वाले लिंक में बदलना */
+function renderRichTextWithLinks(container,rawText){
+ const text=String(rawText||"");
+ container.replaceChildren();
+ const tokenRegex=/\[([^\]]+)\]\(((?:https?:\/\/|www\.)[^\s)]+)\)|((?:https?:\/\/|www\.)[^\s<>"')\]]+)/gi;
+ let lastIndex=0;
+ let match;
+ while((match=tokenRegex.exec(text))!==null){
+  if(match.index>lastIndex){
+   container.appendChild(document.createTextNode(text.slice(lastIndex,match.index)));
+  }
+  let label=match[1]||match[3]||"";
+  let rawUrl=match[2]||match[3]||"";
+  let trailing="";
+  if(!match[1]){
+   const trailMatch=rawUrl.match(/[.,!?;:]+$/);
+   if(trailMatch){
+    trailing=trailMatch[0];
+    rawUrl=rawUrl.slice(0,-trailing.length);
+    label=rawUrl;
+   }
+  }
+  const href=/^https?:\/\//i.test(rawUrl)?rawUrl:("https://"+rawUrl);
+  const a=document.createElement("a");
+  a.className="chat-link";
+  a.href=href;
+  a.target="_blank";
+  a.rel="noopener noreferrer";
+  a.textContent=label;
+  a.appendChild(createSvgIcon("i-ext"));
+  a.addEventListener("click",e=>{
+   e.preventDefault();
+   e.stopPropagation();
+   openExternalUrl(href);
+  });
+  container.appendChild(a);
+  if(trailing)container.appendChild(document.createTextNode(trailing));
+  lastIndex=tokenRegex.lastIndex;
+ }
+ if(lastIndex<text.length){
+  container.appendChild(document.createTextNode(text.slice(lastIndex)));
+ }
 }
 
 /* चेक करें कि यूज़र ने हाय / हे जार्विस बोला या भेजा है */
@@ -592,7 +666,9 @@ function createSvgIcon(symbolId){
 function renderMessageBubble(text,type,scroll=true){
  $("welcome").hidden=true;
  const row=document.createElement("article");row.className="message "+type;
- const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=String(text);row.appendChild(bubble);
+ const bubble=document.createElement("div");bubble.className="bubble";
+ renderRichTextWithLinks(bubble,String(text));
+ row.appendChild(bubble);
  if(type==="assistant"){
   const tools=document.createElement("div");tools.className="message-tools";
 
