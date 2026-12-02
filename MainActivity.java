@@ -1,135 +1,332 @@
-
 package com.jarvis.ai;
 
-import android.app.Activity;
-import android.os.Bundle;
 import android.Manifest;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.OpenableColumns;
+import android.provider.Settings;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.util.Base64;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
-import android.webkit.PermissionRequest;
-import android.webkit.WebResourceRequest;
-import android.webkit.GeolocationPermissions;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.Toast;
 
-import android.content.Context;
+import org.json.JSONObject;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
 
-    private WebView webView;
-    private static final int MIC_PERMISSION = 101;
-    private PermissionRequest pendingRequest;
+    private static final String APP_URL = "https://vishal1604422-del.github.io/JARVIS-AI-ASSISTANT/";
+    private static final int REQ_WEB_PERM = 101, REQ_CHOOSER = 102, REQ_PICK = 103;
+    private static final int REQ_CAM = 201, REQ_MIC = 202, REQ_STT = 203;
+    private static final long MAX_FILE = 10L * 1024 * 1024;
+
+    private WebView web;
+    private PermissionRequest pendingWeb;
+    private ValueCallback<Uri[]> chooserCb;
+    private SpeechRecognizer stt;
+    private TextToSpeech tts;
+    private boolean ttsReady = false, fullscreen = false;
+    private String pendingLang = "hi-IN";
+    private int fileSeq = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        web = new WebView(this);
+        setContentView(web);
 
-        webView = new WebView(this);
-        setContentView(webView);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
 
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-
-        webView.setWebViewClient(new WebViewClient());
-
-        webView.setWebChromeClient(new WebChromeClient() {
+        web.setWebViewClient(new WebViewClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (chooserCb != null) chooserCb.onReceiveValue(null);
+                chooserCb = cb;
+                try {
+                    startActivityForResult(params.createIntent(), REQ_CHOOSER);
+                    return true;
+                } catch (Exception e) {
+                    chooserCb = null;
+                    Toast.makeText(MainActivity.this, "File picker could not open", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+            }
 
             @Override
-            public void onPermissionRequest(PermissionRequest request) {
-
+            public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> {
-
-                    boolean needsAudio = false;
-                    boolean needsVideo = false;
-
-                    for (String resource : request.getResources()) {
-                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
-                            needsAudio = true;
-                        }
-                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
-                            needsVideo = true;
-                        }
+                    boolean needAudio = false, needVideo = false;
+                    for (String r : request.getResources()) {
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) needAudio = true;
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) needVideo = true;
                     }
-
-                    boolean audioGranted =
-                        checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                        == PackageManager.PERMISSION_GRANTED;
-
-                    boolean cameraGranted =
-                        checkSelfPermission(Manifest.permission.CAMERA)
-                        == PackageManager.PERMISSION_GRANTED;
-
-                    if ((!needsAudio || audioGranted) &&
-                        (!needsVideo || cameraGranted)) {
+                    boolean audioOk = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                    boolean camOk = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                    if ((!needAudio || audioOk) && (!needVideo || camOk)) {
                         request.grant(request.getResources());
                     } else {
-                        pendingRequest = request;
-
-                        java.util.ArrayList<String> permissions =
-                            new java.util.ArrayList<>();
-
-                        if (needsAudio && !audioGranted) {
-                            permissions.add(Manifest.permission.RECORD_AUDIO);
-                        }
-
-                        if (needsVideo && !cameraGranted) {
-                            permissions.add(Manifest.permission.CAMERA);
-                        }
-
-                        requestPermissions(
-                            permissions.toArray(new String[0]),
-                            MIC_PERMISSION
-                        );
+                        pendingWeb = request;
+                        ArrayList<String> p = new ArrayList<>();
+                        if (needAudio && !audioOk) p.add(Manifest.permission.RECORD_AUDIO);
+                        if (needVideo && !camOk) p.add(Manifest.permission.CAMERA);
+                        requestPermissions(p.toArray(new String[0]), REQ_WEB_PERM);
                     }
                 });
             }
 
             @Override
             public void onPermissionRequestCanceled(PermissionRequest request) {
-                pendingRequest = null;
+                pendingWeb = null;
             }
         });
 
-        webView.loadUrl(
-            "https://vishal1604422-del.github.io/JARVIS-AI-ASSISTANT/"
-        );
+        web.addJavascriptInterface(new Bridge(), "Android");
+
+        tts = new TextToSpeech(this, status -> {
+            ttsReady = status == TextToSpeech.SUCCESS;
+            if (ttsReady) {
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String id) { }
+                    @Override public void onDone(String id) { js("window.onNativeSpeechFinished&&window.onNativeSpeechFinished()"); }
+                    @Override public void onError(String id) { js("window.onNativeSpeechFinished&&window.onNativeSpeechFinished()"); }
+                });
+            }
+        });
+
+        web.loadUrl(APP_URL);
+    }
+
+    private void js(final String code) {
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); });
+    }
+
+    private void permResult(String name, boolean ok) {
+        js("window.onNativePermission&&window.onNativePermission(" + JSONObject.quote(name) + "," + ok + ",\"\")");
+    }
+
+    private void startStt(String lang) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingLang = lang;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_STT);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            js("window.onNativeSpeechError&&window.onNativeSpeechError('unavailable')");
+            return;
+        }
+        if (stt != null) { stt.destroy(); stt = null; }
+        stt = SpeechRecognizer.createSpeechRecognizer(this);
+        final String tag = "mix".equals(lang) ? "hi-IN" : lang;
+        stt.setRecognitionListener(new RecognitionListener() {
+            @Override public void onResults(Bundle b) {
+                ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                String t = (r != null && !r.isEmpty()) ? r.get(0) : "";
+                js("window.onNativeSpeechResult&&window.onNativeSpeechResult(" + JSONObject.quote(t) + ")");
+            }
+            @Override public void onError(int e) {
+                if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                        || e == SpeechRecognizer.ERROR_CLIENT || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+                    js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
+                } else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                    js("window.onNativeSpeechError&&window.onNativeSpeechError('perm')");
+                } else {
+                    js("window.onNativeSpeechError&&window.onNativeSpeechError('code" + e + "')");
+                }
+            }
+            @Override public void onReadyForSpeech(Bundle p) { }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float v) { }
+            @Override public void onBufferReceived(byte[] b) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onPartialResults(Bundle b) { }
+            @Override public void onEvent(int t, Bundle b) { }
+        });
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag);
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+        stt.startListening(i);
+    }
+
+    private void sendFile(Uri u) {
+        String name = "file";
+        String mime = getContentResolver().getType(u);
+        long size = -1;
+        try (Cursor c = getContentResolver().query(u, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int n = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (n >= 0 && !c.isNull(n)) name = c.getString(n);
+                int sz = c.getColumnIndex(OpenableColumns.SIZE);
+                if (sz >= 0 && !c.isNull(sz)) size = c.getLong(sz);
+            }
+        } catch (Exception ignored) { }
+        if (size > MAX_FILE) {
+            js("window.onNativeFileError&&window.onNativeFileError('big')");
+            return;
+        }
+        final String id = "f" + (++fileSeq);
+        js("window.onNativeFileStart&&window.onNativeFileStart(" + JSONObject.quote(id) + ","
+                + JSONObject.quote(name) + "," + JSONObject.quote(mime == null ? "application/octet-stream" : mime) + "," + size + ")");
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            if (in == null) throw new Exception("null stream");
+            byte[] buf = new byte[150000];
+            long total = 0;
+            while (true) {
+                int off = 0, n;
+                while (off < buf.length && (n = in.read(buf, off, buf.length - off)) > 0) off += n;
+                if (off == 0) break;
+                total += off;
+                if (total > MAX_FILE) { js("window.onNativeFileError&&window.onNativeFileError('big')"); return; }
+                js("window.onNativeFileChunk&&window.onNativeFileChunk(" + JSONObject.quote(id) + ",\""
+                        + Base64.encodeToString(buf, 0, off, Base64.NO_WRAP) + "\")");
+                if (off < buf.length) break;
+            }
+            js("window.onNativeFileEnd&&window.onNativeFileEnd(" + JSONObject.quote(id) + ")");
+        } catch (Exception e) {
+            js("window.onNativeFileError&&window.onNativeFileError('read')");
+        }
+    }
+
+    public class Bridge {
+        @JavascriptInterface public void requestCameraPermission() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) permResult("camera", true);
+                else requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM);
+            });
+        }
+        @JavascriptInterface public void requestMicrophonePermission() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) permResult("microphone", true);
+                else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            });
+        }
+        @JavascriptInterface public void startVoiceInput(final String lang) {
+            runOnUiThread(() -> startStt(lang));
+        }
+        @JavascriptInterface public void stopVoiceInput() {
+            runOnUiThread(() -> { if (stt != null) { stt.cancel(); } });
+        }
+        @JavascriptInterface public void speak(final String text, final String lang) {
+            runOnUiThread(() -> {
+                if (!ttsReady) { js("window.onNativeSpeechFinished&&window.onNativeSpeechFinished()"); return; }
+                int r = tts.setLanguage("en-IN".equals(lang) ? new Locale("en", "IN") : new Locale("hi", "IN"));
+                if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.getDefault());
+                String t = text == null ? "" : text;
+                if (t.length() > 3900) t = t.substring(0, 3900);
+                tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "u" + System.nanoTime());
+            });
+        }
+        @JavascriptInterface public void setMuted(final boolean muted) {
+            runOnUiThread(() -> { if (muted && tts != null) tts.stop(); });
+        }
+        @JavascriptInterface public void pickFile(final String kind) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                i.setType("*/*");
+                if ("gallery".equals(kind)) i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                try { startActivityForResult(i, REQ_PICK); }
+                catch (Exception e) { js("window.onNativeFileError&&window.onNativeFileError('open')"); }
+            });
+        }
+        @JavascriptInterface public void openAppSettings() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()))));
+        }
+        @JavascriptInterface public void toggleFullscreen() {
+            runOnUiThread(() -> {
+                fullscreen = !fullscreen;
+                getWindow().getDecorView().setSystemUiVisibility(fullscreen
+                        ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                          | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        : View.SYSTEM_UI_FLAG_VISIBLE);
+            });
+        }
     }
 
     @Override
-    public void onRequestPermissionsResult(
-        int requestCode,
-        String[] permissions,
-        int[] grantResults
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-
-        if (requestCode == MIC_PERMISSION && pendingRequest != null) {
-
-            boolean granted = grantResults.length > 0;
-
-            for (int result : grantResults) {
-                if (result != PackageManager.PERMISSION_GRANTED) {
-                    granted = false;
-                    break;
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_CHOOSER) {
+            if (chooserCb == null) return;
+            Uri[] results = null;
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    ClipData clip = data.getClipData();
+                    results = new Uri[clip.getItemCount()];
+                    for (int i = 0; i < clip.getItemCount(); i++) results[i] = clip.getItemAt(i).getUri();
+                } else if (data.getData() != null) {
+                    results = new Uri[]{data.getData()};
                 }
             }
-
-            if (granted) {
-                pendingRequest.grant(pendingRequest.getResources());
-            } else {
-                pendingRequest.deny();
-                Toast.makeText(
-                    this,
-                    "Microphone/Camera permission denied",
-                    Toast.LENGTH_SHORT
-                ).show();
+            chooserCb.onReceiveValue(results);
+            chooserCb = null;
+        } else if (requestCode == REQ_PICK && resultCode == Activity.RESULT_OK && data != null) {
+            final ArrayList<Uri> uris = new ArrayList<>();
+            if (data.getClipData() != null) {
+                ClipData clip = data.getClipData();
+                for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
+            } else if (data.getData() != null) {
+                uris.add(data.getData());
             }
-
-            pendingRequest = null;
+            new Thread(() -> { for (Uri u : uris) sendFile(u); }).start();
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        boolean granted = grantResults.length > 0;
+        for (int r : grantResults) if (r != PackageManager.PERMISSION_GRANTED) { granted = false; break; }
+        if (requestCode == REQ_WEB_PERM && pendingWeb != null) {
+            if (granted) pendingWeb.grant(pendingWeb.getResources()); else pendingWeb.deny();
+            pendingWeb = null;
+        } else if (requestCode == REQ_CAM) {
+            permResult("camera", granted);
+        } else if (requestCode == REQ_MIC) {
+            permResult("microphone", granted);
+        } else if (requestCode == REQ_STT) {
+            if (granted) startStt(pendingLang);
+            else js("window.onNativeSpeechError&&window.onNativeSpeechError('perm')");
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (stt != null) stt.destroy();
+        if (tts != null) { tts.stop(); tts.shutdown(); }
+        if (web != null) web.destroy();
+        super.onDestroy();
     }
 }
