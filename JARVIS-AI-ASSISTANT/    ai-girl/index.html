@@ -1,1 +1,285 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090910">
+  <title>JARVIS · AI Girl</title>
+  <style>
+    :root{--pink:#f05aa6;--glass:rgba(12,12,22,.72);--line:rgba(255,255,255,.14)}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;background:#090910;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow:hidden}
+    #avatarVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#111;z-index:0}
+    .shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 28%,rgba(0,0,0,.15) 48%,rgba(0,0,0,.88))}
+    header{position:fixed;z-index:3;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center}
+    .pill{padding:8px 13px;border:1px solid var(--line);border-radius:30px;background:rgba(0,0,0,.4);backdrop-filter:blur(12px);font-size:13px}
+    #status{color:#a7f3d0}
+    main{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));max-width:850px;margin:auto}
+    .modes{display:flex;gap:8px;overflow:auto;padding:4px 0 12px;scrollbar-width:none}
+    .modes::-webkit-scrollbar{display:none}
+    .mode{flex:none;border:1px solid var(--line);background:rgba(255,255,255,.12);color:white;border-radius:22px;padding:9px 14px;font-size:13px}
+    .mode.active{background:var(--pink);border-color:var(--pink)}
+    .chat{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);border-radius:18px;padding:12px;max-height:26vh;min-height:86px;overflow:auto;margin-bottom:10px}
+    .msg{font-size:14px;line-height:1.5;margin:0 0 9px;overflow-wrap:anywhere;white-space:pre-wrap}
+    .msg:last-child{margin-bottom:0}.msg.user{color:#bfdbfe}.msg.ai{color:#fbcfe8}
+    .tag{font-size:11px;opacity:.7;margin-right:6px}
+    .entry{display:flex;gap:8px;align-items:center}
+    input{min-width:0;flex:1;border:1px solid var(--line);outline:none;border-radius:28px;background:rgba(255,255,255,.13);color:#fff;padding:14px 16px;font-size:15px}
+    input::placeholder{color:rgba(255,255,255,.58)}
+    button{font:inherit;cursor:pointer}
+    .round{width:48px;height:48px;flex:none;border:0;border-radius:50%;background:var(--pink);color:#fff;font-size:19px}
+    .round.mic{background:#16a34a}.round.mic.listening{animation:pulse .9s infinite}.round.stop{background:#6d5ce8}
+    .tools{display:flex;justify-content:space-between;align-items:center;padding:9px 3px 0;font-size:12px;color:rgba(255,255,255,.65)}
+    .text-btn{border:0;background:transparent;color:#f9a8d4;padding:5px}
+    .talking{position:fixed;z-index:2;left:50%;top:46%;transform:translate(-50%,-50%);padding:9px 16px;border-radius:24px;background:rgba(236,72,153,.86);display:none;font-size:14px;pointer-events:none}
+    .talking.on{display:block}
+    @keyframes pulse{50%{transform:scale(1.08);opacity:.7}}
+    @media(min-width:700px){main{bottom:18px}.chat{max-height:220px}.shade{background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 35%,rgba(0,0,0,.82))}}
+  </style>
+</head>
+<body>
+  <!-- अपनी लड़की का वीडियो इसी फोल्डर में girl.mp4 नाम से रखें -->
+  <video id="avatarVideo" autoplay muted loop playsinline>
+    <source src="girl.mp4" type="video/mp4">
+  </video>
+  <div class="shade"></div>
+  <header>
+    <div class="pill">✨ JARVIS · AI Girl</div>
+    <div class="pill" id="status">तैयार</div>
+  </header>
+  <div class="talking" id="talking">बोल रही हूँ…</div>
 
+  <main>
+    <nav class="modes" aria-label="Chat modes">
+      <button class="mode active" data-mode="chat">💬 Live Chat</button>
+      <button class="mode" data-mode="music">🎵 Music</button>
+      <button class="mode" data-mode="tasks">✅ Tasks</button>
+      <button class="mode" data-mode="story">📖 Story</button>
+      <button class="mode" data-mode="fun">😂 Fun</button>
+    </nav>
+    <section class="chat" id="chat" aria-live="polite">
+      <p class="msg ai"><span class="tag">AI:</span>नमस्ते! मैं AI Girl हूँ। हिंदी या English में बात शुरू करो।</p>
+    </section>
+    <div class="entry">
+      <input id="message" type="text" placeholder="यहाँ लिखो या माइक दबाकर बोलो…" autocomplete="off">
+      <button class="round mic" id="mic" title="बोलकर पूछें" aria-label="माइक">🎤</button>
+      <button class="round" id="send" title="भेजें" aria-label="भेजें">➤</button>
+    </div>
+    <div class="tools">
+      <span>बातचीत इस ब्राउज़र में सेव होती है</span>
+      <span><button class="text-btn" id="clear">History मिटाएँ</button></span>
+    </div>
+  </main>
+
+<script>
+/* =========================================================
+   1) OPENROUTER CONFIG
+   नीचे API key डाल सकते हैं, लेकिन ध्यान दें:
+   HTML में रखी API key वेबसाइट के visitors देख सकते हैं।
+   Public website के लिए सुरक्षित backend/Worker proxy लगाएँ।
+   ========================================================= */
+const CONFIG = {
+  apiKey: "PASTE_OPENROUTER_API_KEY_HERE",
+  endpoint: "https://openrouter.ai/api/v1/chat/completions",
+  model: "google/gemini-2.0-flash-001",
+  maxTokens: 450,
+  temperature: 0.75
+};
+
+/* 2) CHAT HISTORY — इसी browser/device के localStorage में सेव */
+const HISTORY_KEY = "jarvis_ai_girl_history_v1";
+const MAX_HISTORY = 80;
+const MODES = {
+  chat: "तुम एक मददगार, स्वाभाविक AI assistant हो। यूज़र की भाषा में छोटे, स्पष्ट और दोस्ताना जवाब दो।",
+  music: "तुम music assistant हो। गानों, genres और playlists के सुझाव दो। यूज़र की भाषा में जवाब दो।",
+  tasks: "तुम task assistant हो। कामों की सूची और planning बनाने में मदद करो। ऐसे reminders का दावा मत करो जो वास्तव में schedule नहीं किए गए।",
+  story: "तुम छोटी, रोचक और उम्र के अनुकूल कहानियाँ सुनाने वाले storyteller हो।",
+  fun: "तुम हल्के-फुल्के jokes और मजेदार बातचीत करने वाले assistant हो। जवाब उम्र के अनुकूल रखो।"
+};
+let mode = "chat";
+let history = loadHistory();
+let recognition = null;
+let listening = false;
+let speaking = false;
+
+const $ = id => document.getElementById(id);
+const chatEl = $("chat"), inputEl = $("message"), statusEl = $("status");
+function loadHistory(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(saved) ? saved.slice(-MAX_HISTORY) : [];
+  } catch { return []; }
+}
+function saveHistory(){
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-MAX_HISTORY))); }
+  catch(e){ setStatus("History सेव नहीं हुई"); console.warn(e); }
+}
+function renderHistory(){
+  chatEl.innerHTML = "";
+  if (!history.length) {
+    addBubble("नमस्ते! मैं AI Girl हूँ। हिंदी या English में बात शुरू करो।", "ai", false);
+    return;
+  }
+  history.forEach(item => addBubble(item.content, item.role === "user" ? "user" : "ai", false));
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+function addBubble(text, who, store=true){
+  const p = document.createElement("p");
+  p.className = "msg " + who;
+  const label = document.createElement("span");
+  label.className = "tag";
+  label.textContent = who === "user" ? "तुम:" : "AI:";
+  p.appendChild(label);
+  p.appendChild(document.createTextNode(String(text)));
+  chatEl.appendChild(p);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  if (store) {
+    history.push({role: who === "user" ? "user" : "assistant", content: String(text), time: Date.now()});
+    history = history.slice(-MAX_HISTORY);
+    saveHistory();
+  }
+}
+function setStatus(text){ statusEl.textContent = text; }
+function detectLanguage(text){
+  return /[\u0900-\u097F]/.test(text) ? "hi" : "en";
+}
+
+/* 3) VOICE OUTPUT */
+function speak(text){
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = detectLanguage(text) === "hi" ? "hi-IN" : "en-IN";
+  utter.rate = 0.96;
+  utter.pitch = 1.04;
+  const voices = window.speechSynthesis.getVoices();
+  const preferred = voices.find(v => v.lang.toLowerCase().startsWith(utter.lang.toLowerCase()))
+                 || voices.find(v => utter.lang === "hi-IN" ? v.lang.toLowerCase().includes("hi") : v.lang.toLowerCase().includes("en"));
+  if (preferred) utter.voice = preferred;
+  utter.onstart = () => { speaking = true; $("talking").classList.add("on"); setStatus("बोल रही हूँ…"); };
+  utter.onend = utter.onerror = () => { speaking = false; $("talking").classList.remove("on"); setStatus("तैयार"); };
+  window.speechSynthesis.speak(utter);
+}
+
+/* 4) OPENROUTER AI */
+async function getAIReply(userText){
+  if (!CONFIG.apiKey || CONFIG.apiKey.includes("PASTE_")) {
+    return "API key अभी सेट नहीं है। CONFIG में अपनी OpenRouter API key डालो।";
+  }
+  const messages = [
+    {role:"system", content: MODES[mode] + " जवाब उसी भाषा में दो जिसमें यूज़र बात करे। सरल, उपयोगी और स्वाभाविक रहो।"},
+    ...history.slice(-16).map(m => ({role:m.role, content:m.content})),
+    {role:"user", content:userText}
+  ];
+  const response = await fetch(CONFIG.endpoint, {
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization":"Bearer " + CONFIG.apiKey,
+      "HTTP-Referer": location.href,
+      "X-Title":"JARVIS AI Girl"
+    },
+    body:JSON.stringify({
+      model:CONFIG.model,
+      messages,
+      temperature:CONFIG.temperature,
+      max_tokens:CONFIG.maxTokens
+    })
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error("OpenRouter error:", response.status, detail);
+    throw new Error("AI API error (" + response.status + ")");
+  }
+  const data = await response.json();
+  const answer = data.choices?.[0]?.message?.content;
+  if (!answer) throw new Error("AI से खाली जवाब मिला");
+  return String(answer).trim();
+}
+let busy = false;
+async function sendMessage(raw){
+  const text = String(raw || "").trim();
+  if (!text || busy) return;
+  inputEl.value = "";
+  addBubble(text, "user");
+  busy = true;
+  setStatus("सोच रही हूँ…");
+  $("send").disabled = true;
+  try {
+    const reply = await getAIReply(text);
+    addBubble(reply, "ai");
+    speak(reply);
+  } catch(err) {
+    console.error(err);
+    addBubble("कनेक्शन या API में समस्या है। API key, internet और model setting जाँचो।", "ai");
+    setStatus("कनेक्शन समस्या");
+  } finally {
+    busy = false;
+    $("send").disabled = false;
+  }
+}
+
+/* 5) SPEECH INPUT */
+function setupSpeech(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $("mic").title = "इस browser में speech recognition उपलब्ध नहीं"; return; }
+  recognition = new SR();
+  recognition.lang = "hi-IN";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.onstart = () => { listening = true; $("mic").classList.add("listening"); setStatus("सुन रही हूँ…"); };
+  recognition.onend = () => { listening = false; $("mic").classList.remove("listening"); if(!speaking) setStatus("तैयार"); };
+  recognition.onerror = e => { console.warn("Speech recognition:", e.error); setStatus("माइक अनुमति जाँचें"); };
+  recognition.onresult = e => {
+    const spoken = e.results?.[0]?.[0]?.transcript || "";
+    inputEl.value = spoken;
+    sendMessage(spoken);
+  };
+}
+$("mic").addEventListener("click", () => {
+  if (!recognition) { alert("Voice input के लिए Android Chrome में खोलें और microphone permission दें।"); return; }
+  try { if (listening) recognition.stop(); else recognition.start(); }
+  catch(e){ console.warn(e); }
+});
+$("send").addEventListener("click", () => sendMessage(inputEl.value));
+inputEl.addEventListener("keydown", e => { if(e.key === "Enter") sendMessage(inputEl.value); });
+
+/* 6) MODES */
+document.querySelectorAll(".mode").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".mode").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    mode = btn.dataset.mode;
+    const greetings = {
+      chat:"Live Chat मोड चालू है। क्या बात करना चाहोगे?",
+      music:"Music मोड चालू है। किस तरह का music पसंद है?",
+      tasks:"Tasks मोड चालू है। कौन-सा काम plan करना है?",
+      story:"Story मोड चालू है। एक छोटी कहानी सुनाऊँ?",
+      fun:"Fun मोड चालू है। कोई मजेदार सवाल पूछो!"
+    };
+    addBubble(greetings[mode], "ai");
+    speak(greetings[mode]);
+  });
+});
+
+/* 7) CLEAR HISTORY */
+$("clear").addEventListener("click", () => {
+  if (!confirm("क्या पूरी chat history मिटानी है?")) return;
+  history = [];
+  saveHistory();
+  renderHistory();
+  setStatus("History साफ़");
+});
+
+/* 8) START */
+setupSpeech();
+renderHistory();
+if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+const video = $("avatarVideo");
+video.play().catch(() => setStatus("वीडियो चलाने के लिए स्क्रीन टच करें"));
+document.addEventListener("pointerdown", () => {
+  if (video.paused) video.play().catch(()=>{});
+}, {once:true});
+</script>
+</body>
+</html>
