@@ -434,7 +434,31 @@ async function copyText(text){try{if(navigator.clipboard&&window.isSecureContext
 function setAnimeState(state){const girl=$("animeGirl"),caption=$("animeCaption");if(!girl)return;girl.classList.toggle("talking",state==="talking");girl.classList.toggle("listening",state==="listening");if(caption)caption.textContent=state==="talking"?"JARVIS • बोल रही हूँ...":state==="listening"?"JARVIS • सुन रही हूँ...":"JARVIS • आपकी AI साथी"}
 let nativeSpeakFallback=null;
 window.onNativeSpeechFinished=()=>{clearTimeout(nativeSpeakFallback);setAnimeState("idle")};
-function speakText(text){if(muted){toast("पहले नीचे 🔊 बटन से आवाज़ unmute करें।");return}if(window.Android&&typeof Android.speak==="function"){setAnimeState("talking");try{Android.speak(String(text),currentLanguage);clearTimeout(nativeSpeakFallback);nativeSpeakFallback=setTimeout(()=>setAnimeState("idle"),Math.max(2500,String(text).length*75))}catch(error){setAnimeState("idle");toast("Voice reply शुरू नहीं हो पाया।")}return}if(!window.speechSynthesis){toast("इस ब्राउज़र में Voice Output उपलब्ध नहीं है।");return}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text));u.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;u.rate=.96;u.pitch=1.12;u.onstart=()=>setAnimeState("talking");u.onend=()=>setAnimeState("idle");u.onerror=()=>setAnimeState("idle");window.speechSynthesis.speak(u)}
+
+function getPreferredHindiVoice(){
+ if(!window.speechSynthesis||typeof speechSynthesis.getVoices!=="function")return null;
+ const voices=speechSynthesis.getVoices()||[];
+ const hindi=voices.filter(v=>/^hi([-_]|$)/i.test(v.lang||""));
+ const femaleHints=/female|woman|girl|heera|kalpana|lekha|swara|aditi|priya|neerja/i;
+ return hindi.find(v=>femaleHints.test((v.name||"")+" "+(v.voiceURI||"")))||hindi[0]||null;
+}
+function speakText(text){
+ if(muted){toast("पहले नीचे 🔊 बटन से आवाज़ unmute करें।");return}
+ if(window.Android&&typeof Android.speak==="function"){
+  setAnimeState("talking");
+  try{Android.speak(String(text),currentLanguage);clearTimeout(nativeSpeakFallback);nativeSpeakFallback=setTimeout(()=>setAnimeState("idle"),Math.max(2500,String(text).length*75))}
+  catch(error){setAnimeState("idle");toast("Voice reply शुरू नहीं हो पाया।")}
+  return;
+ }
+ if(!window.speechSynthesis){toast("इस ब्राउज़र में Voice Output उपलब्ध नहीं है।");return}
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(String(text));
+ u.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
+ const voice=getPreferredHindiVoice();if(voice&&/^hi([-_]|$)/i.test(voice.lang||""))u.voice=voice;
+ u.rate=.98;u.pitch=1.16;
+ u.onstart=()=>setAnimeState("talking");u.onend=()=>setAnimeState("idle");u.onerror=()=>setAnimeState("idle");
+ speechSynthesis.speak(u);
+}
 
 function autoResizeInput(){const input=$("userInput");input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px"}
 $("userInput").addEventListener("input",autoResizeInput);
@@ -561,12 +585,22 @@ function setLanguage(l){currentLanguage=l;localStorageSafeSet("jarvisLanguage",l
 function setAnimeState(s){const g=$("girl"),c=$("animeCaption");if(!g)return;g.classList.toggle("talking",s==="talking");g.classList.toggle("listening",s==="listening");if(c)c.textContent=s==="talking"?"JARVIS • बोल रही हूँ…":s==="listening"?"JARVIS • सुन रही हूँ…":"JARVIS • आपकी AI साथी"}
 window.onNativeSpeechFinished=()=>{clearTimeout(nativeSpeakFallback);setTimeout(()=>{jvSpeaking=false},500);setAnimeState("idle")};
 function speakText(text){
- if(muted){toast("सेटिंग्स में जवाब का तरीका \"बोलकर\" चुनें।");return}
+ if(muted){toast("सेटिंग्स में जवाब देने का तरीका बोलकर चुनें।");return}
  text=String(text);jvSpeaking=true;setAnimeState("talking");
  const done=()=>{setTimeout(()=>{jvSpeaking=false},500);setAnimeState("idle")};
- if(window.Android&&typeof Android.speak==="function"){try{Android.speak(text,currentLanguage);clearTimeout(nativeSpeakFallback);nativeSpeakFallback=setTimeout(done,Math.max(2500,text.length*75))}catch(e){done();toast("Voice reply शुरू नहीं हो पाया।")}return}
+ if(window.Android&&typeof Android.speak==="function"){
+  try{Android.speak(text,currentLanguage);clearTimeout(nativeSpeakFallback);nativeSpeakFallback=setTimeout(done,Math.max(2500,text.length*75))}
+  catch(e){done();toast("Voice reply शुरू नहीं हो पाया।")}
+  return;
+ }
  if(!window.speechSynthesis){done();toast("इस ब्राउज़र में Voice Output नहीं है।");return}
- speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;u.rate=Number(localStorageSafeGet("jarvisRate","1"));u.pitch=1.12;u.onend=done;u.onerror=done;speechSynthesis.speak(u);
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
+ const voice=getPreferredHindiVoice();if(voice&&/^hi([-_]|$)/i.test(voice.lang||""))u.voice=voice;
+ u.rate=Number(localStorageSafeGet("jarvisRate","1"));u.pitch=1.16;
+ u.onstart=()=>setAnimeState("talking");u.onend=done;u.onerror=done;
+ speechSynthesis.speak(u);
 }
 function setSendBusy(b){const s=$("sendBtn");s.classList.toggle("busy",b);s.disabled=b}
 function showThinking(){$("welcome").hidden=true;$("hero").classList.add("compact");const row=document.createElement("article");row.className="message assistant";const bub=document.createElement("div");bub.className="bubble";bub.innerHTML='JARVIS सोच रहा है<span class="loading-dots"><i></i><i></i><i></i></span>';row.appendChild(bub);$("messages").appendChild(row);$("chatScroll").scrollTop=$("chatScroll").scrollHeight;return row}
