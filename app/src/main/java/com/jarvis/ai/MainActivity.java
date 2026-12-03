@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
     private static final String APP_URL = "https://vishal1604422-del.github.io/JARVIS-AI-ASSISTANT/";
     private static final int REQ_WEB_PERM = 101, REQ_CHOOSER = 102, REQ_PICK = 103;
     private static final int REQ_CAM = 201, REQ_MIC = 202, REQ_STT = 203;
-    private static final long MAX_FILE = 10L * 1024 * 1024;
+    private static final long MAX_FILE = 50L * 1024 * 1024;
 
     private WebView web;
     private PermissionRequest pendingWeb;
@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
@@ -68,12 +69,22 @@ public class MainActivity extends Activity {
                 if (chooserCb != null) chooserCb.onReceiveValue(null);
                 chooserCb = cb;
                 try {
-                    startActivityForResult(params.createIntent(), REQ_CHOOSER);
+                    Intent intent = params.createIntent();
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    startActivityForResult(intent, REQ_CHOOSER);
                     return true;
                 } catch (Exception e) {
-                    chooserCb = null;
-                    Toast.makeText(MainActivity.this, "File picker could not open", Toast.LENGTH_SHORT).show();
-                    return false;
+                    try {
+                        Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                        fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                        fallback.setType("/");
+                        startActivityForResult(Intent.createChooser(fallback, "Select File"), REQ_CHOOSER);
+                        return true;
+                    } catch (Exception ex) {
+                        chooserCb = null;
+                        Toast.makeText(MainActivity.this, "File picker could not open", Toast.LENGTH_SHORT).show();
+                        return false;
+                    }
                 }
             }
 
@@ -118,7 +129,8 @@ public class MainActivity extends Activity {
             }
         });
 
-        web.loadUrl(APP_URL);
+        web.clearCache(true);
+        web.loadUrl(APP_URL + "?v=" + System.currentTimeMillis());
     }
 
     private void js(final String code) {
@@ -126,7 +138,7 @@ public class MainActivity extends Activity {
     }
 
     private void permResult(String name, boolean ok) {
-        js("window.onNativePermission&&window.onNativePermission(" + JSONObject.quote(name) + "," + ok + ",\"\")");
+        js("window.onNativePermission&&window.onNativePermission(" + JSONObject.quote(name) + "," + ok + ","")");
     }
 
     private void startStt(String lang) {
@@ -202,8 +214,8 @@ public class MainActivity extends Activity {
                 if (off == 0) break;
                 total += off;
                 if (total > MAX_FILE) { js("window.onNativeFileError&&window.onNativeFileError('big')"); return; }
-                js("window.onNativeFileChunk&&window.onNativeFileChunk(" + JSONObject.quote(id) + ",\""
-                        + Base64.encodeToString(buf, 0, off, Base64.NO_WRAP) + "\")");
+                js("window.onNativeFileChunk&&window.onNativeFileChunk(" + JSONObject.quote(id) + ",""
+                        + Base64.encodeToString(buf, 0, off, Base64.NO_WRAP) + "")");
                 if (off < buf.length) break;
             }
             js("window.onNativeFileEnd&&window.onNativeFileEnd(" + JSONObject.quote(id) + ")");
@@ -246,13 +258,23 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void pickFile(final String kind) {
             runOnUiThread(() -> {
+                if (stt != null) {
+                    try { stt.cancel(); } catch (Exception ignored) { }
+                }
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                i.setType("*/*");
-                if ("gallery".equals(kind)) i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
-                try { startActivityForResult(i, REQ_PICK); }
-                catch (Exception e) { js("window.onNativeFileError&&window.onNativeFileError('open')"); }
+                if ("gallery".equals(kind)) {
+                    i.setType("image/*");
+                    i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/", "video/"});
+                } else {
+                    i.setType("/");
+                }
+                try {
+                    startActivityForResult(Intent.createChooser(i, "gallery".equals(kind) ? "Select Photo/Video" : "Select File"), REQ_PICK);
+                } catch (Exception e) {
+                    js("window.onNativeFileError&&window.onNativeFileError('open')");
+                }
             });
         }
         @JavascriptInterface public void openAppSettings() {
