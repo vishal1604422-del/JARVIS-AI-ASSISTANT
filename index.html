@@ -70,7 +70,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .attach-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:#2c2c2c;color:#e5e5e5}
 .attachment-strip{display:flex;gap:8px;flex-wrap:wrap;padding:0 4px 8px}
 .attachment-chip{display:flex;align-items:center;gap:7px;max-width:100%;padding:7px 9px;border:1px solid #444;border-radius:12px;background:#292929;color:#ddd;font-size:11px}
-.attachment-chip span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment-chip span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;text-decoration:underline}
 .attachment-chip button{border:0;background:transparent;color:#aaa;font-size:15px;padding:0 2px}
 .composer-action.send{background:#f4f4f4;color:#000;font-size:20px;font-weight:800}
 .composer-action.send .sp{display:none}
@@ -437,7 +437,7 @@ let nativePermissionWaiters={};
 let wakeRestartTimer=null;
 let toastTimer=null;
 let selectedAttachments=[];
-const MAX_ATTACHMENT_SIZE=10*1024*1024;
+const MAX_ATTACHMENT_SIZE=50*1024*1024;
 
 const $=id=>document.getElementById(id);
 function localStorageSafeGet(key,fallback){try{return localStorage.getItem(key)??fallback}catch(e){return fallback}}
@@ -525,7 +525,7 @@ function fixReplyLinksForUserQuery(rawReply,userQuery){
 function openExternalUrl(rawUrl){
  let url=String(rawUrl||"").trim();
  if(!url)return;
- if(!/^https?:\/\//i.test(url))url="https://"+url;
+ if(!/^https?:\/\//i.test(url)&&!/^blob:/i.test(url))url="https://"+url;
 
  /* 1. Android APK के किसी भी संभावित JavaScriptInterface मेथड को आज़माएं */
  if(window.Android){
@@ -539,7 +539,7 @@ function openExternalUrl(rawUrl){
 
  /* 2. Android WebView में अगर custom bridge न हो तो Chrome/External App Intent या _system टारगेट से खोलें */
  const isAndroidUA=/Android/i.test(navigator.userAgent||"");
- if(isAndroidUA && IS_ANDROID_APK){
+ if(isAndroidUA && IS_ANDROID_APK && /^https?:/i.test(url)){
   try{
    const noProto=url.replace(/^https?:\/\//i,"");
    const scheme=/^https:/i.test(url)?"https":"http";
@@ -764,10 +764,36 @@ function toggleAttachMenu(){
  const menu=$("attachMenu");menu.hidden=!menu.hidden;$("plusButton").setAttribute("aria-expanded",String(!menu.hidden));
 }
 function closeAttachMenu(){$("attachMenu").hidden=true;$("plusButton").setAttribute("aria-expanded","false")}
+
+/* अटैचमेंट चिप पर क्लिक करके APK या कोई भी फ़ाइल ऐप के अंदर/सिस्टम व्यूअर में ओपन करने के लिए */
+function openAttachedFile(file){
+ try{
+  const blobUrl=URL.createObjectURL(file);
+  if(window.Android){
+   const bridgeMethods=["openExternalUrl","openUrl","openFile","installApk","launchUrl"];
+   for(const fn of bridgeMethods){
+    if(typeof Android[fn]==="function"){
+     try{Android[fn](blobUrl);return}catch(err){}
+    }
+   }
+  }
+  const a=document.createElement("a");
+  a.href=blobUrl;
+  a.download=file.name;
+  a.target="_blank";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(blobUrl),15000);
+ }catch(e){
+  toast("फ़ाइल ओपन नहीं हो पाई।");
+ }
+}
+
 function handlePickedFiles(fileList,input){
  const files=Array.from(fileList||[]);if(!files.length)return;
  for(const file of files){
-  if(file.size>MAX_ATTACHMENT_SIZE){toast(file.name+" 10 MB से बड़ी है; इसे नहीं जोड़ा गया।");continue}
+  if(file.size>MAX_ATTACHMENT_SIZE){toast(file.name+" 50 MB से बड़ी है; इसे नहीं जोड़ा गया।");continue}
   if(selectedAttachments.some(x=>x.name===file.name&&x.size===file.size)){continue}
   selectedAttachments.push(file);
  }
@@ -777,8 +803,10 @@ function renderAttachments(){
  const strip=$("attachmentStrip");strip.replaceChildren();strip.hidden=selectedAttachments.length===0;
  selectedAttachments.forEach((file,index)=>{
   const chip=document.createElement("div");chip.className="attachment-chip";
-  const icon=document.createElement("b");icon.textContent=file.type.startsWith("image/")?"🖼️":"📎";
-  const name=document.createElement("span");name.textContent=file.name;name.title=file.name;
+  const isApk=/\.apk$/i.test(file.name)||file.type==="application/vnd.android.package-archive";
+  const icon=document.createElement("b");icon.textContent=isApk?"🤖":(file.type.startsWith("image/")?"🖼️":"📎");
+  const name=document.createElement("span");name.textContent=file.name;name.title="ओपन करने के लिए क्लिक करें: "+file.name;
+  name.onclick=()=>openAttachedFile(file);
   const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label",file.name+" हटाएँ");remove.onclick=()=>{selectedAttachments.splice(index,1);renderAttachments()};
   chip.append(icon,name,remove);strip.appendChild(chip);
  });
@@ -1176,7 +1204,7 @@ function setLanguage(l){
  toast("भाषा बदल दी गई।");
 }
 
-/* Android APK + Browser दोनों के लिए यूनिफाइड Speak Engine (ताकि Android APK में भी 18 Girl / Male / Deep पिच व स्पीड काम करे) */
+/* Android APK + Browser दोनों के लिए यूनिफाइड Speak Engine */
 function speakWithEngine(text,langCode,onDone){
  const vp=getSelectedVoiceAndParams(langCode);
 
@@ -1185,7 +1213,6 @@ function speakWithEngine(text,langCode,onDone){
    if(typeof Android.setVoiceProfile==="function")Android.setVoiceProfile(voicePreset,vp.pitch,vp.rate);
    if(typeof Android.setPitch==="function")Android.setPitch(vp.pitch);
    if(typeof Android.setSpeechRate==="function")Android.setSpeechRate(vp.rate);
-   /* कुछ Android Bridges 2 या 4 पैरामीटर लेते हैं */
    if(Android.speak.length>=4){
     Android.speak(text,langCode,vp.pitch,vp.rate);
    }else{
@@ -1278,72 +1305,205 @@ function formatConversationReply(rawReply){
  return text.trim();
 }
 
+/* इमेज, टेक्स्ट फ़ाइल, PDF और APK (ZIP स्ट्रक्चर) को प्रोसेस करने वाले हेल्पर्स */
+function compressImageToDataUrl(file,maxDim=1280,quality=0.82){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>{
+   const img=new Image();
+   img.onload=()=>{
+    let w=img.width,h=img.height;
+    if(w>maxDim||h>maxDim){
+     if(w>h){h=Math.round(h*(maxDim/w));w=maxDim}
+     else{w=Math.round(w*(maxDim/h));h=maxDim}
+    }
+    const canvas=document.createElement("canvas");
+    canvas.width=w;canvas.height=h;
+    canvas.getContext("2d").drawImage(img,0,0,w,h);
+    resolve(canvas.toDataURL("image/jpeg",quality));
+   };
+   img.onerror=()=>resolve(String(reader.result));
+   img.src=String(reader.result);
+  };
+  reader.onerror=reject;
+  reader.readAsDataURL(file);
+ });
+}
+
+function readFileAsDataUrl(file){
+ return new Promise((resolve,reject)=>{
+  const r=new FileReader();
+  r.onload=()=>resolve(String(r.result));
+  r.onerror=reject;
+  r.readAsDataURL(file);
+ });
+}
+
+function readFileAsText(file){
+ return new Promise((resolve,reject)=>{
+  const r=new FileReader();
+  r.onload=()=>resolve(String(r.result));
+  r.onerror=reject;
+  r.readAsText(file);
+ });
+}
+
+async function inspectApkContents(file){
+ const buffer=await file.arrayBuffer();
+ const bytes=new Uint8Array(buffer);
+ const view=new DataView(buffer);
+ const decoder=new TextDecoder("utf-8",{fatal:false});
+ const entries=[];
+ let i=0;
+
+ while(i+30<bytes.length&&entries.length<150){
+  if(view.getUint32(i,true)===0x04034b50){
+   const compSize=view.getUint32(i+18,true);
+   const uncompSize=view.getUint32(i+22,true);
+   const nameLen=view.getUint16(i+26,true);
+   const extraLen=view.getUint16(i+28,true);
+
+   if(i+30+nameLen<=bytes.length){
+    const entryName=decoder.decode(bytes.subarray(i+30,i+30+nameLen));
+    entries.push(`${entryName} (${Math.round(uncompSize/1024)} KB)`);
+   }
+   const step=30+nameLen+extraLen+compSize;
+   if(step<=0)break;
+   i+=step;
+  }else{
+   i++;
+  }
+ }
+
+ const sizeMB=(file.size/(1024*1024)).toFixed(2);
+ let summary=`APK फ़ाइल का नाम: ${file.name}\nकुल साइज: ${sizeMB} MB\n`;
+ if(entries.length){
+  summary+=`APK के अंदर मौजूद फ़ाइलें (कुल ${entries.length}+ एंट्री):\n`+entries.join("\n");
+ }else{
+  summary+="यह एक Android Application Package (.apk) फ़ाइल है।";
+ }
+ return summary;
+}
+
+async function prepareAttachmentsForApi(files){
+ const prepared=[];
+ for(const file of files){
+  const type=(file.type||"").toLowerCase();
+  const name=file.name||"attachment";
+
+  if(type.startsWith("image/")){
+   const dataUrl=await compressImageToDataUrl(file);
+   prepared.push({name,type:"image/jpeg",dataUrl});
+  }else if(/\.apk$/i.test(name)||type==="application/vnd.android.package-archive"){
+   const apkReport=await inspectApkContents(file);
+   prepared.push({name,type:"application/vnd.android.package-archive",textContent:apkReport.slice(0,25000)});
+  }else if(
+   type.startsWith("text/")||
+   /\.(txt|md|json|csv|js|ts|jsx|tsx|html|css|py|java|c|cpp|xml|yml|yaml|log)$/i.test(name)
+  ){
+   const textContent=await readFileAsText(file);
+   prepared.push({name,type:type||"text/plain",textContent:textContent.slice(0,25000)});
+  }else if(type==="application/pdf"||/\.pdf$/i.test(name)){
+   if(file.size>4*1024*1024){
+    throw new Error(name+" 4 MB से बड़ी PDF है, छोटी PDF चुनें।");
+   }
+   const dataUrl=await readFileAsDataUrl(file);
+   prepared.push({name,type:"application/pdf",dataUrl});
+  }else{
+   throw new Error(name+" का फ़ॉर्मेट सपोर्टेड नहीं है (फ़ोटो, APK, PDF या टेक्स्ट/कोड फ़ाइल भेजें)।");
+  }
+ }
+ return prepared;
+}
+
 async function sendMessage(){
-  if(isSending)return;
-  const input=$("userInput"),message=input.value.trim(),files=selectedAttachments.slice();
-  if(!message&&!files.length)return;
-  if(files.length){toast("फोटो/फाइल विश्लेषण अभी Worker में चालू नहीं है। कृपया पहले अटैचमेंट हटाएँ और टेक्स्ट सवाल भेजें।");return;}
+ if(isSending)return;
+ const input=$("userInput"),rawMessage=input.value.trim(),files=selectedAttachments.slice();
+ if(!rawMessage&&!files.length)return;
 
-  detectLanguagePreferenceFromMessage(message);
-
-  isSending=true;setSendBusy(true);stopWakeRecognition();
-  input.value="";autoResizeInput();
-  addMessage(message,"user");
-  selectedAttachments=[];renderAttachments();
-
-  if(!firstGreetingSpoken && isGreetingMessage(message)){
-   firstGreetingSpoken=true;
-   const firstReply="हे बॉस, आज क्या करना है?";
-   chatHistory.push({role:"user",text:message});
-   chatHistory.push({role:"assistant",text:firstReply});
-   saveChatHistory();
-   addMessage(firstReply,"assistant");
+ let encodedAttachments=[];
+ if(files.length){
+  try{
+   setStatus("फ़ाइल तैयार हो रही है…");
+   encodedAttachments=await prepareAttachmentsForApi(files);
+  }catch(err){
+   toast(err.message||"फ़ाइल प्रोसेस नहीं हो पाई।");
    setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
-   isSending=false;setSendBusy(false);
-   if(!muted)speakText(firstReply);
-   else scheduleWakeRestart();
    return;
   }
+ }
 
+ const message=rawMessage||"इस अटैचमेंट को देखकर बताओ इसमें क्या है।";
+ detectLanguagePreferenceFromMessage(message);
+
+ isSending=true;setSendBusy(true);stopWakeRecognition();
+ input.value="";autoResizeInput();
+
+ const displayMsg=files.length
+  ?`${rawMessage?rawMessage+"\n":""}[अटैचमेंट: ${files.map(f=>f.name).join(", ")}]`
+  :message;
+ addMessage(displayMsg,"user");
+ selectedAttachments=[];renderAttachments();
+
+ if(!files.length&&!firstGreetingSpoken&&isGreetingMessage(message)){
   firstGreetingSpoken=true;
-
-  setStatus("JARVIS से संपर्क हो रहा है…");
-  const hist=buildContextHistory();
+  const firstReply="हे बॉस, आज क्या करना है?";
   chatHistory.push({role:"user",text:message});
+  chatHistory.push({role:"assistant",text:firstReply});
   saveChatHistory();
-
-  const think=showThinking(),ctrl=new AbortController();
-  const timeout=setTimeout(()=>ctrl.abort(),25000);
-  let reply="",mode="";
-  try{
-   const apiLang=(currentLanguage==="hi-IN"||shuddhHindiRequested)?"hi-IN":"mix";
-   const response=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language:apiLang,history:hist}),signal:ctrl.signal,cache:"no-store"});
-   const raw=await response.text();let data;
-   try{data=JSON.parse(raw)}catch(_){throw new Error("Worker का जवाब JSON नहीं है (HTTP "+response.status+")")}
-   if(!response.ok||data.success===false)throw new Error(data.error||data.message||("Worker HTTP "+response.status));
-   reply=data.reply||data.response||data.text||"";
-   if(typeof reply!=="string"||!reply.trim())throw new Error("AI से खाली जवाब मिला।");
-   reply=fixReplyLinksForUserQuery(formatConversationReply(reply),message);
-   mode="ऑनलाइन";
-  }catch(error){
-   console.error("JARVIS OpenRouter Worker request failed:",error);
-   reply="हाँ बॉस, कनेक्शन में थोड़ी दिक्कत आ रही है: "+String(error.message||"Network error");
-   setStatus(error.name==="AbortError"?"Worker timeout · फिर कोशिश करें":"कनेक्शन असफल · "+String(error.message||"Network error"));
-  }finally{clearTimeout(timeout)}
-  think.remove();
-
-  chatHistory.push({role:"assistant",text:reply});
-  if(chatHistory.length>MAX_STORED_MESSAGES)chatHistory=chatHistory.slice(-MAX_STORED_MESSAGES);
-  saveChatHistory();
-
-  addMessage(reply,"assistant");
-  if(mode==="ऑनलाइन")setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
+  addMessage(firstReply,"assistant");
+  setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
   isSending=false;setSendBusy(false);
-  if(!muted){
-   speakText(reply);
-  }else{
-   scheduleWakeRestart();
-  }
+  if(!muted)speakText(firstReply);
+  else scheduleWakeRestart();
+  return;
+ }
+
+ firstGreetingSpoken=true;
+
+ setStatus(files.length?"JARVIS फ़ाइल देख रहा है…":"JARVIS से संपर्क हो रहा है…");
+ const hist=buildContextHistory();
+ chatHistory.push({role:"user",text:displayMsg});
+ saveChatHistory();
+
+ const think=showThinking(),ctrl=new AbortController();
+ const timeout=setTimeout(()=>ctrl.abort(),35000);
+ let reply="",mode="";
+ try{
+  const apiLang=(currentLanguage==="hi-IN"||shuddhHindiRequested)?"hi-IN":"mix";
+  const response=await fetch(AI_API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message,language:apiLang,history:hist,attachments:encodedAttachments}),
+   signal:ctrl.signal,
+   cache:"no-store"
+  });
+  const raw=await response.text();let data;
+  try{data=JSON.parse(raw)}catch(_){throw new Error("Worker का जवाब JSON नहीं है (HTTP "+response.status+")")}
+  if(!response.ok||data.success===false)throw new Error(data.error||data.details||data.message||("Worker HTTP "+response.status));
+  reply=data.reply||data.response||data.text||"";
+  if(typeof reply!=="string"||!reply.trim())throw new Error("AI से खाली जवाब मिला।");
+  reply=fixReplyLinksForUserQuery(formatConversationReply(reply),message);
+  mode="ऑनलाइन";
+ }catch(error){
+  console.error("JARVIS OpenRouter Worker request failed:",error);
+  reply="हाँ बॉस, कनेक्शन में थोड़ी दिक्कत आ रही है: "+String(error.message||"Network error");
+  setStatus(error.name==="AbortError"?"Worker timeout · फिर कोशिश करें":"कनेक्शन असफल · "+String(error.message||"Network error"));
+ }finally{clearTimeout(timeout)}
+ think.remove();
+
+ chatHistory.push({role:"assistant",text:reply});
+ if(chatHistory.length>MAX_STORED_MESSAGES)chatHistory=chatHistory.slice(-MAX_STORED_MESSAGES);
+ saveChatHistory();
+
+ addMessage(reply,"assistant");
+ if(mode==="ऑनलाइन")setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
+ isSending=false;setSendBusy(false);
+ if(!muted){
+  speakText(reply);
+ }else{
+  scheduleWakeRestart();
+ }
 }
 
 /* Android APK + Browser दोनों में स्टेबल कैमरा ओपनर (बिना ऑन-ऑफ फ्लिकर के) */
@@ -1365,7 +1525,6 @@ async function openCamera(){
     return;
    }
   }
-  /* Android WebView में अगर getUserMedia उपलब्ध है तो पहले वो चलाएँ, वरना सीधे नेटिव कैमरा पिकर खोलें */
   if(navigator.mediaDevices&&typeof navigator.mediaDevices.getUserMedia==="function"){
    const stream=await navigator.mediaDevices.getUserMedia({
     video:{facingMode:{ideal:camFacing}},
@@ -1453,7 +1612,6 @@ function startNativeAlwaysOnLoop(){
  if(!window.Android)return;
  const langCode=currentLanguage==="en-IN"?"en-IN":"hi-IN";
  setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
- /* अगर APK में बैकग्राउंड WakeWord है तो वो चलाएँ, वरना सीधे continuous voice input लूप चलाएँ */
  if(typeof Android.startWakeWord==="function"){
   try{Android.startWakeWord()}catch(e){}
  }else if(typeof Android.startVoiceInput==="function"&&!nativeVoiceLoopActive){
@@ -1571,7 +1729,6 @@ function liveOpen(){
  $("live").hidden=false;
  $("liveMic").classList.remove("off");
  $("liveText").textContent="";
- /* Android APK में माइक परमिशन पहले से सुनिश्चित करें ताकि लाइव मोड रुके नहीं */
  if(window.Android&&typeof Android.requestMicrophonePermission==="function"){
   nativePermissionRequest("microphone").then(()=>{if(liveOn)liveListen()}).catch(()=>{if(liveOn)liveListen()});
  }else{
@@ -1597,7 +1754,6 @@ function liveListen(){
  liveSet("l","सुन रहा हूँ… बोलिए");
  clearTimeout(liveWatchdog);
 
- /* 1. Android APK Native Bridge */
  if(window.Android&&typeof Android.startVoiceInput==="function"){
   liveRecActive=true;
   try{
@@ -1615,7 +1771,6 @@ function liveListen(){
   return;
  }
 
- /* 2. Browser / WebView SpeechRecognition */
  const SR=speechApi();
  if(!SR)return;
  liveStopRec();
@@ -1784,7 +1939,7 @@ const _nf={};
 window.onNativeFileStart=(id,name,mime)=>{_nf[id]={name,mime,parts:[]}};
 window.onNativeFileChunk=(id,b64)=>{const f=_nf[id];if(!f)return;const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);f.parts.push(u)};
 window.onNativeFileEnd=id=>{const f=_nf[id];delete _nf[id];if(f)handlePickedFiles([new File(f.parts,f.name,{type:f.mime||"application/octet-stream"})])};
-window.onNativeFileError=m=>toast(m==="big"?"फ़ाइल 10 MB से बड़ी है।":"फ़ाइल नहीं खुल सकी।");
+window.onNativeFileError=m=>toast(m==="big"?"फ़ाइल 50 MB से बड़ी है।":"फ़ाइल नहीं खुल सकी।");
 
 function openNativeGalleryOrLabel(e){
  closeAttachMenu();
@@ -1830,15 +1985,13 @@ function liveStopRec(){
     const link = e.target.closest("a");
     if (!link || !link.href) return;
 
-    // Check karein ki link YouTube ka hai ya nahi
     const ytMatch = link.href.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
     
     if (ytMatch && ytMatch[1]) {
-      e.preventDefault(); // APK ko bahar intent:// par jaane se rokein
+      e.preventDefault();
       e.stopPropagation();
       const videoId = ytMatch[1];
 
-      // Agar pehle se player khula hai to dobara na banayein
       if (link.parentElement.querySelector(".yt-embed-box")) return;
 
       const iframe = document.createElement("iframe");
