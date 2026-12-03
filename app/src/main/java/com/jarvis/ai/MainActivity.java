@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
                     try {
                         Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
                         fallback.addCategory(Intent.CATEGORY_OPENABLE);
-                        fallback.setType("/");
+                        fallback.setType("*/*");
                         startActivityForResult(Intent.createChooser(fallback, "Select File"), REQ_CHOOSER);
                         return true;
                     } catch (Exception ex) {
@@ -258,21 +258,22 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void pickFile(final String kind) {
             runOnUiThread(() -> {
+                Toast.makeText(MainActivity.this, "Opening " + kind + "...", Toast.LENGTH_SHORT).show();
                 if (stt != null) {
                     try { stt.cancel(); } catch (Exception ignored) { }
                 }
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 if ("gallery".equals(kind)) {
                     i.setType("image/*");
-                    i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/", "video/"});
                 } else {
-                    i.setType("/");
+                    i.setType("*/*");
                 }
                 try {
-                    startActivityForResult(Intent.createChooser(i, "gallery".equals(kind) ? "Select Photo/Video" : "Select File"), REQ_PICK);
+                    startActivityForResult(i, REQ_PICK);
                 } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     js("window.onNativeFileError&&window.onNativeFileError('open')");
                 }
             });
