@@ -1,11 +1,12 @@
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = "openai/gpt-oss-120b:nitro";
+const TEXT_MODEL = "openai/gpt-oss-120b:nitro";
+const VISION_MODEL = "google/gemini-2.0-flash-001";
 
-const MAX_BODY_BYTES = 96 * 1024;
-const MAX_MESSAGE_CHARS = 8000;
+const MAX_BODY_BYTES = 6 * 1024 * 1024;
+const MAX_MESSAGE_CHARS = 30000;
 const MAX_HISTORY_ITEMS = 12;
 const MAX_HISTORY_CHARS = 3000;
-const UPSTREAM_TIMEOUT_MS = 25000;
+const UPSTREAM_TIMEOUT_MS = 35000;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -30,7 +31,6 @@ function cleanText(value, limit) {
 
 export default {
   async fetch(request, env) {
-
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
@@ -66,10 +66,7 @@ export default {
       }, 503);
     }
 
-    const declaredLength = Number(
-      request.headers.get("content-length") || 0
-    );
-
+    const declaredLength = Number(request.headers.get("content-length") || 0);
     if (declaredLength > MAX_BODY_BYTES) {
       return json({
         success: false,
@@ -78,10 +75,8 @@ export default {
     }
 
     let raw;
-
     try {
       raw = await request.text();
-
       if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
         return json({
           success: false,
@@ -96,7 +91,6 @@ export default {
     }
 
     let body;
-
     try {
       body = JSON.parse(raw);
     } catch {
@@ -106,24 +100,40 @@ export default {
       }, 400);
     }
 
-    const userMessage = cleanText(
-      body?.message,
-      MAX_MESSAGE_CHARS
-    );
+    const userMessage = cleanText(body?.message, MAX_MESSAGE_CHARS);
+    const attachments = Array.isArray(body?.attachments) ? body.attachments.slice(0, 4) : [];
 
-    if (!userMessage) {
+    if (!userMessage && !attachments.length) {
       return json({
         success: false,
-        error: "पहले अपना सवाल लिखें।"
+        error: "पहले अपना सवाल लिखें या फ़ाइल चुनें।"
       }, 400);
     }
 
-    if (Array.isArray(body.attachments) && body.attachments.length) {
-      return json({
-        success: false,
-        error: "अभी फोटो और फाइल विश्लेषण चालू नहीं है।"
-      }, 422);
+    let hasMedia = false;
+    let combinedText = userMessage || "इस फ़ाइल या फ़ोटो को ध्यान से देखकर विस्तार से समझाओ।";
+    const contentParts = [];
+
+    for (const att of attachments) {
+      if (!att || typeof att !== "object") continue;
+      const name = cleanText(att.name || "file", 120);
+
+      if (typeof att.textContent === "string" && att.textContent.trim()) {
+        combinedText += `\n\n--- फ़ाइल: ${name} ---\n${att.textContent.slice(0, 25000)}`;
+      } else if (typeof att.dataUrl === "string" && att.dataUrl.startsWith("data:")) {
+        hasMedia = true;
+        contentParts.push({
+          type: "image_url",
+          image_url: { url: att.dataUrl }
+        });
+      }
     }
+
+    const finalUserContent = hasMedia
+      ? [{ type: "text", text: combinedText.slice(0, MAX_MESSAGE_CHARS) }, ...contentParts]
+      : combinedText.slice(0, MAX_MESSAGE_CHARS);
+
+    const selectedModel = hasMedia ? VISION_MODEL : TEXT_MODEL;
 
     const history = Array.isArray(body.history)
       ? body.history.slice(-MAX_HISTORY_ITEMS)
@@ -132,15 +142,10 @@ export default {
     const messages = [{
       role: "system",
       content: `You are JARVIS, a capable, warm, playful Hindi-first AI assistant.
-Reply in the user's language. When they use Hindi, use natural conversational Hindi.
+Reply in the user's language. When they use Hindi or Hinglish, use natural conversational Hinglish/Hindi.
 Be cheerful, witty, lightly mischievous, expressive, and caring.
-Use gentle teasing only when the user's tone invites it.
-Never insult, shame, guilt-trip, threaten, manipulate, or pressure the user.
-If the user is upset, respond patiently and supportively.
-Do not pretend to have real human feelings, a body, or a romantic relationship.
-Keep answers useful, clear, and concise.
-Never claim you performed an action on the user's device unless the app confirms it.
-For sending messages or emails, ask for confirmation first.`
+When images, PDFs, APKs or files are attached, analyze them accurately and clearly.
+Keep answers useful, clear, and concise.`
     }];
 
     for (const item of history) {
@@ -148,11 +153,7 @@ For sending messages or emails, ask for confirmation first.`
         item?.role === "assistant" ? "assistant" :
         item?.role === "user" ? "user" : null;
 
-      const content = cleanText(
-        item?.text ?? item?.content,
-        MAX_HISTORY_CHARS
-      );
-
+      const content = cleanText(item?.text ?? item?.content, MAX_HISTORY_CHARS);
       if (role && content) {
         messages.push({ role, content });
       }
@@ -160,31 +161,26 @@ For sending messages or emails, ask for confirmation first.`
 
     messages.push({
       role: "user",
-      content: userMessage
+      content: finalUserContent
     });
 
     const controller = new AbortController();
-
-    const timer = setTimeout(
-      () => controller.abort(),
-      UPSTREAM_TIMEOUT_MS
-    );
+    const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
 
     try {
       const upstream = await fetch(OPENROUTER_URL, {
         method: "POST",
         signal: controller.signal,
         headers: {
-          "Authorization": Bearer ${apiKey},
+          "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          "HTTP-Referer":
-            request.headers.get("Origin") || "https://example.com",
+          "HTTP-Referer": request.headers.get("Origin") || "https://example.com",
           "X-Title": "JARVIS AI Assistant"
         },
         body: JSON.stringify({
-          model: MODEL,
+          model: selectedModel,
           messages,
-          temperature: 0.6,
+          temperature: 0.5,
           max_tokens: 1200,
           stream: false
         })
@@ -193,11 +189,6 @@ For sending messages or emails, ask for confirmation first.`
       const result = await upstream.json().catch(() => null);
 
       if (!upstream.ok) {
-        console.error(
-          "OpenRouter request failed; status:",
-          upstream.status
-        );
-
         if (upstream.status === 429) {
           return json({
             success: false,
@@ -234,12 +225,6 @@ For sending messages or emails, ask for confirmation first.`
 
     } catch (error) {
       const timedOut = error?.name === "AbortError";
-
-      console.error(
-        "JARVIS backend error:",
-        timedOut ? "timeout" : "network failure"
-      );
-
       return json({
         success: false,
         error: timedOut
