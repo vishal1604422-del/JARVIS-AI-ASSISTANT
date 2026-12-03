@@ -1944,21 +1944,14 @@ window.onNativeFileError=m=>toast(m==="big"?"फ़ाइल 50 MB से बड
 function openNativeGalleryOrLabel(e){
  closeAttachMenu();
  const inp=$("galleryFileInput");inp.value="";
- if(window.Android&&typeof Android.pickFile==="function"){
-  try{e.preventDefault();Android.pickFile("gallery");return}catch(err){console.warn(err)}
- }
 }
 function openNativeFilesOrLabel(e){
  closeAttachMenu();
  const inp=$("documentFileInput");inp.value="";
- if(window.Android&&typeof Android.pickFile==="function"){
-  try{e.preventDefault();Android.pickFile("files");return}catch(err){console.warn(err)}
- }
 }
 function openAttachmentPicker(kind){
  closeAttachMenu();
  if(kind==="camera"){openCamera();return}
- if(window.Android&&typeof Android.pickFile==="function"){try{Android.pickFile(kind);return}catch(e){console.warn(e)}}
  const i=$(kind==="gallery"?"galleryFileInput":"documentFileInput");i.value="";i.click();
 }
 window.onNativeSpeechError=c=>{
