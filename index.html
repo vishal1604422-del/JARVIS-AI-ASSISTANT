@@ -15,14 +15,12 @@ button,input,textarea,select{font:inherit}
 button{color:inherit;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.48;cursor:not-allowed}
 [hidden]{display:none!important}
-.app{height:100dvh;min-height:100%;display:flex;flex-direction:column;background:#000;padding-top:var(--safe-top)}
-.topbar{height:58px;min-height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #1a1a1a;background:#000;z-index:5}
-.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;letter-spacing:.2px}
-.brand-mark{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#f1f1f1;color:#000;font-weight:900;font-size:19px}
+.app{height:100dvh;min-height:100%;display:flex;flex-direction:column;background:#000;padding-top:max(8px,var(--safe-top))}
+.topbar{height:52px;min-height:52px;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;border-bottom:none;background:transparent;z-index:5}
 .top-actions{display:flex;align-items:center;gap:8px}
 .profile-btn{width:38px;height:38px;border:1px solid #303030;border-radius:50%;background:#181818;display:grid;place-items:center;font-size:17px;transition:background .15s,border-color .15s}
 .profile-btn:active{background:#282828}
-.chat-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;padding:18px 14px 20px}
+.chat-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;padding:8px 14px 20px}
 .chat-content{width:100%;max-width:760px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 .welcome{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 8px 38px;gap:14px}
 .welcome-mark{width:54px;height:54px;display:grid;place-items:center;border:1px solid #333;border-radius:19px;background:#101010;font-size:28px;font-weight:800}
@@ -32,7 +30,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .prompt-chip{display:flex;align-items:center;gap:8px;padding:11px 16px;border:1px solid #2e2e2e;border-radius:22px;background:#161616;color:#ececec;font-size:13.5px;font-weight:500;transition:background .15s,border-color .15s}
 .prompt-chip:hover,.prompt-chip:active{background:#242424;border-color:#4a4a4a}
 .prompt-chip svg{width:17px;height:17px;stroke:#a3a3a3;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.messages{display:flex;flex-direction:column;gap:24px;padding:12px 0 24px}
+ .messages{display:flex;flex-direction:column;gap:24px;padding:12px 0 24px}
 .message{display:flex;flex-direction:column;gap:7px;max-width:100%;animation:appear .14s ease-out}
 .message.user{align-items:flex-end}
 .message.assistant{align-items:flex-start}
@@ -56,8 +54,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .tool-pill.copied{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.35);color:#6ee7b7}
 .tool-pill.speaking{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#ffffff}
 .tool-divider{width:1px;height:14px;background:rgba(255,255,255,.1)}
-
-.composer-area{width:100%;padding:10px 14px calc(12px + var(--safe-bottom));background:linear-gradient(180deg,rgba(0,0,0,.80),#000 22%);z-index:4}
+ .composer-area{width:100%;padding:10px 14px calc(12px + var(--safe-bottom));background:linear-gradient(180deg,rgba(0,0,0,.80),#000 22%);z-index:4}
 .composer-wrap{max-width:760px;margin:0 auto}
 .composer{display:flex;align-items:flex-end;gap:8px;padding:8px 9px 8px 14px;border:1px solid #3a3a3a;border-radius:27px;background:#1c1c1c;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 #userInput{display:block;flex:1;min-width:0;max-height:130px;min-height:42px;resize:none;outline:0;border:0;background:transparent;color:#fff;padding:10px 0 8px;font-size:15px;line-height:1.45}
@@ -79,8 +76,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 @keyframes spin{to{transform:rotate(360deg)}}
 .composer-action.live-btn{background:#2e2e2e;color:#fff}
 .composer-hint{text-align:center;color:#777;font-size:10.5px;padding-top:7px}
-
-/* Modern Settings Modal */
+ /* Modern Settings Modal */
 .modal-backdrop{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:12px 12px calc(12px + var(--safe-bottom))}
 .modal{width:100%;max-width:540px;max-height:min(88dvh,760px);overflow-y:auto;border:1px solid #2c2c2c;border-radius:26px;background:#111111;padding:20px 18px 24px;box-shadow:0 24px 80px rgba(0,0,0,.9)}
 .modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #222}
@@ -104,8 +100,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .set-row:last-of-type{padding-bottom:2px}
 .set-info strong{display:block;font-size:14px;font-weight:600;color:#f2f2f2}
 .set-info small{display:block;font-size:11.5px;color:#8e8e8e;margin-top:3px;line-height:1.4}
-
-/* Modern Toggle Switch */
+ /* Modern Toggle Switch */
 .switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
 .switch input{opacity:0;width:0;height:0}
 .slider{position:absolute;cursor:pointer;inset:0;background:#2c2c2c;border-radius:26px;transition:.22s}
@@ -132,8 +127,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .pill-btn:active{background:#333}
 .pill-btn.primary{background:#f2f2f2;color:#000;border-color:#f2f2f2}
 .pill-btn.danger{background:rgba(229,72,77,.12);border-color:rgba(229,72,77,.4);color:#ff8b8e}
-
-.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+ .perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .perm-card{background:#121212;border:1px solid #252525;border-radius:13px;padding:11px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
 .perm-card strong{font-size:13px;display:block}
 .perm-card span{font-size:11px;color:#8a8a8a}
@@ -154,7 +148,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .cam video{flex:1;min-height:0;width:100%;object-fit:cover}
 .cam-bar{display:flex;justify-content:space-around;align-items:center;padding:16px 16px calc(18px + var(--safe-bottom))}
 .shutter{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:#e8e8e8}
-.live{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(30px + env(safe-area-inset-top,0px)) 20px calc(26px + var(--safe-bottom));background:#000}
+ .live{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(30px + env(safe-area-inset-top,0px)) 20px calc(26px + var(--safe-bottom));background:#000}
 .live[hidden]{display:none}
 #liveState{font-size:15px;color:#d4d4d4;letter-spacing:.5px}
 .orb{position:relative;width:min(62vw,260px);aspect-ratio:1;border:1px solid #3a3a3a;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#8e8e8e 42%,#242424 82%,#0a0a0a);box-shadow:0 0 60px rgba(255,255,255,.12);transition:transform .15s;will-change:transform}
@@ -176,14 +170,13 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .lb.end{background:#e5484d;border-color:#e5484d}
 .lb.off{background:#fff;color:#000}
 @media(min-width:700px){.chat-scroll{padding-left:24px;padding-right:24px}.composer-area{padding-left:24px;padding-right:24px}.modal-backdrop{align-items:center}.modal{border-radius:24px}}
-@media(max-height:560px){.topbar{height:48px;min-height:48px}.welcome{padding:10px}.welcome-mark{width:42px;height:42px}.welcome h1{font-size:23px}.composer-area{padding-top:5px}}
+@media(max-height:560px){.topbar{height:44px;min-height:44px}.welcome{padding:10px}.welcome-mark{width:42px;height:42px}.welcome h1{font-size:23px}.composer-area{padding-top:5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="app">
  <header class="topbar">
-  <div class="brand"><span class="brand-mark">J</span><span>JARVIS</span></div>
   <div class="top-actions">
    <button class="profile-btn" type="button" title="नई चैट" aria-label="New chat" onclick="clearChat()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
    <button class="profile-btn" id="settingsButton" type="button" title="Settings" aria-label="Settings" onclick="openSettings()"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -207,8 +200,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <symbol id="i-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></symbol>
 </defs></svg>
-
- <main class="chat-scroll" id="chatScroll">
+  <main class="chat-scroll" id="chatScroll">
   <div class="chat-content">
    <section class="welcome" id="welcome">
     <div class="welcome-mark">J</div>
@@ -246,9 +238,8 @@ button:disabled{opacity:.48;cursor:not-allowed}
  <button class="attach-option" type="button" onclick="openAttachmentPicker('camera')"><span class="attach-icon"><svg class="ic"><use href="#i-cam"/></svg></span>Camera</button>
  <button class="attach-option" type="button" onclick="openAttachmentPicker('gallery')"><span class="attach-icon"><svg class="ic"><use href="#i-img"/></svg></span>Gallery</button>
  <button class="attach-option" type="button" onclick="openAttachmentPicker('files')"><span class="attach-icon"><svg class="ic"><use href="#i-file"/></svg></span>Files</button>
-</div>
-
-<!-- Modern Upgraded Settings Modal -->
+                                                                                      </div>
+                                                   <!-- Modern Upgraded Settings Modal -->
 <div class="modal-backdrop" id="settingsBackdrop" hidden onclick="backdropClose(event)">
  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="modal-head">
@@ -275,8 +266,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
     <button class="pill-btn primary" type="button" onclick="saveLocalProfile()">Save</button>
    </div>
   </div>
-
-  <!-- 2. Voice & Language Controls -->
+    <!-- 2. Voice & Language Controls -->
   <div class="set-card">
    <h3 class="set-card-title">आवाज़ और भाषा</h3>
 
@@ -329,8 +319,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
      <option value="">Auto (Best Available Voice)</option>
     </select>
    </div>
-
-   <div class="set-row" style="display:block">
+      <div class="set-row" style="display:block">
     <div style="display:flex;justify-content:space-between;align-items:center">
      <strong style="font-size:14px">बोलने की स्पीड</strong>
      <span id="rateVal" style="font-size:13px;font-weight:700;color:#fff">1.0x</span>
@@ -399,7 +388,6 @@ button:disabled{opacity:.48;cursor:not-allowed}
  <div class="live-bar"><button class="lb" id="liveMic" type="button" aria-label="माइक बंद/चालू" onclick="liveToggleMic()"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><button class="lb end" type="button" aria-label="बात खत्म करें" onclick="liveStop()"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 </div>
 <div class="toast" id="toast" hidden></div>
-
 <script>
 "use strict";
 
@@ -410,7 +398,6 @@ const DOWNLOAD_APK_URL="https://github.com/vishal1604422-del/JARVIS-AI-ASSISTANT
 const HISTORY_KEY="jarvis_saved_chat_v1";
 const MAX_STORED_MESSAGES=60;
 
-/* Android APK WebView और Browser दोनों का पता लगाना */
 const IS_ANDROID_APK=!!window.Android;
 
 let currentLanguage=localStorageSafeGet("jarvisLanguage","mix");
@@ -444,18 +431,16 @@ function localStorageSafeGet(key,fallback){try{return localStorage.getItem(key)?
 function localStorageSafeSet(key,value){try{localStorage.setItem(key,String(value))}catch(e){console.warn("Storage unavailable",e)}}
 function speechApi(){return window.SpeechRecognition||window.webkitSpeechRecognition||null}
 
-/* बोलने के लिए URL लिंक, स्टार (*), हैश (#), बुलेट/डैश और इमोजी साफ करें */
 function cleanSpeechText(text){
  return String(text||"")
   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi,"$1")
-  .replace(/\b(?:https?:\/\/|www\.)[^\s<>"')\]}]+/gi," link ")
+  .replace(/ (?:https?:\/\/|www\.)[^\s<>"')\]}]+/gi," link ")
   .replace(/[*#_`~>|•●▪■◆★☆]+/g," ")
   .replace(/(^|\s)[-–—]+(?=\s|$)/g," ")
   .replace(/[\p{Extended_Pictographic}️‍]/gu," ")
   .replace(/\s+/g," ")
   .trim();
 }
-
 function detectLanguagePreferenceFromMessage(msg){
  const text=String(msg||"").toLowerCase();
  if(/(shuddh hindi|sudh hindi|pure hindi|शुद्ध हिंदी|शुद्ध हिन्दी|साफ हिंदी|संस्कृत हिंदी|hindi mein bolo|हिंदी में बोलो)/i.test(text)){
@@ -466,7 +451,7 @@ function detectLanguagePreferenceFromMessage(msg){
 }
 
 function sanitizeYouTubeAndWebUrls(text){
- return String(text||"").replace(/\b((?:https?:\/\/|www\.)[^\s<>"')\]]+)/gi,fullUrl=>{
+ return String(text||"").replace(/ ((?:https?:\/\/|www\.)[^\s<>"')\]]+)/gi,fullUrl=>{
   let trailing="";
   let url=fullUrl;
   const trailMatch=url.match(/[.,!?;:]+$/);
@@ -498,7 +483,7 @@ function sanitizeYouTubeAndWebUrls(text){
 
 function buildRealYouTubeSearchUrl(userQuery){
  let q=String(userQuery||"")
-  .replace(/\b(youtube|you tube|यूट्यूब|यू ट्यूब|link|links|लिंक|वीडियो|video|videos|song|songs|gaana|गाना|का|की|के|को|मुझे|दो|दे|भेजो|बनाओ|चाहिए|please|plz|jarvis|जार्विस|हे|hey)\b/gi," ")
+  .replace(/ (youtube|you tube|यूट्यूब|यू ट्यूब|link|links|लिंक|वीडियो|video|videos|song|songs|gaana|गाना|का|की|के|को|मुझे|दो|दे|भेजो|बनाओ|चाहिए|please|plz|jarvis|जार्विस|हे|hey) /gi," ")
   .replace(/[?!.,।]/g," ")
   .replace(/\s+/g," ")
   .trim();
@@ -519,15 +504,12 @@ function fixReplyLinksForUserQuery(rawReply,userQuery){
   }
  }
  return reply;
-}
-
-/* Android APK WebView + Browser दोनों में पक्का लिंक ओपनर (Intent / Bridge / Fallback) */
-function openExternalUrl(rawUrl){
+ }
+ function openExternalUrl(rawUrl){
  let url=String(rawUrl||"").trim();
  if(!url)return;
  if(!/^https?:\/\//i.test(url)&&!/^blob:/i.test(url))url="https://"+url;
 
- /* 1. Android APK के किसी भी संभावित JavaScriptInterface मेथड को आज़माएं */
  if(window.Android){
   const bridgeMethods=["openExternalUrl","openUrl","openBrowser","openLink","launchUrl","startBrowser"];
   for(const fn of bridgeMethods){
@@ -537,7 +519,6 @@ function openExternalUrl(rawUrl){
   }
  }
 
- /* 2. Android WebView में अगर custom bridge न हो तो Chrome/External App Intent या _system टारगेट से खोलें */
  const isAndroidUA=/Android/i.test(navigator.userAgent||"");
  if(isAndroidUA && IS_ANDROID_APK && /^https?:/i.test(url)){
   try{
@@ -549,7 +530,6 @@ function openExternalUrl(rawUrl){
   }catch(e){}
  }
 
- /* 3. स्टैंडर्ड ब्राउज़र या WebView fallback */
  try{
   const win=window.open(url,"_blank","noopener,noreferrer");
   if(!win){
@@ -605,12 +585,11 @@ function renderRichTextWithLinks(container,rawText){
  if(lastIndex<text.length){
   container.appendChild(document.createTextNode(text.slice(lastIndex)));
  }
-}
-
-function isGreetingMessage(msg){
+ }
+ function isGreetingMessage(msg){
  const cleaned=String(msg||"").toLowerCase()
   .replace(/[.,!?।\-_"'()]/g," ")
-  .replace(/\b(jarvis|जार्विस|जारविस|जार्विश|जरविस|hey|हे|oye|ओये|bro|boss|बॉस)\b/g," ")
+  .replace(/ (jarvis|जार्विस|जारविस|जार्विश|जरविस|hey|हे|oye|ओये|bro|boss|बॉस) /g," ")
   .replace(/\s+/g," ")
   .trim();
  if(!cleaned)return true;
@@ -679,8 +658,7 @@ function saveLocalProfile(){
   finish();
  }
 }
-
-function applyLocalProfile(){
+ function applyLocalProfile(){
  const name=localStorageSafeGet("jarvisName","");
  const photo=localStorageSafeGet("jarvisProfilePhoto","");
  $("profileDisplayName").textContent=name||"User";
@@ -746,9 +724,8 @@ async function checkForUpdate(manual=false){
   if(manual)toast("अपडेट चेक नहीं हो पाया। इंटरनेट जाँचें।");
   return false;
  }
-}
-
-function downloadApk(){
+ }
+ function downloadApk(){
  try{
   if(window.Android&&typeof Android.downloadApk==="function"){Android.downloadApk();toast("APK डाउनलोड शुरू किया जा रहा है...");return}
   openExternalUrl(DOWNLOAD_APK_URL);
@@ -765,7 +742,6 @@ function toggleAttachMenu(){
 }
 function closeAttachMenu(){$("attachMenu").hidden=true;$("plusButton").setAttribute("aria-expanded","false")}
 
-/* अटैचमेंट चिप पर क्लिक करके APK या कोई भी फ़ाइल ऐप के अंदर/सिस्टम व्यूअर में ओपन करने के लिए */
 function openAttachedFile(file){
  try{
   const blobUrl=URL.createObjectURL(file);
@@ -810,9 +786,8 @@ function renderAttachments(){
   const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label",file.name+" हटाएँ");remove.onclick=()=>{selectedAttachments.splice(index,1);renderAttachments()};
   chip.append(icon,name,remove);strip.appendChild(chip);
  });
-}
-
-function createSvgIcon(symbolId){
+ }
+ function createSvgIcon(symbolId){
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
  svg.setAttribute("viewBox","0 0 24 24");
  const use=document.createElementNS("http://www.w3.org/2000/svg","use");
@@ -876,10 +851,8 @@ function renderMessageBubble(text,type,scroll=true){
 
 function addMessage(text,type){
  renderMessageBubble(text,type,true);
-}
-
-/* Android APK और Browser दोनों में 100% काम करने वाला Copy फंक्शन */
-async function copyText(text){
+ }
+ async function copyText(text){
  const str=String(text||"");
  try{
   if(window.Android&&typeof Android.copyText==="function"){
@@ -932,8 +905,7 @@ function populateDeviceVoices(){
  }
  sel.value=customDeviceVoiceURI;
 }
-
-function getSelectedVoiceAndParams(langCode){
+ function getSelectedVoiceAndParams(langCode){
  const baseRate=Number(localStorageSafeGet("jarvisRate","1"))||1;
  let pitch=1.25;
  let rate=Math.min(1.6,Math.max(0.75,Number((baseRate*1.04).toFixed(2))));
@@ -1002,9 +974,8 @@ function getSelectedVoiceAndParams(langCode){
 
 if(window.speechSynthesis&&typeof speechSynthesis.onvoiceschanged!=="undefined"){
  speechSynthesis.onvoiceschanged=()=>{try{speechSynthesis.getVoices();populateDeviceVoices()}catch(e){}};
-}
-
-function autoResizeInput(){const input=$("userInput");input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px"}
+ }
+ function autoResizeInput(){const input=$("userInput");input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px"}
 $("userInput").addEventListener("input",autoResizeInput);
 $("userInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendMessage()}});
 
@@ -1037,7 +1008,6 @@ window.onNativePermission=(name,granted,message)=>{
  refreshPermissionStatus();
 };
 
-/* Android APK Native Speech Result Handler — हमेशा Always-On या Live मोड में काम करेगा */
 window.onNativeSpeechResult=text=>{
  nativeVoiceLoopActive=false;
  clearTimeout(nativeLoopWatchdog);
@@ -1072,7 +1042,6 @@ window.onNativeWakeWord=text=>{
  }
 };
 window.onNativeDownloadResult=(success,message)=>{toast(message||(success?"APK डाउनलोड शुरू हुआ।":"APK डाउनलोड शुरू नहीं हुआ।"))};
-
 async function requestMicrophone(){
  try{
   if(window.Android){const granted=await nativePermissionRequest("microphone");if(!granted)throw new Error("माइक्रोफोन अनुमति नहीं मिली।")}
@@ -1160,8 +1129,7 @@ window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition()});
  updateCheckTimer=setInterval(()=>{if(!document.hidden)checkForUpdate(false)},30*60*1000);
 })();
 </script>
-
-<script>
+ <script>
 let jvSpeaking=false,jvActive=true,camStream=null,camFacing="environment",camOpening=false,activeSpeakEndCb=null;
 
 function setRate(v){localStorageSafeSet("jarvisRate",v);$("rateVal").textContent=Number(v).toFixed(1)+"x"}
@@ -1204,7 +1172,6 @@ function setLanguage(l){
  toast("भाषा बदल दी गई।");
 }
 
-/* Android APK + Browser दोनों के लिए यूनिफाइड Speak Engine */
 function speakWithEngine(text,langCode,onDone){
  const vp=getSelectedVoiceAndParams(langCode);
 
@@ -1249,7 +1216,6 @@ function speakWithEngine(text,langCode,onDone){
   onDone();
  }
 }
-
 window.onNativeSpeechFinished=()=>{
  clearTimeout(nativeSpeakFallback);
  clearTimeout(liveSpeakTimer);
@@ -1303,10 +1269,8 @@ function formatConversationReply(rawReply){
   text="हाँ बॉस, "+text;
  }
  return text.trim();
-}
-
-/* इमेज, टेक्स्ट फ़ाइल, PDF और APK (ZIP स्ट्रक्चर) को प्रोसेस करने वाले हेल्पर्स */
-function compressImageToDataUrl(file,maxDim=720,quality=0.65){
+  }
+  function compressImageToDataUrl(file,maxDim=720,quality=0.65){
  return new Promise((resolve,reject)=>{
   const reader=new FileReader();
   reader.onload=()=>{
@@ -1415,7 +1379,6 @@ async function prepareAttachmentsForApi(files){
  }
  return prepared;
 }
-
 async function sendMessage(){
  if(isSending)return;
  const input=$("userInput"),rawMessage=input.value.trim(),files=selectedAttachments.slice();
@@ -1504,9 +1467,7 @@ async function sendMessage(){
  }else{
   scheduleWakeRestart();
  }
-}
-
-/* Android APK + Browser दोनों में स्टेबल कैमरा ओपनर (बिना ऑन-ऑफ फ्लिकर के) */
+                                  }
 async function openCamera(){
  if(camOpening)return;
  camOpening=true;
@@ -1590,10 +1551,8 @@ async function requestCamera(){
   toast("कैमरा चालू है।");
   refreshPermissionStatus();
  }catch(e){toast("कैमरा नहीं खुला: "+e.message)}
-}
-
-/* Always-On चैट वॉइस — Android APK और Browser दोनों के लिए */
-function jvHandle(t){
+  }
+ function jvHandle(t){
  const s=String(t||"").trim();
  if(!s)return;
  const lower=s.toLowerCase();
@@ -1709,9 +1668,7 @@ function toggleWakeWord(forceState){
  }
 })();
 </script>
-
 <script>
-/* लाइव कन्वर्सेशन मोड — Android APK और Browser दोनों में 100% काम करने वाला */
 let liveOn=false,liveBusy=false,liveMicOff=false,liveRec=null,liveRecActive=false,liveDone=null,liveHearT=0,liveWatchdog=null,liveSpeakTimer=null;
 
 function liveSet(s,t){$("live").dataset.s=s;$("liveState").textContent=t}
