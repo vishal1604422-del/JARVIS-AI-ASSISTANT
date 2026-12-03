@@ -3,6 +3,8 @@ package com.jarvis.ai;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -17,10 +19,13 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -44,15 +49,22 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> chooserCb;
     private SpeechRecognizer stt;
     private TextToSpeech tts;
-    private boolean ttsReady = false, fullscreen = false;
+    private boolean ttsReady = false, fullscreen = true;
     private String pendingLang = "hi-IN";
     private int fileSeq = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        getWindow().setFlags(
+                WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                WindowManager.LayoutParams.FLAG_FULLSCREEN
+        );
+
         web = new WebView(this);
         setContentView(web);
+        applyFullscreen();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -62,7 +74,18 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return handleUrl(request.getUrl().toString());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleUrl(url);
+            }
+        });
+
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
@@ -131,6 +154,58 @@ public class MainActivity extends Activity {
 
         web.clearCache(true);
         web.loadUrl(APP_URL + "?v=" + System.currentTimeMillis());
+    }
+
+    private void applyFullscreen() {
+        if (fullscreen) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            );
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && fullscreen) {
+            applyFullscreen();
+        }
+    }
+
+    private boolean handleUrl(String url) {
+        if (url == null || url.isEmpty()) return false;
+        if (url.startsWith(APP_URL)) {
+            return false;
+        }
+        try {
+            Intent intent;
+            if (url.startsWith("intent://")) {
+                intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                if (intent.getPackage() != null && getPackageManager().resolveActivity(intent, 0) == null) {
+                    String fallbackUrl = intent.getStringExtra("browser_fallback_url");
+                    if (fallbackUrl != null) {
+                        intent = new Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl));
+                    }
+                }
+            } else {
+                intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+            return true;
+        } catch (Exception e) {
+            Toast.makeText(this, "लिंक खोलने के लिए ऐप उपलब्ध नहीं है", Toast.LENGTH_SHORT).show();
+            return true;
+        }
     }
 
     private void js(final String code) {
@@ -225,6 +300,17 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        @JavascriptInterface public void openExternalUrl(final String url) {
+            runOnUiThread(() -> handleUrl(url));
+        }
+        @JavascriptInterface public void copyText(final String text) {
+            runOnUiThread(() -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("JARVIS", text));
+                } catch (Exception ignored) { }
+            });
+        }
         @JavascriptInterface public void requestCameraPermission() {
             runOnUiThread(() -> {
                 if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) permResult("camera", true);
@@ -285,10 +371,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void toggleFullscreen() {
             runOnUiThread(() -> {
                 fullscreen = !fullscreen;
-                getWindow().getDecorView().setSystemUiVisibility(fullscreen
-                        ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                          | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        : View.SYSTEM_UI_FLAG_VISIBLE);
+                applyFullscreen();
             });
         }
     }
@@ -345,11 +428,11 @@ public class MainActivity extends Activity {
         if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
-    @Override
+      @Override
     protected void onDestroy() {
         if (stt != null) stt.destroy();
         if (tts != null) { tts.stop(); tts.shutdown(); }
         if (web != null) web.destroy();
         super.onDestroy();
     }
-                        }
+}
