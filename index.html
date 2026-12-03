@@ -41,8 +41,10 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .assistant .bubble{padding-left:0;padding-right:0;background:transparent;border-radius:0;font-size:16px;font-weight:600;color:#ffffff;letter-spacing:.15px}
 
 /* Clickable Links inside Chat Bubbles */
-.chat-link{display:inline-flex;align-items:center;gap:5px;color:#60a5fa;text-decoration:underline;text-underline-offset:3px;word-break:break-all;font-weight:600;padding:1px 4px;border-radius:6px;background:rgba(96,165,250,.12);transition:background .15s,color .15s}
-.chat-link:hover,.chat-link:active{background:rgba(96,165,250,.24);color:#93c5fd}
+.chat-link{display:inline-flex;align-items:center;gap:5px;color:#60a5fa;text-decoration:underline;text-underline-offset:3px;word-break:break-all;font-weight:600;padding:2px 6px;border-radius:7px;background:rgba(96,165,250,.14);transition:background .15s,color .15s}
+.chat-link:hover,.chat-link:active{background:rgba(96,165,250,.26);color:#93c5fd}
+.chat-link.yt-link{color:#fca5a5;background:rgba(239,68,68,.16)}
+.chat-link.yt-link:hover,.chat-link.yt-link:active{background:rgba(239,68,68,.28);color:#fecaca}
 .chat-link svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 
 /* Premium Action Bar under Assistant Messages */
@@ -111,10 +113,17 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .switch input:checked + .slider{background:#ffffff}
 .switch input:checked + .slider:before{transform:translateX(20px);background:#000000}
 
-/* Segmented Pills */
+/* Segmented Pills & Voice Selector Grid */
 .seg{display:flex;gap:6px;margin-top:10px;background:#101010;padding:4px;border-radius:12px;border:1px solid #252525}
 .seg button{flex:1;padding:8px 6px;border:0;border-radius:9px;background:transparent;color:#a3a3a3;font-size:12.5px;font-weight:500;transition:.15s}
 .seg button.on{background:#f1f1f1;color:#000;font-weight:650}
+
+.voice-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:10px}
+.voice-opt{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 11px;border:1px solid #2a2a2a;border-radius:12px;background:#121212;color:#d4d4d4;font-size:12.5px;font-weight:550;text-align:left;transition:.15s}
+.voice-opt.on{background:#f1f1f1;color:#000;border-color:#f1f1f1;font-weight:700}
+.voice-opt small{display:block;font-size:10px;opacity:.75;font-weight:500}
+
+.voice-select{width:100%;margin-top:8px;padding:9px 11px;border:1px solid #303030;border-radius:11px;background:#101010;color:#fff;font-size:12.5px;outline:0}
 
 .range-wrap{margin-top:10px}
 .range-wrap input[type=range]{width:100%;accent-color:#fff}
@@ -196,6 +205,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
 <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
 <symbol id="i-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></symbol>
 </defs></svg>
 
  <main class="chat-scroll" id="chatScroll">
@@ -266,7 +276,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
    </div>
   </div>
 
-  <!-- 2. Voice & Always-On Controls -->
+  <!-- 2. Voice & Language Controls -->
   <div class="set-card">
    <h3 class="set-card-title">आवाज़ और भाषा</h3>
 
@@ -292,6 +302,34 @@ button:disabled{opacity:.48;cursor:not-allowed}
     </label>
    </div>
 
+   <!-- Voice Selector inside App -->
+   <div class="set-row" style="display:block">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+     <div>
+      <strong style="font-size:14px">आवाज़ बदलें (Voice)</strong>
+      <small style="font-size:11px;color:#8e8e8e">यहीं से अपनी पसंद की आवाज़ चुनें और टेस्ट करें</small>
+     </div>
+     <button class="pill-btn" type="button" onclick="testSelectedVoice()">🔊 टेस्ट</button>
+    </div>
+    <div class="voice-grid" id="voicePresetGrid">
+     <button type="button" class="voice-opt" data-vp="girl18" onclick="setVoicePreset('girl18')">
+      <div>18 Girl<small>मीठी व फ्रेश आवाज़</small></div>
+     </button>
+     <button type="button" class="voice-opt" data-vp="female" onclick="setVoicePreset('female')">
+      <div>Female<small>सामान्य महिला आवाज़</small></div>
+     </button>
+     <button type="button" class="voice-opt" data-vp="male" onclick="setVoicePreset('male')">
+      <div>Male<small>पुरुष आवाज़</small></div>
+     </button>
+     <button type="button" class="voice-opt" data-vp="deep" onclick="setVoicePreset('deep')">
+      <div>Deep JARVIS<small>गंभीर AI आवाज़</small></div>
+     </button>
+    </div>
+    <select id="deviceVoiceSelect" class="voice-select" onchange="setCustomDeviceVoice(this.value)">
+     <option value="">Auto (Best Available Voice)</option>
+    </select>
+   </div>
+
    <div class="set-row" style="display:block">
     <div style="display:flex;justify-content:space-between;align-items:center">
      <strong style="font-size:14px">बोलने की स्पीड</strong>
@@ -303,11 +341,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
    </div>
 
    <div class="set-row" style="display:block">
-    <strong style="font-size:14px">भाषा चुनें</strong>
+    <strong style="font-size:14px">बातचीत की भाषा (Default: Hinglish)</strong>
+    <small style="display:block;font-size:11px;color:#8e8e8e;margin-top:2px">आम बोलचाल की हिंदी/Hinglish में बात करेगा · शुद्ध हिंदी तभी बोलेगा जब आप कहेंगे</small>
     <div class="seg" id="langSeg">
-     <button type="button" data-l="hi-IN" onclick="setLanguage('hi-IN')">हिंदी</button>
-     <button type="button" data-l="en-IN" onclick="setLanguage('en-IN')">English</button>
      <button type="button" data-l="mix" onclick="setLanguage('mix')">Hinglish</button>
+     <button type="button" data-l="en-IN" onclick="setLanguage('en-IN')">English</button>
+     <button type="button" data-l="hi-IN" onclick="setLanguage('hi-IN')">शुद्ध हिंदी</button>
     </div>
    </div>
   </div>
@@ -371,7 +410,14 @@ const DOWNLOAD_APK_URL="https://github.com/vishal1604422-del/JARVIS-AI-ASSISTANT
 const HISTORY_KEY="jarvis_saved_chat_v1";
 const MAX_STORED_MESSAGES=60;
 
-let currentLanguage="hi-IN";
+/* Android APK WebView और Browser दोनों का पता लगाना */
+const IS_ANDROID_APK=!!window.Android;
+
+let currentLanguage=localStorageSafeGet("jarvisLanguage","mix");
+let voicePreset=localStorageSafeGet("jarvisVoicePreset","girl18");
+let customDeviceVoiceURI=localStorageSafeGet("jarvisCustomVoiceURI","");
+let shuddhHindiRequested=false;
+
 let chatHistory=[];
 let isSending=false;
 let recognition=null;
@@ -380,7 +426,6 @@ let isListening=false;
 let wakeEnabled=localStorageSafeGet("jarvisWake","true")!=="false";
 let muted=localStorageSafeGet("jarvisMuted","false")==="true";
 
-/* इस सेशन में पहली बार "हे Jarvis / हाय" बोलने का ट्रैक */
 let firstGreetingSpoken=false;
 
 let latestVersion=null;
@@ -403,7 +448,7 @@ function speechApi(){return window.SpeechRecognition||window.webkitSpeechRecogni
 function cleanSpeechText(text){
  return String(text||"")
   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi,"$1")
-  .replace(/\b(?:https?:\/\/|www\.)[^\s<>"')\]}]+/gi," लिंक ")
+  .replace(/\b(?:https?:\/\/|www\.)[^\s<>"')\]}]+/gi," link ")
   .replace(/[*#_`~>|•●▪■◆★☆]+/g," ")
   .replace(/(^|\s)[-–—]+(?=\s|$)/g," ")
   .replace(/[\p{Extended_Pictographic}️‍]/gu," ")
@@ -411,17 +456,101 @@ function cleanSpeechText(text){
   .trim();
 }
 
-/* किसी भी लिंक को क्लिक करने योग्य बनाकर Android / Browser में खोलना */
+function detectLanguagePreferenceFromMessage(msg){
+ const text=String(msg||"").toLowerCase();
+ if(/(shuddh hindi|sudh hindi|pure hindi|शुद्ध हिंदी|शुद्ध हिन्दी|साफ हिंदी|संस्कृत हिंदी|hindi mein bolo|हिंदी में बोलो)/i.test(text)){
+  shuddhHindiRequested=true;
+ }else if(/(hinglish|normal|aasan|simple|aam bolchal|english|अंग्रेजी|हिंग्लिश|नॉर्मल|आसान भाषा)/i.test(text)){
+  shuddhHindiRequested=false;
+ }
+}
+
+function sanitizeYouTubeAndWebUrls(text){
+ return String(text||"").replace(/\b((?:https?:\/\/|www\.)[^\s<>"')\]]+)/gi,fullUrl=>{
+  let trailing="";
+  let url=fullUrl;
+  const trailMatch=url.match(/[.,!?;:]+$/);
+  if(trailMatch){
+   trailing=trailMatch[0];
+   url=url.slice(0,-trailing.length);
+  }
+  const normalized=/^https?:\/\//i.test(url)?url:("https://"+url);
+  try{
+   const u=new URL(normalized);
+   const host=u.hostname.replace(/^www\./i,"").toLowerCase();
+   const isYt=(host==="youtube.com"||host==="m.youtube.com"||host==="youtu.be"||host==="music.youtube.com");
+   if(isYt){
+    if(u.pathname.startsWith("/results")&&u.searchParams.get("search_query")){
+     return normalized+trailing;
+    }
+    if(u.pathname.startsWith("/@")||u.pathname.startsWith("/playlist")){
+     return normalized+trailing;
+    }
+    const rawQ=u.searchParams.get("search_query")||u.searchParams.get("q")||"";
+    if(rawQ){
+     return "https://www.youtube.com/results?search_query="+encodeURIComponent(rawQ)+trailing;
+    }
+   }
+  }catch(e){}
+  return url+trailing;
+ });
+}
+
+function buildRealYouTubeSearchUrl(userQuery){
+ let q=String(userQuery||"")
+  .replace(/\b(youtube|you tube|यूट्यूब|यू ट्यूब|link|links|लिंक|वीडियो|video|videos|song|songs|gaana|गाना|का|की|के|को|मुझे|दो|दे|भेजो|बनाओ|चाहिए|please|plz|jarvis|जार्विस|हे|hey)\b/gi," ")
+  .replace(/[?!.,।]/g," ")
+  .replace(/\s+/g," ")
+  .trim();
+ if(!q)q=String(userQuery||"").trim();
+ return "https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+}
+
+function fixReplyLinksForUserQuery(rawReply,userQuery){
+ let reply=sanitizeYouTubeAndWebUrls(rawReply);
+ const asksYouTube=/youtube|you\s*tube|यूट्यूब|यू\s*ट्यूब/i.test(String(userQuery||""));
+ const hasFakeWatch=/https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)[A-Za-z0-9_-]{6,}/i.test(reply);
+ if(asksYouTube){
+  const realYtUrl=buildRealYouTubeSearchUrl(userQuery);
+  if(hasFakeWatch){
+   reply=reply.replace(/https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)[^\s<>"')\]]+/gi,realYtUrl);
+  }else if(!/https?:\/\/(?:www\.|m\.)?youtube\.com\/results\?search_query=/i.test(reply)){
+   reply=reply.trim()+"\n\nYouTube link: "+realYtUrl;
+  }
+ }
+ return reply;
+}
+
+/* Android APK WebView + Browser दोनों में पक्का लिंक ओपनर (Intent / Bridge / Fallback) */
 function openExternalUrl(rawUrl){
  let url=String(rawUrl||"").trim();
  if(!url)return;
  if(!/^https?:\/\//i.test(url))url="https://"+url;
- try{
-  if(window.Android){
-   if(typeof Android.openExternalUrl==="function"){Android.openExternalUrl(url);return}
-   if(typeof Android.openUrl==="function"){Android.openUrl(url);return}
-   if(typeof Android.openBrowser==="function"){Android.openBrowser(url);return}
+
+ /* 1. Android APK के किसी भी संभावित JavaScriptInterface मेथड को आज़माएं */
+ if(window.Android){
+  const bridgeMethods=["openExternalUrl","openUrl","openBrowser","openLink","launchUrl","startBrowser"];
+  for(const fn of bridgeMethods){
+   if(typeof Android[fn]==="function"){
+    try{Android[fn](url);return}catch(e){console.warn("Android."+fn+" failed:",e)}
+   }
   }
+ }
+
+ /* 2. Android WebView में अगर custom bridge न हो तो Chrome/External App Intent या _system टारगेट से खोलें */
+ const isAndroidUA=/Android/i.test(navigator.userAgent||"");
+ if(isAndroidUA && IS_ANDROID_APK){
+  try{
+   const noProto=url.replace(/^https?:\/\//i,"");
+   const scheme=/^https:/i.test(url)?"https":"http";
+   const intentUrl="intent://"+noProto+"#Intent;scheme="+scheme+";action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end";
+   window.location.href=intentUrl;
+   return;
+  }catch(e){}
+ }
+
+ /* 3. स्टैंडर्ड ब्राउज़र या WebView fallback */
+ try{
   const win=window.open(url,"_blank","noopener,noreferrer");
   if(!win){
    const a=document.createElement("a");
@@ -433,7 +562,6 @@ function openExternalUrl(rawUrl){
  }
 }
 
-/* टेक्स्ट के अंदर मौजूद सभी URLs और Markdown [नाम](लिंक) को असली क्लिक होने वाले लिंक में बदलना */
 function renderRichTextWithLinks(container,rawText){
  const text=String(rawText||"");
  container.replaceChildren();
@@ -456,12 +584,14 @@ function renderRichTextWithLinks(container,rawText){
    }
   }
   const href=/^https?:\/\//i.test(rawUrl)?rawUrl:("https://"+rawUrl);
+  const isYt=/(?:youtube\.com|youtu\.be)/i.test(href);
   const a=document.createElement("a");
-  a.className="chat-link";
+  a.className="chat-link"+(isYt?" yt-link":"");
   a.href=href;
   a.target="_blank";
   a.rel="noopener noreferrer";
-  a.textContent=label;
+  if(isYt)a.appendChild(createSvgIcon("i-play"));
+  a.appendChild(document.createTextNode(label));
   a.appendChild(createSvgIcon("i-ext"));
   a.addEventListener("click",e=>{
    e.preventDefault();
@@ -477,7 +607,6 @@ function renderRichTextWithLinks(container,rawText){
  }
 }
 
-/* चेक करें कि यूज़र ने हाय / हे जार्विस बोला या भेजा है */
 function isGreetingMessage(msg){
  const cleaned=String(msg||"").toLowerCase()
   .replace(/[.,!?।\-_"'()]/g," ")
@@ -488,7 +617,6 @@ function isGreetingMessage(msg){
  return /^(hi+|hii+|hello+|helo+|hey+|namaste|namaskar|pranam|salaam|salam|हाय|हाए|हेलो|हैलो|नमस्ते|नमस्कार|प्रणाम|सलाम|कैसे हो|कैसे हैं|क्या हाल है|whats up|sup)$/i.test(cleaned);
 }
 
-/* चैट हिस्ट्री को फोन में स्थायी रूप से सेव और लोड करना */
 function saveChatHistory(){
  try{
   const trimmed=chatHistory.slice(-MAX_STORED_MESSAGES);
@@ -577,6 +705,7 @@ document.addEventListener("keydown",event=>{
 
 function openSettings(){
  updateMemoryBadge();
+ populateDeviceVoices();
  $("settingsBackdrop").hidden=false;
  refreshPermissionStatus();
 }
@@ -622,7 +751,8 @@ async function checkForUpdate(manual=false){
 function downloadApk(){
  try{
   if(window.Android&&typeof Android.downloadApk==="function"){Android.downloadApk();toast("APK डाउनलोड शुरू किया जा रहा है...");return}
-  const link=document.createElement("a");link.href=DOWNLOAD_APK_URL;link.target="_blank";link.rel="noopener";link.download="JARVIS.apk";document.body.appendChild(link);link.click();link.remove();toast("APK लिंक खोला गया।")
+  openExternalUrl(DOWNLOAD_APK_URL);
+  toast("APK लिंक खोला गया।");
  }catch(error){toast("APK डाउनलोड शुरू नहीं हुआ।")}
 }
 function applyUpdate(){
@@ -720,32 +850,130 @@ function addMessage(text,type){
  renderMessageBubble(text,type,true);
 }
 
+/* Android APK और Browser दोनों में 100% काम करने वाला Copy फंक्शन */
 async function copyText(text){
+ const str=String(text||"");
  try{
-  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text)}
-  else{
-   const area=document.createElement("textarea");
-   area.value=text;area.style.position="fixed";area.style.opacity="0";
-   document.body.appendChild(area);area.select();
-   const ok=document.execCommand("copy");area.remove();
-   if(!ok)throw new Error("Copy failed");
+  if(window.Android&&typeof Android.copyText==="function"){
+   Android.copyText(str);
+   return true;
   }
-  return true;
- }catch(error){
-  toast("कॉपी नहीं हो पाया।");
-  return false;
- }
+  if(navigator.clipboard&&window.isSecureContext){
+   await navigator.clipboard.writeText(str);
+   return true;
+  }
+ }catch(e){}
+ try{
+  const area=document.createElement("textarea");
+  area.value=str;
+  area.setAttribute("readonly","");
+  area.style.position="fixed";
+  area.style.left="-9999px";
+  area.style.top="0";
+  document.body.appendChild(area);
+  area.focus();
+  area.select();
+  area.setSelectionRange(0,str.length);
+  const ok=document.execCommand("copy");
+  area.remove();
+  if(ok)return true;
+ }catch(error){}
+ toast("कॉपी नहीं हो पाया।");
+ return false;
 }
 let nativeSpeakFallback=null;
 
-function getPreferredHindiVoice(){
- if(!window.speechSynthesis||typeof speechSynthesis.getVoices!=="function")return null;
- const voices=speechSynthesis.getVoices()||[];
- const hindi=voices.filter(v=>/^hi([-_]|$)/i.test(v.lang||""));
- return hindi[0]||null;
+function populateDeviceVoices(){
+ const sel=$("deviceVoiceSelect");
+ if(!sel)return;
+ sel.replaceChildren();
+ const autoOpt=document.createElement("option");
+ autoOpt.value="";
+ autoOpt.textContent="Auto (Preset के हिसाब से बेस्ट आवाज़)";
+ sel.appendChild(autoOpt);
+
+ if(window.speechSynthesis&&typeof speechSynthesis.getVoices==="function"){
+  const voices=speechSynthesis.getVoices()||[];
+  voices.forEach(v=>{
+   if(!/^(hi|en)/i.test(v.lang||""))return;
+   const opt=document.createElement("option");
+   opt.value=v.voiceURI||v.name;
+   opt.textContent=v.name+" ("+v.lang+")";
+   sel.appendChild(opt);
+  });
+ }
+ sel.value=customDeviceVoiceURI;
 }
+
+function getSelectedVoiceAndParams(langCode){
+ const baseRate=Number(localStorageSafeGet("jarvisRate","1"))||1;
+ let pitch=1.25;
+ let rate=Math.min(1.6,Math.max(0.75,Number((baseRate*1.04).toFixed(2))));
+ let wantMale=false;
+
+ if(voicePreset==="girl18"){
+  pitch=1.25;
+  rate=Math.min(1.6,Math.max(0.75,Number((baseRate*1.04).toFixed(2))));
+  wantMale=false;
+ }else if(voicePreset==="female"){
+  pitch=1.08;
+  rate=baseRate;
+  wantMale=false;
+ }else if(voicePreset==="male"){
+  pitch=0.95;
+  rate=baseRate;
+  wantMale=true;
+ }else if(voicePreset==="deep"){
+  pitch=0.80;
+  rate=Math.max(0.7,Number((baseRate*0.95).toFixed(2)));
+  wantMale=true;
+ }
+
+ if(!window.speechSynthesis||typeof speechSynthesis.getVoices!=="function"){
+  return {voice:null,pitch,rate};
+ }
+ const voices=speechSynthesis.getVoices()||[];
+ if(!voices.length)return {voice:null,pitch,rate};
+
+ if(customDeviceVoiceURI){
+  const exact=voices.find(v=>(v.voiceURI===customDeviceVoiceURI||v.name===customDeviceVoiceURI));
+  if(exact)return {voice:exact,pitch,rate};
+ }
+
+ const isEn=/^en/i.test(langCode||"");
+ const targetVoices=voices.filter(v=>{
+  const l=(v.lang||"").toLowerCase();
+  return isEn ? /^en[-_](in|us|gb)/i.test(l) : /^hi([-_]|$)/i.test(l);
+ });
+ const pool=targetVoices.length?targetVoices:voices;
+
+ const femaleHints=["swara","heera","neerja","kavya","aditi","raveena","priya","lekha","vani","aria","jenny","ava","emma","sara","samantha","zira","kalpana","female","woman","girl","natural","neural"];
+ const maleHints=["madhur","prabhat","hemant","ravi","male","man","boy","david","mark","guy","daniel","alex"];
+
+ let bestVoice=null;
+ let bestScore=-999;
+ for(const v of pool){
+  const name=(v.name||"").toLowerCase();
+  let score=0;
+  const goodList=wantMale?maleHints:femaleHints;
+  const badList=wantMale?femaleHints:maleHints;
+  for(let i=0;i<goodList.length;i++){
+   if(name.includes(goodList[i]))score+=(30-i);
+  }
+  for(const bad of badList){
+   if(name.includes(bad))score-=50;
+  }
+  if(/online|natural|neural|google/i.test(name))score+=8;
+  if(score>bestScore){
+   bestScore=score;
+   bestVoice=v;
+  }
+ }
+ return {voice:bestVoice||pool[0]||null,pitch,rate};
+}
+
 if(window.speechSynthesis&&typeof speechSynthesis.onvoiceschanged!=="undefined"){
- speechSynthesis.onvoiceschanged=()=>{try{speechSynthesis.getVoices()}catch(e){}};
+ speechSynthesis.onvoiceschanged=()=>{try{speechSynthesis.getVoices();populateDeviceVoices()}catch(e){}};
 }
 
 function autoResizeInput(){const input=$("userInput");input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px"}
@@ -756,6 +984,7 @@ function clearChat(){
  if(!confirm("क्या आप पुरानी चैट हिस्ट्री मिटाकर नई चैट शुरू करना चाहते हैं?"))return;
  chatHistory=[];
  firstGreetingSpoken=false;
+ shuddhHindiRequested=false;
  try{localStorage.removeItem(HISTORY_KEY)}catch(e){}
  $("messages").replaceChildren();
  $("welcome").hidden=false;
@@ -779,16 +1008,29 @@ window.onNativePermission=(name,granted,message)=>{
  const text=message||((granted?"अनुमति मिल गई: ":"अनुमति नहीं मिली: ")+name);setStatus(text);toast(text);
  refreshPermissionStatus();
 };
+
+/* Android APK Native Speech Result Handler — हमेशा Always-On या Live मोड में काम करेगा */
 window.onNativeSpeechResult=text=>{
+ nativeVoiceLoopActive=false;
+ clearTimeout(nativeLoopWatchdog);
+ const spoken=String(text||"").trim();
  if(liveOn){
   liveRecActive=false;
-  if(text&&String(text).trim())liveAsk(String(text).trim());
+  clearTimeout(liveWatchdog);
+  if(spoken)liveAsk(spoken);
   else if(liveOn&&!liveBusy&&!liveMicOff)setTimeout(liveListen,350);
   return;
  }
- if(text&&String(text).trim()){$("userInput").value=String(text).trim();autoResizeInput();sendMessage()}
- else{setStatus("JARVIS सुन रहा है… सीधे बोलें");scheduleWakeRestart()}
+ if(spoken){
+  $("userInput").value=spoken;
+  autoResizeInput();
+  sendMessage();
+ }else{
+  setStatus("JARVIS सुन रहा है… सीधे बोलें");
+  scheduleWakeRestart();
+ }
 };
+
 window.onNativeWakeStatus=(enabled,message)=>{
  wakeEnabled=!!enabled;
  const wt=$("wakeToggle");if(wt)wt.checked=wakeEnabled;
@@ -798,8 +1040,7 @@ window.onNativeWakeWord=text=>{
  if(typeof text==="string"&&text.trim()){
   jvHandle(text);
  }else{
-  toast("JARVIS सुन रहा है… बोलिए");
-  if(window.Android&&typeof Android.startVoiceInput==="function")Android.startVoiceInput(currentLanguage==="mix"?"hi-IN":currentLanguage);
+  startNativeAlwaysOnLoop();
  }
 };
 window.onNativeDownloadResult=(success,message)=>{toast(message||(success?"APK डाउनलोड शुरू हुआ।":"APK डाउनलोड शुरू नहीं हुआ।"))};
@@ -828,8 +1069,17 @@ async function refreshPermissionStatus(){
  }catch(e){}
 }
 
+let nativeVoiceLoopActive=false;
+let nativeLoopWatchdog=null;
+
 function stopWakeRecognition(){
  clearTimeout(wakeRestartTimer);
+ clearTimeout(nativeLoopWatchdog);
+ nativeVoiceLoopActive=false;
+ if(window.Android){
+  try{if(typeof Android.stopWakeWord==="function")Android.stopWakeWord()}catch(e){}
+  try{if(typeof Android.stopVoiceInput==="function")Android.stopVoiceInput()}catch(e){}
+ }
  if(wakeRecognition){
   const old=wakeRecognition;
   wakeRecognition=null;
@@ -844,7 +1094,6 @@ function stopWakeWord(){
  localStorageSafeSet("jarvisWake","false");
  const wt=$("wakeToggle");if(wt)wt.checked=false;
  stopWakeRecognition();
- if(window.Android&&typeof Android.stopWakeWord==="function")Android.stopWakeWord();
  setStatus("Always-On बंद है · चैट मेमोरी सुरक्षित है");
 }
 
@@ -870,11 +1119,14 @@ document.addEventListener("visibilitychange",()=>{
 window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition()});
 
 (function init(){
- currentLanguage=localStorageSafeGet("jarvisLanguage","hi-IN");
+ currentLanguage=localStorageSafeGet("jarvisLanguage","mix");
+ voicePreset=localStorageSafeGet("jarvisVoicePreset","girl18");
+ customDeviceVoiceURI=localStorageSafeGet("jarvisCustomVoiceURI","");
  muted=localStorageSafeGet("jarvisMuted","false")==="true";
  if(window.Android&&typeof Android.setMuted==="function")Android.setMuted(muted);
  applyLocalProfile();
  loadChatHistory();
+ populateDeviceVoices();
  $("settingsSubtitle").textContent="JARVIS v"+APP_VERSION+" · स्मार्ट असिस्टेंट कंट्रोल";
  checkForUpdate(false);
  updateCheckTimer=setInterval(()=>{if(!document.hidden)checkForUpdate(false)},30*60*1000);
@@ -887,8 +1139,26 @@ let jvSpeaking=false,jvActive=true,camStream=null,camFacing="environment",camOpe
 function setRate(v){localStorageSafeSet("jarvisRate",v);$("rateVal").textContent=Number(v).toFixed(1)+"x"}
 function markSegs(){
  document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l===currentLanguage));
+ document.querySelectorAll("#voicePresetGrid .voice-opt").forEach(b=>b.classList.toggle("on",b.dataset.vp===voicePreset));
  const vr=$("voiceReplyToggle");if(vr)vr.checked=!muted;
  const wt=$("wakeToggle");if(wt)wt.checked=wakeEnabled;
+}
+function setVoicePreset(vp){
+ voicePreset=vp;
+ localStorageSafeSet("jarvisVoicePreset",vp);
+ markSegs();
+ testSelectedVoice();
+}
+function setCustomDeviceVoice(uri){
+ customDeviceVoiceURI=uri;
+ localStorageSafeSet("jarvisCustomVoiceURI",uri);
+ testSelectedVoice();
+}
+function testSelectedVoice(){
+ const sample=currentLanguage==="en-IN"
+  ?"Hey boss, this is my new voice."
+  :"हे बॉस, मेरी नई आवाज़ ऐसी सुनाई देगी।";
+ speakText(sample);
 }
 function setReplyMode(m){
  muted=m==="text";
@@ -900,12 +1170,70 @@ function setReplyMode(m){
 }
 function setLanguage(l){
  currentLanguage=l;
+ shuddhHindiRequested=(l==="hi-IN");
  localStorageSafeSet("jarvisLanguage",l);
  markSegs();
  toast("भाषा बदल दी गई।");
 }
 
-window.onNativeSpeechFinished=()=>{clearTimeout(nativeSpeakFallback);setTimeout(()=>{jvSpeaking=false;if(typeof activeSpeakEndCb==="function"){const cb=activeSpeakEndCb;activeSpeakEndCb=null;cb()}scheduleWakeRestart()},400)};
+/* Android APK + Browser दोनों के लिए यूनिफाइड Speak Engine (ताकि Android APK में भी 18 Girl / Male / Deep पिच व स्पीड काम करे) */
+function speakWithEngine(text,langCode,onDone){
+ const vp=getSelectedVoiceAndParams(langCode);
+
+ if(window.Android&&typeof Android.speak==="function"){
+  try{
+   if(typeof Android.setVoiceProfile==="function")Android.setVoiceProfile(voicePreset,vp.pitch,vp.rate);
+   if(typeof Android.setPitch==="function")Android.setPitch(vp.pitch);
+   if(typeof Android.setSpeechRate==="function")Android.setSpeechRate(vp.rate);
+   /* कुछ Android Bridges 2 या 4 पैरामीटर लेते हैं */
+   if(Android.speak.length>=4){
+    Android.speak(text,langCode,vp.pitch,vp.rate);
+   }else{
+    Android.speak(text,langCode);
+   }
+   clearTimeout(nativeSpeakFallback);
+   nativeSpeakFallback=setTimeout(onDone,Math.max(2400,text.length*80));
+   return;
+  }catch(e){
+   console.warn("Android.speak error, falling back to Web Speech:",e);
+  }
+ }
+
+ if(!window.speechSynthesis){onDone();return}
+ try{
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang=langCode;
+  if(vp.voice)u.voice=vp.voice;
+  u.rate=vp.rate;
+  u.pitch=vp.pitch;
+  let finished=false;
+  const safeFinish=()=>{
+   if(finished)return;
+   finished=true;
+   clearTimeout(webFallback);
+   onDone();
+  };
+  u.onend=safeFinish;
+  u.onerror=safeFinish;
+  const webFallback=setTimeout(safeFinish,Math.max(2600,text.length*85));
+  speechSynthesis.speak(u);
+ }catch(e){
+  onDone();
+ }
+}
+
+window.onNativeSpeechFinished=()=>{
+ clearTimeout(nativeSpeakFallback);
+ clearTimeout(liveSpeakTimer);
+ setTimeout(()=>{
+  jvSpeaking=false;
+  if(typeof activeSpeakEndCb==="function"){const cb=activeSpeakEndCb;activeSpeakEndCb=null;cb()}
+  if(liveDone){const f=liveDone;liveDone=null;f()}
+  else scheduleWakeRestart();
+ },350);
+};
+
 function speakText(text,onEndCb){
  if(typeof activeSpeakEndCb==="function"){try{activeSpeakEndCb()}catch(e){}}
  activeSpeakEndCb=typeof onEndCb==="function"?onEndCb:null;
@@ -914,33 +1242,32 @@ function speakText(text,onEndCb){
  if(!text){if(activeSpeakEndCb){const cb=activeSpeakEndCb;activeSpeakEndCb=null;cb()}return}
  jvSpeaking=true;
  stopWakeRecognition();
- const done=()=>{setTimeout(()=>{jvSpeaking=false;if(typeof activeSpeakEndCb==="function"){const cb=activeSpeakEndCb;activeSpeakEndCb=null;cb()}scheduleWakeRestart()},400)};
- if(window.Android&&typeof Android.speak==="function"){
-  try{Android.speak(text,currentLanguage==="mix"?"hi-IN":currentLanguage);clearTimeout(nativeSpeakFallback);nativeSpeakFallback=setTimeout(done,Math.max(2500,text.length*80))}
-  catch(e){done()}
-  return;
- }
- if(!window.speechSynthesis){done();return}
- speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(text);
- u.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
- const voice=getPreferredHindiVoice();if(voice&&/^hi([-_]|$)/i.test(voice.lang||""))u.voice=voice;
- u.rate=Number(localStorageSafeGet("jarvisRate","1"));u.pitch=1.05;
- u.onend=done;u.onerror=done;
- speechSynthesis.speak(u);
+ const done=()=>{
+  setTimeout(()=>{
+   jvSpeaking=false;
+   if(typeof activeSpeakEndCb==="function"){const cb=activeSpeakEndCb;activeSpeakEndCb=null;cb()}
+   scheduleWakeRestart();
+  },350);
+ };
+ const langCode=currentLanguage==="en-IN"?"en-IN":"hi-IN";
+ speakWithEngine(text,langCode,done);
 }
+
 function setSendBusy(b){const s=$("sendBtn");s.classList.toggle("busy",b);s.disabled=b}
 function showThinking(){$("welcome").hidden=true;const row=document.createElement("article");row.className="message assistant";const bub=document.createElement("div");bub.className="bubble";bub.innerHTML='JARVIS सोच रहा है<span class="loading-dots"><i></i><i></i><i></i></span>';row.appendChild(bub);$("messages").appendChild(row);$("chatScroll").scrollTop=$("chatScroll").scrollHeight;return row}
 
-/* AI को निर्देश: पूरी बातचीत में बात के हिसाब से स्वाभाविक रूप से 'हे बॉस' या 'हाँ बॉस' बोले, लेकिन 'आज क्या करना है?' बार-बार न दोहराए */
 function buildContextHistory(){
  const userName=localStorageSafeGet("jarvisName","").trim();
- const styleRule="निर्देश: यूज़र से बातचीत करते समय बात के हिसाब से स्वाभाविक रूप से 'हे बॉस' या 'हाँ बॉस' कहकर जवाब दो, लेकिन 'आज क्या करना है?' बार-बार मत दोहराओ। सीधे काम की बात का सटीक जवाब दो।"+(userName?" यूज़र का नाम "+userName+" है।":"");
+ const useShuddhHindi=(currentLanguage==="hi-IN"||shuddhHindiRequested);
+ const langRule=useShuddhHindi
+  ?"यूज़र ने अभी शुद्ध हिंदी में बात करने को कहा है, इसलिए स्पष्ट हिंदी में जवाब दो।"
+  :"सख्त निर्देश: कभी भी शुद्ध हिंदी या कठिन संस्कृत शब्दों (जैसे 'कृपया', 'सहायता', 'अवश्य', 'क्षमा करें', 'प्रतीक्षा') का इस्तेमाल मत करो! हमेशा दोस्तों जैसी आसान रोज़मर्रा की Hinglish (हिंदी + आसान English शब्दों का मिक्स, जैसे 'हाँ बॉस, बिल्कुल कर दूंगा', 'बताओ क्या करना है', 'ये लो लिंक') में बात करो। शुद्ध हिंदी तभी बोलना जब यूज़र खुद बोले।";
+ const ytRule=" ज़रूरी नियम: अगर यूज़र किसी YouTube वीडियो, गाने या चैनल का लिंक मांगे तो कभी भी अंदाज़े से नकली youtube.com/watch?v=... या youtu.be/... लिंक मत बनाओ, बल्कि हमेशा https://www.youtube.com/results?search_query=टॉपिक का असली सर्च लिंक दो।";
+ const styleRule=langRule+" बात के हिसाब से स्वाभाविक रूप से 'हे बॉस' या 'हाँ बॉस' कहकर जवाब दो, लेकिन 'आज क्या करना है?' बार-बार मत दोहराओ।"+ytRule+(userName?" यूज़र का नाम "+userName+" है।":"");
  const recent=chatHistory.slice(-20);
  return [{role:"user",text:styleRule},...recent];
 }
 
-/* बाद की सामान्य बातचीत में अगर AI गलती से 'आज क्या करना है' दोहराए तो हटा दें, और बात के हिसाब से 'हे बॉस' / 'हाँ बॉस' रखें */
 function formatConversationReply(rawReply){
  let text=String(rawReply||"").trim();
  if(!text)return text;
@@ -957,12 +1284,13 @@ async function sendMessage(){
   if(!message&&!files.length)return;
   if(files.length){toast("फोटो/फाइल विश्लेषण अभी Worker में चालू नहीं है। कृपया पहले अटैचमेंट हटाएँ और टेक्स्ट सवाल भेजें।");return;}
 
+  detectLanguagePreferenceFromMessage(message);
+
   isSending=true;setSendBusy(true);stopWakeRecognition();
   input.value="";autoResizeInput();
   addMessage(message,"user");
   selectedAttachments=[];renderAttachments();
 
-  /* 1. जब पहली बार "हाय" या "हे Jarvis" भेजा जाए तो एक बार बोलेगा: "हे बॉस, आज क्या करना है?" */
   if(!firstGreetingSpoken && isGreetingMessage(message)){
    firstGreetingSpoken=true;
    const firstReply="हे बॉस, आज क्या करना है?";
@@ -977,10 +1305,8 @@ async function sendMessage(){
    return;
   }
 
-  /* पहली बार के बाद अब सामान्य बातचीत चालू हो गई है */
   firstGreetingSpoken=true;
 
-  /* 2. पूरी बातचीत में बात के हिसाब से "हे बॉस" / "हाँ बॉस" के साथ जवाब देगा */
   setStatus("JARVIS से संपर्क हो रहा है…");
   const hist=buildContextHistory();
   chatHistory.push({role:"user",text:message});
@@ -990,17 +1316,18 @@ async function sendMessage(){
   const timeout=setTimeout(()=>ctrl.abort(),25000);
   let reply="",mode="";
   try{
-   const response=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language:currentLanguage,history:hist}),signal:ctrl.signal,cache:"no-store"});
+   const apiLang=(currentLanguage==="hi-IN"||shuddhHindiRequested)?"hi-IN":"mix";
+   const response=await fetch(AI_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language:apiLang,history:hist}),signal:ctrl.signal,cache:"no-store"});
    const raw=await response.text();let data;
    try{data=JSON.parse(raw)}catch(_){throw new Error("Worker का जवाब JSON नहीं है (HTTP "+response.status+")")}
    if(!response.ok||data.success===false)throw new Error(data.error||data.message||("Worker HTTP "+response.status));
    reply=data.reply||data.response||data.text||"";
    if(typeof reply!=="string"||!reply.trim())throw new Error("AI से खाली जवाब मिला।");
-   reply=formatConversationReply(reply);
+   reply=fixReplyLinksForUserQuery(formatConversationReply(reply),message);
    mode="ऑनलाइन";
   }catch(error){
    console.error("JARVIS OpenRouter Worker request failed:",error);
-   reply="हाँ बॉस, कनेक्शन में समस्या है: "+String(error.message||"अज्ञात नेटवर्क त्रुटि");
+   reply="हाँ बॉस, कनेक्शन में थोड़ी दिक्कत आ रही है: "+String(error.message||"Network error");
    setStatus(error.name==="AbortError"?"Worker timeout · फिर कोशिश करें":"कनेक्शन असफल · "+String(error.message||"Network error"));
   }finally{clearTimeout(timeout)}
   think.remove();
@@ -1019,7 +1346,7 @@ async function sendMessage(){
   }
 }
 
-/* कैमरा ऑन-ऑफ फ्लिकर फिक्स */
+/* Android APK + Browser दोनों में स्टेबल कैमरा ओपनर (बिना ऑन-ऑफ फ्लिकर के) */
 async function openCamera(){
  if(camOpening)return;
  camOpening=true;
@@ -1038,19 +1365,26 @@ async function openCamera(){
     return;
    }
   }
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("no camera api");
-  const stream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:{ideal:camFacing},width:{ideal:1280},height:{ideal:720}},
-   audio:false
-  });
-  camStream=stream;
-  const video=$("camVideo");
-  video.srcObject=stream;
-  $("camBox").hidden=false;
-  try{await video.play()}catch(e){}
+  /* Android WebView में अगर getUserMedia उपलब्ध है तो पहले वो चलाएँ, वरना सीधे नेटिव कैमरा पिकर खोलें */
+  if(navigator.mediaDevices&&typeof navigator.mediaDevices.getUserMedia==="function"){
+   const stream=await navigator.mediaDevices.getUserMedia({
+    video:{facingMode:{ideal:camFacing}},
+    audio:false
+   });
+   camStream=stream;
+   const video=$("camVideo");
+   video.srcObject=stream;
+   $("camBox").hidden=false;
+   try{await video.play()}catch(e){}
+  }else{
+   throw new Error("no web camera api");
+  }
  }catch(e){
-  console.warn(e);
+  console.warn("Web camera fallback to native input:",e);
   closeCamera();
+  if(window.Android&&typeof Android.openCamera==="function"){
+   try{Android.openCamera();camOpening=false;return}catch(err){}
+  }
   const i=$("cameraFileInput");i.value="";i.click();
  }finally{
   camOpening=false;
@@ -1099,7 +1433,7 @@ async function requestCamera(){
  }catch(e){toast("कैमरा नहीं खुला: "+e.message)}
 }
 
-/* Always-On चैट वॉइस */
+/* Always-On चैट वॉइस — Android APK और Browser दोनों के लिए */
 function jvHandle(t){
  const s=String(t||"").trim();
  if(!s)return;
@@ -1114,17 +1448,36 @@ function jvHandle(t){
  sendMessage();
 }
 
+function startNativeAlwaysOnLoop(){
+ if(!wakeEnabled||document.hidden||isSending||jvSpeaking||liveOn||!$("camBox").hidden)return;
+ if(!window.Android)return;
+ const langCode=currentLanguage==="en-IN"?"en-IN":"hi-IN";
+ setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
+ /* अगर APK में बैकग्राउंड WakeWord है तो वो चलाएँ, वरना सीधे continuous voice input लूप चलाएँ */
+ if(typeof Android.startWakeWord==="function"){
+  try{Android.startWakeWord()}catch(e){}
+ }else if(typeof Android.startVoiceInput==="function"&&!nativeVoiceLoopActive){
+  nativeVoiceLoopActive=true;
+  try{Android.startVoiceInput(langCode)}catch(e){nativeVoiceLoopActive=false}
+  clearTimeout(nativeLoopWatchdog);
+  nativeLoopWatchdog=setTimeout(()=>{
+   nativeVoiceLoopActive=false;
+   if(wakeEnabled&&!isSending&&!jvSpeaking&&!liveOn)startNativeAlwaysOnLoop();
+  },14000);
+ }
+}
+
 function jvStartWake(){
  if(!wakeEnabled||document.hidden||wakeRecognition||isSending||jvSpeaking||liveOn||!$("camBox").hidden)return;
- if(window.Android&&typeof Android.startWakeWord==="function"){
-  try{Android.startWakeWord()}catch(e){}
+ if(window.Android){
+  startNativeAlwaysOnLoop();
   return;
  }
  const SR=speechApi();
  if(!SR)return;
  const r=new SR();
  wakeRecognition=r;
- r.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
+ r.lang=currentLanguage==="en-IN"?"en-IN":"hi-IN";
  r.continuous=true;
  r.interimResults=false;
  r.maxAlternatives=1;
@@ -1169,7 +1522,7 @@ function scheduleWakeRestart(){
  if(!wakeEnabled||isSending||jvSpeaking||liveOn||document.hidden||!$("camBox").hidden)return;
  clearTimeout(wakeRestartTimer);
  wakeRestartTimer=setTimeout(()=>{
-  if(window.Android&&typeof Android.startWakeWord==="function")Android.startWakeWord();
+  if(window.Android)startNativeAlwaysOnLoop();
   else jvStartWake();
  },350);
 }
@@ -1192,24 +1545,23 @@ function toggleWakeWord(forceState){
  markSegs();
  if(wakeEnabled){
   setTimeout(()=>{
-   if(window.Android&&typeof Android.startWakeWord==="function")Android.startWakeWord();
+   if(window.Android)startNativeAlwaysOnLoop();
    else jvStartWake();
-  },400);
+  },450);
  }
 })();
 </script>
 
 <script>
-/* लाइव कन्वर्सेशन मोड */
+/* लाइव कन्वर्सेशन मोड — Android APK और Browser दोनों में 100% काम करने वाला */
 let liveOn=false,liveBusy=false,liveMicOff=false,liveRec=null,liveRecActive=false,liveDone=null,liveHearT=0,liveWatchdog=null,liveSpeakTimer=null;
 
 function liveSet(s,t){$("live").dataset.s=s;$("liveState").textContent=t}
 function liveCan(){return !!(speechApi()||(window.Android&&typeof Android.startVoiceInput==="function"))}
 
 function liveOpen(){
- if(!liveCan()){toast("इस ब्राउज़र/ऐप में आवाज़ पहचान उपलब्ध नहीं है। क्रोम में खोलें।");return}
+ if(!liveCan()){toast("आवाज़ पहचान उपलब्ध नहीं है। माइक्रोफोन परमिशन Allow करें।");return}
  stopWakeRecognition();
- if(window.Android&&typeof Android.stopWakeWord==="function"){try{Android.stopWakeWord()}catch(e){}}
  if(window.speechSynthesis)speechSynthesis.cancel();
  liveStopRec();
 
@@ -1219,7 +1571,12 @@ function liveOpen(){
  $("live").hidden=false;
  $("liveMic").classList.remove("off");
  $("liveText").textContent="";
- liveListen();
+ /* Android APK में माइक परमिशन पहले से सुनिश्चित करें ताकि लाइव मोड रुके नहीं */
+ if(window.Android&&typeof Android.requestMicrophonePermission==="function"){
+  nativePermissionRequest("microphone").then(()=>{if(liveOn)liveListen()}).catch(()=>{if(liveOn)liveListen()});
+ }else{
+  liveListen();
+ }
 }
 
 function liveStop(){
@@ -1240,10 +1597,11 @@ function liveListen(){
  liveSet("l","सुन रहा हूँ… बोलिए");
  clearTimeout(liveWatchdog);
 
+ /* 1. Android APK Native Bridge */
  if(window.Android&&typeof Android.startVoiceInput==="function"){
   liveRecActive=true;
   try{
-   Android.startVoiceInput(currentLanguage==="mix"?"hi-IN":currentLanguage);
+   Android.startVoiceInput(currentLanguage==="en-IN"?"en-IN":"hi-IN");
   }catch(e){
    liveRecActive=false;
    setTimeout(liveListen,600);
@@ -1257,6 +1615,7 @@ function liveListen(){
   return;
  }
 
+ /* 2. Browser / WebView SpeechRecognition */
  const SR=speechApi();
  if(!SR)return;
  liveStopRec();
@@ -1264,7 +1623,7 @@ function liveListen(){
  liveRec=r;
  liveRecActive=true;
  let got=false;
- r.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
+ r.lang=currentLanguage==="en-IN"?"en-IN":"hi-IN";
  r.continuous=false;
  r.interimResults=true;
  r.maxAlternatives=1;
@@ -1317,6 +1676,7 @@ function liveListen(){
 
 async function liveAsk(text){
  if(!liveOn)return;
+ detectLanguagePreferenceFromMessage(text);
  liveBusy=true;
  clearTimeout(liveWatchdog);
  liveStopRec();
@@ -1324,7 +1684,6 @@ async function liveAsk(text){
  $("liveText").textContent="आप: "+text;
  addMessage(text,"user");
 
- /* पहली बार हाय / हे Jarvis बोलने पर एक बार बोलेगा: "हे बॉस, आज क्या करना है?" */
  if(!firstGreetingSpoken && isGreetingMessage(text)){
   firstGreetingSpoken=true;
   const firstReply="हे बॉस, आज क्या करना है?";
@@ -1346,20 +1705,21 @@ async function liveAsk(text){
  let reply="";
  const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),25000);
  try{
+  const apiLang=(currentLanguage==="hi-IN"||shuddhHindiRequested)?"hi-IN":"mix";
   const r=await fetch(AI_API_URL,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message:text,language:currentLanguage,history:hist}),
+   body:JSON.stringify({message:text,language:apiLang,history:hist}),
    signal:ctrl.signal,
    cache:"no-store"
   });
   const d=JSON.parse(await r.text());
   reply=d.reply||d.response||d.text;
   if(!r.ok||d.success===false||typeof reply!=="string"||!reply.trim())throw new Error(d.error||("HTTP "+r.status));
-  reply=formatConversationReply(reply);
+  reply=fixReplyLinksForUserQuery(formatConversationReply(reply),text);
  }catch(e){
   console.warn(e);
-  reply="हाँ बॉस, कनेक्शन में समस्या है। एक बार फिर बोलिए।";
+  reply="हाँ बॉस, कनेक्शन में थोड़ी दिक्कत आ रही है। एक बार फिर बोलिए।";
  }
  clearTimeout(to);
  if(!liveOn)return;
@@ -1390,26 +1750,9 @@ function liveSpeak(text){
  const clean=cleanSpeechText(text);
  if(!clean){done();return}
 
- if(window.Android&&typeof Android.speak==="function"){
-  try{
-   Android.speak(clean,currentLanguage==="mix"?"hi-IN":currentLanguage);
-   liveSpeakTimer=setTimeout(()=>{if(liveDone===done)done()},Math.max(2500,clean.length*85));
-  }catch(e){done()}
-  return;
- }
-
- if(!window.speechSynthesis){done();return}
- speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(clean);
- u.lang=currentLanguage==="mix"?"hi-IN":currentLanguage;
- const v=getPreferredHindiVoice();
- if(v&&/^hi([-_]|$)/i.test(v.lang||""))u.voice=v;
- u.rate=Number(localStorageSafeGet("jarvisRate","1"));
- u.pitch=1.05;
- u.onend=()=>{if(liveDone===done)done()};
- u.onerror=()=>{if(liveDone===done)done()};
+ const langCode=currentLanguage==="en-IN"?"en-IN":"hi-IN";
  liveSpeakTimer=setTimeout(()=>{if(liveDone===done)done()},Math.max(3000,clean.length*90));
- speechSynthesis.speak(u);
+ speakWithEngine(clean,langCode,()=>{if(liveDone===done)done()});
 }
 
 function liveTapOrb(){
@@ -1433,24 +1776,6 @@ function liveToggleMic(){
  }
 }
 
-const _nsr=window.onNativeSpeechResult,_nsf=window.onNativeSpeechFinished;
-window.onNativeSpeechResult=t=>{
- if(liveOn){
-  liveRecActive=false;
-  clearTimeout(liveWatchdog);
-  if(t&&String(t).trim())liveAsk(String(t).trim());
-  else if(!liveBusy&&!liveMicOff)setTimeout(liveListen,350);
- }else if(_nsr)_nsr(t);
-};
-window.onNativeSpeechFinished=()=>{
- if(liveDone){
-  clearTimeout(nativeSpeakFallback);
-  clearTimeout(liveSpeakTimer);
-  const f=liveDone;
-  liveDone=null;
-  f();
- }else if(_nsf)_nsf();
-};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&liveOn)liveStop()});
 </script>
 
@@ -1483,7 +1808,9 @@ function openAttachmentPicker(kind){
 }
 window.onNativeSpeechError=c=>{
  liveRecActive=false;
+ nativeVoiceLoopActive=false;
  clearTimeout(liveWatchdog);
+ clearTimeout(nativeLoopWatchdog);
  if(c==="no-speech"||c==="7"||c==="6"){
   if(liveOn&&!liveBusy&&!liveMicOff)setTimeout(liveListen,350);
   else scheduleWakeRestart();
