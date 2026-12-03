@@ -244,8 +244,8 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <input id="documentFileInput" type="file" accept="*/*" multiple class="vh" onchange="handlePickedFiles(this.files,this)">
 <div class="attach-menu" id="attachMenu" hidden role="menu" aria-label="Attach options">
  <button class="attach-option" type="button" onclick="openAttachmentPicker('camera')"><span class="attach-icon"><svg class="ic"><use href="#i-cam"/></svg></span>Camera</button>
- <label for="galleryFileInput" class="attach-option" onclick="openNativeGalleryOrLabel(event)"><span class="attach-icon"><svg class="ic"><use href="#i-img"/></svg></span>Gallery</label>
- <label for="documentFileInput" class="attach-option" onclick="openNativeFilesOrLabel(event)"><span class="attach-icon"><svg class="ic"><use href="#i-file"/></svg></span>Files</label>
+ <button class="attach-option" type="button" onclick="openAttachmentPicker('gallery')"><span class="attach-icon"><svg class="ic"><use href="#i-img"/></svg></span>Gallery</button>
+ <button class="attach-option" type="button" onclick="openAttachmentPicker('files')"><span class="attach-icon"><svg class="ic"><use href="#i-file"/></svg></span>Files</button>
 </div>
 
 <!-- Modern Upgraded Settings Modal -->
