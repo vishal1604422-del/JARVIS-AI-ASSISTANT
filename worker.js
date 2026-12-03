@@ -1,5 +1,5 @@
-
-const MODEL = "openai/gpt-oss-120b:nitro";
+const TEXT_MODEL = "openai/gpt-oss-120b:nitro";
+const VISION_MODEL = "google/gemini-2.0-flash-001";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -18,7 +18,7 @@ function json(data, status = 200) {
   });
 }
 
-function makeHistory(raw, message) {
+function makeHistory(raw, userContent) {
   const items = [];
 
   if (Array.isArray(raw)) {
@@ -26,7 +26,6 @@ function makeHistory(raw, message) {
       if (!item || typeof item !== "object") continue;
 
       let role = item.role;
-
       if (role === "assistant" || role === "model") {
         role = "assistant";
       } else if (role !== "user") {
@@ -42,8 +41,7 @@ function makeHistory(raw, message) {
   }
 
   const last = items[items.length - 1];
-
-  if (last?.role === "user" && last.content === message) {
+  if (last?.role === "user" && typeof userContent === "string" && last.content === userContent) {
     items.pop();
   }
 
@@ -52,127 +50,123 @@ function makeHistory(raw, message) {
   }
 
   const merged = [];
-
   for (const item of items) {
     const previous = merged[merged.length - 1];
-
-    if (previous && previous.role === item.role) {
+    if (previous && previous.role === item.role && typeof previous.content === "string") {
       previous.content += "\n" + item.content;
     } else {
       merged.push({ ...item });
     }
   }
 
-  merged.push({ role: "user", content: message });
-
+  merged.push({ role: "user", content: userContent });
   return merged.slice(-12);
 }
 
 export default {
   async fetch(request, env) {
-
     if (request.method === "OPTIONS") {
-      return new Response(null, {
-        status: 204,
-        headers: CORS_HEADERS
-      });
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
     if (request.method === "GET") {
       return json({
         success: true,
-        message: "JARVIS OpenRouter Worker is running",
+        message: "JARVIS OpenRouter Worker is running (Text + Vision + Files + APK)",
         provider: "OpenRouter",
-        model: MODEL
+        textModel: TEXT_MODEL,
+        visionModel: VISION_MODEL
       });
     }
 
     if (request.method !== "POST") {
-      return json({
-        success: false,
-        error: "Method not allowed"
-      }, 405);
+      return json({ success: false, error: "Method not allowed" }, 405);
     }
 
     if (!env.OPENROUTER_API_KEY) {
-      return json({
-        success: false,
-        error: "OPENROUTER_API_KEY is not configured"
-      }, 500);
+      return json({ success: false, error: "OPENROUTER_API_KEY is not configured" }, 500);
     }
 
     try {
       let body;
-
       try {
         body = await request.json();
       } catch {
-        return json({
-          success: false,
-          error: "Invalid JSON"
-        }, 400);
+        return json({ success: false, error: "Invalid JSON" }, 400);
       }
 
       const message = String(body.message || "").trim();
+      const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0, 4) : [];
 
-      if (!message) {
-        return json({
-          success: false,
-          error: "Message required"
-        }, 400);
+      if (!message && !attachments.length) {
+        return json({ success: false, error: "Message or attachment required" }, 400);
       }
 
-      const history = makeHistory(
-        body.history,
-        message.slice(0, 10000)
-      );
+      let hasMedia = false;
+      let combinedText = message || "इस फ़ाइल या फ़ोटो को ध्यान से देखकर विस्तार से समझाओ।";
+      const contentParts = [];
+
+      for (const att of attachments) {
+        if (!att || typeof att !== "object") continue;
+        const name = String(att.name || "file").slice(0, 120);
+
+        if (typeof att.textContent === "string" && att.textContent.trim()) {
+          combinedText += `\n\n--- फ़ाइल: ${name} ---\n${att.textContent.slice(0, 25000)}`;
+        } else if (typeof att.dataUrl === "string" && att.dataUrl.startsWith("data:")) {
+          hasMedia = true;
+          contentParts.push({
+            type: "image_url",
+            image_url: { url: att.dataUrl }
+          });
+        }
+      }
+
+      let finalUserContent;
+      if (hasMedia) {
+        finalUserContent = [
+          { type: "text", text: combinedText.slice(0, 30000) },
+          ...contentParts
+        ];
+      } else {
+        finalUserContent = combinedText.slice(0, 30000);
+      }
+
+      const selectedModel = hasMedia ? VISION_MODEL : TEXT_MODEL;
+      const history = makeHistory(body.history, finalUserContent);
 
       const controller = new AbortController();
-      const timeout = setTimeout(
-        () => controller.abort(),
-        25000
-      );
+      const timeout = setTimeout(() => controller.abort(), 35000);
 
       let response;
-
       try {
-        response = await fetch(
-          "https://openrouter.ai/api/v1/chat/completions",
-          {
-            method: "POST",
-            signal: controller.signal,
-            headers: {
-              "Authorization": `Bearer ${env.OPENROUTER_API_KEY}`,
-              "Content-Type": "application/json",
-              "HTTP-Referer": "https://jarvis-ai-assistant",
-              "X-Title": "JARVIS AI Assistant"
-            },
-            body: JSON.stringify({
-              model: MODEL,
-              messages: [
-                {
-                  role: "system",
-                  content:
-                    "You are JARVIS, an intelligent and helpful personal AI assistant. " +
-                    "Understand the user's intent carefully. " +
-                    "Reply naturally in the user's language, especially Hindi and English. " +
-                    "Give accurate, direct and useful answers. " +
-                    "Avoid unnecessary introductions and repetition. " +
-                    "If you are unsure about a fact, say so instead of inventing it. " +
-                    "Keep simple answers short and explain complex topics clearly."
-                },
-                ...history
-              ],
-              temperature: 0.3,
-              max_tokens: 700,
-              stream: false,
-              provider: {
-                sort: "latency",
-                allow_fallbacks: true
-              }
-            })
-          }
-        );
+        response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "Authorization": `Bearer ${env.OPENROUTER_API_KEY}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://jarvis-ai-assistant",
+            "X-Title": "JARVIS AI Assistant"
+          },
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: [
+              {
+                role: "system",
+                content:
+                  "You are JARVIS, an intelligent and helpful personal AI assistant. " +
+                  "Understand the user's intent carefully. " +
+                  "Reply naturally in the user's language, especially Hinglish, Hindi and English. " +
+                  "When images, PDFs, APKs or files are attached, analyze them accurately and clearly. " +
+                  "Give accurate, direct and useful answers."
+              },
+              ...history
+            ],
+            temperature: 0.4,
+            max_tokens: 1000,
+            stream: false
+          })
+        });
       } finally {
         clearTimeout(timeout);
       }
@@ -180,8 +174,6 @@ export default {
       const data = await response.json();
 
       if (!response.ok) {
-        console.log("OpenRouter error:", response.status);
-
         return json({
           success: false,
           error: "OpenRouter request failed",
@@ -191,29 +183,21 @@ export default {
       }
 
       const reply = data.choices?.[0]?.message?.content;
-
       if (!reply || !String(reply).trim()) {
-        return json({
-          success: false,
-          error: "AI returned an empty response"
-        }, 502);
+        return json({ success: false, error: "AI returned an empty response" }, 502);
       }
 
       return json({
         success: true,
         reply: String(reply).trim(),
         provider: "OpenRouter",
-        model: data.model || MODEL
+        model: data.model || selectedModel
       });
 
     } catch (error) {
-      console.log("JARVIS error:", error.message);
-
       return json({
         success: false,
-        error: error.name === "AbortError"
-          ? "AI response timed out"
-          : "AI connection failed",
+        error: error.name === "AbortError" ? "AI response timed out" : "AI connection failed",
         details: error.message
       }, 500);
     }
