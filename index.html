@@ -1825,5 +1825,19 @@ function liveStopRec(){
  if(liveRec){const r=liveRec;liveRec=null;r.onend=null;r.onerror=null;r.onresult=null;try{r.abort()}catch(e){}}
 }
 </script>
+ <script>
+  document.addEventListener("click", function (e) {
+    const link = e.target.closest("a");
+    if (!link || !link.href) return;
+
+    if (link.href.includes("youtube.com") || link.href.includes("youtu.be")) {
+      e.preventDefault();
+      // https:// हटाकर सही Android Intent फॉर्मेट बनाएं
+      const cleanPath = link.href.replace(/^https?:\/\//i, "");
+      window.location.href = `intent://${cleanPath}#Intent;scheme=https;package=com.google.android.youtube;end`;
+    }
+  });
+ </script>
+ 
 </body>
 </html>
