@@ -1306,7 +1306,7 @@ function formatConversationReply(rawReply){
 }
 
 /* इमेज, टेक्स्ट फ़ाइल, PDF और APK (ZIP स्ट्रक्चर) को प्रोसेस करने वाले हेल्पर्स */
-function compressImageToDataUrl(file,maxDim=1280,quality=0.82){
+function compressImageToDataUrl(file,maxDim=720,quality=0.65){
  return new Promise((resolve,reject)=>{
   const reader=new FileReader();
   reader.onload=()=>{
