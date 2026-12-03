@@ -1942,16 +1942,32 @@ window.onNativeFileEnd=id=>{const f=_nf[id];delete _nf[id];if(f)handlePickedFile
 window.onNativeFileError=m=>toast(m==="big"?"फ़ाइल 50 MB से बड़ी है।":"फ़ाइल नहीं खुल सकी।");
 
 function openNativeGalleryOrLabel(e){
+ if(e){e.preventDefault();e.stopPropagation();}
  closeAttachMenu();
+ stopWakeRecognition();
  const inp=$("galleryFileInput");inp.value="";
+ if(window.Android&&typeof Android.pickFile==="function"){
+  try{Android.pickFile("gallery");return;}catch(err){console.warn(err);}
+ }
+ inp.click();
 }
 function openNativeFilesOrLabel(e){
+ if(e){e.preventDefault();e.stopPropagation();}
  closeAttachMenu();
+ stopWakeRecognition();
  const inp=$("documentFileInput");inp.value="";
+ if(window.Android&&typeof Android.pickFile==="function"){
+  try{Android.pickFile("files");return;}catch(err){console.warn(err);}
+ }
+ inp.click();
 }
 function openAttachmentPicker(kind){
  closeAttachMenu();
- if(kind==="camera"){openCamera();return}
+ stopWakeRecognition();
+ if(kind==="camera"){openCamera();return;}
+ if(window.Android&&typeof Android.pickFile==="function"){
+  try{Android.pickFile(kind);return;}catch(e){console.warn(e);}
+ }
  const i=$(kind==="gallery"?"galleryFileInput":"documentFileInput");i.value="";i.click();
 }
 window.onNativeSpeechError=c=>{
