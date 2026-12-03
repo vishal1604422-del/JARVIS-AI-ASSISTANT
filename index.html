@@ -1830,14 +1830,32 @@ function liveStopRec(){
     const link = e.target.closest("a");
     if (!link || !link.href) return;
 
-    if (link.href.includes("youtube.com") || link.href.includes("youtu.be")) {
-      e.preventDefault();
-      // https:// हटाकर सही Android Intent फॉर्मेट बनाएं
-      const cleanPath = link.href.replace(/^https?:\/\//i, "");
-      window.location.href = `intent://${cleanPath}#Intent;scheme=https;package=com.google.android.youtube;end`;
+    // Check karein ki link YouTube ka hai ya nahi
+    const ytMatch = link.href.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    
+    if (ytMatch && ytMatch[1]) {
+      e.preventDefault(); // APK ko bahar intent:// par jaane se rokein
+      e.stopPropagation();
+      const videoId = ytMatch[1];
+
+      // Agar pehle se player khula hai to dobara na banayein
+      if (link.parentElement.querySelector(".yt-embed-box")) return;
+
+      const iframe = document.createElement("iframe");
+      iframe.className = "yt-embed-box";
+      iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+      iframe.style.width = "100%";
+      iframe.style.height = "210px";
+      iframe.style.border = "none";
+      iframe.style.borderRadius = "12px";
+      iframe.style.marginTop = "10px";
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+      iframe.allowFullscreen = true;
+
+      link.insertAdjacentElement("afterend", iframe);
     }
-  });
- </script>
- 
+  }, true);
+</script>
+
 </body>
 </html>
