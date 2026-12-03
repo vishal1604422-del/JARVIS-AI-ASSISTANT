@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
     }
 
     private void permResult(String name, boolean ok) {
-        js("window.onNativePermission&&window.onNativePermission(" + JSONObject.quote(name) + "," + ok + ","")");
+        js("window.onNativePermission&&window.onNativePermission(" + JSONObject.quote(name) + "," + ok + "," + JSONObject.quote("") + ")");
     }
 
     private void startStt(String lang) {
@@ -214,8 +214,8 @@ public class MainActivity extends Activity {
                 if (off == 0) break;
                 total += off;
                 if (total > MAX_FILE) { js("window.onNativeFileError&&window.onNativeFileError('big')"); return; }
-                js("window.onNativeFileChunk&&window.onNativeFileChunk(" + JSONObject.quote(id) + ",""
-                        + Base64.encodeToString(buf, 0, off, Base64.NO_WRAP) + "")");
+                String b64 = Base64.encodeToString(buf, 0, off, Base64.NO_WRAP);
+                js("window.onNativeFileChunk&&window.onNativeFileChunk(" + JSONObject.quote(id) + "," + JSONObject.quote(b64) + ")");
                 if (off < buf.length) break;
             }
             js("window.onNativeFileEnd&&window.onNativeFileEnd(" + JSONObject.quote(id) + ")");
@@ -352,4 +352,4 @@ public class MainActivity extends Activity {
         if (web != null) web.destroy();
         super.onDestroy();
     }
-}
+                        }
