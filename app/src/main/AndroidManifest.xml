@@ -17,6 +17,7 @@
     <application
         android:allowBackup="true"
         android:label="JARVIS AI"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true">
@@ -24,6 +25,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
