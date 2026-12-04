@@ -522,7 +522,7 @@ function buildRealImageSearchUrl(userQuery){
 function fixReplyLinksForUserQuery(rawReply,userQuery,hasMedia){
  let reply=sanitizeYouTubeAndWebUrls(rawReply);
  const qStr=String(userQuery||"");
- const asksYouTube=/youtube|you\s*tube|यूट्यूब|यू\s*ट्यूब|वीडियो|video|song|songs|gaana|गाना|bhajan|भजन|chalisa|चालीसा|reel|shorts|chalao|चलाओ|sunao|सुनाओ/i.test(qStr)&&!/(?:kaise|how\s+to|कैसे)/i.test(qStr);
+ const asksYouTube=/youtube|you\s*tube|यूट्यूब|यू\s*ट्यूब|वीडियो|video|song|songs|gaana|गाना|bhajan|भजन|chalisa|चालीसा|reel|shorts|link|लिंक|channel|चैनल|chalao|चलाओ|sunao|सुनाओ/i.test(qStr)&&!/(?:kaise|how\s+to|कैसे)/i.test(qStr);
  const hasFakeWatch=/https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)[A-Za-z0-9_-]{6,}/i.test(reply);
  if(asksYouTube){
   const realYtUrl=buildRealYouTubeSearchUrl(qStr);
