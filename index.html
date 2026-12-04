@@ -172,6 +172,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
 @media(min-width:700px){.chat-scroll{padding-left:24px;padding-right:24px}.composer-area{padding-left:24px;padding-right:24px}.modal-backdrop{align-items:center}.modal{border-radius:24px}}
 @media(max-height:560px){.topbar{height:44px;min-height:44px}.welcome{padding:10px}.welcome-mark{width:42px;height:42px}.welcome h1{font-size:23px}.composer-area{padding-top:5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.media-card{margin-top:10px;border:1px solid #2e2e2e;border-radius:16px;background:#141414;padding:10px;display:flex;flex-direction:column;gap:8px;max-width:min(100%,420px)}
+.media-card img,.media-card video{width:100%;border-radius:12px;display:block;max-height:380px;object-fit:contain;background:#0a0a0a}
+.media-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.media-dl{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;border:1px solid #3a3a3a;background:#222;color:#f5f5f5;font-size:12px;font-weight:600;text-decoration:none}
+.media-dl:active{background:#333}
 </style>
 </head>
 <body>
@@ -796,7 +802,7 @@ function renderAttachments(){
  return svg;
 }
 
-function renderMessageBubble(text,type,scroll=true){
+function renderMessageBubble(text,type,scroll=true,media=null){
  $("welcome").hidden=true;
  const row=document.createElement("article");row.className="message "+type;
  const bubble=document.createElement("div");bubble.className="bubble";
@@ -845,13 +851,126 @@ function renderMessageBubble(text,type,scroll=true){
   tools.append(copy,divider,listen);
   row.appendChild(tools);
  }
+ if(media)attachMediaCard(row,media);
  $("messages").appendChild(row);
  if(scroll)$("chatScroll").scrollTop=$("chatScroll").scrollHeight;
 }
 
-function addMessage(text,type){
- renderMessageBubble(text,type,true);
+function addMessage(text,type,media){
+ renderMessageBubble(text,type,true,media);
+}
+
+function attachMediaCard(row,media){
+ if(!media)return;
+ const card=document.createElement("div");
+ card.className="media-card";
+
+ if(media.image){
+  const img=document.createElement("img");
+  img.src=media.image;
+  img.alt="JARVIS Photo";
+  card.appendChild(img);
+  const actions=document.createElement("div");
+  actions.className="media-actions";
+  const dl=document.createElement("a");
+  dl.className="media-dl";
+  dl.href=media.image;
+  dl.download="jarvis-photo-"+Date.now()+".png";
+  dl.textContent="फोटो डाउनलोड करें";
+  actions.appendChild(dl);
+  card.appendChild(actions);
  }
+
+ if(media.pdfDataUrl){
+  const actions=document.createElement("div");
+  actions.className="media-actions";
+  const label=document.createElement("span");
+  label.style.fontSize="12.5px";
+  label.style.color="#d4d4d8";
+  label.textContent="📄 "+(media.pdfFilename||"jarvis-document.pdf");
+  const dl=document.createElement("a");
+  dl.className="media-dl";
+  dl.href=media.pdfDataUrl;
+  dl.download=media.pdfFilename||"jarvis-document.pdf";
+  dl.textContent="PDF डाउनलोड करें";
+  actions.append(label,dl);
+  card.appendChild(actions);
+ }
+
+ if(media.videoUrl){
+  const vid=document.createElement("video");
+  vid.src=media.videoUrl;
+  vid.controls=true;
+  vid.playsInline=true;
+  card.appendChild(vid);
+  const actions=document.createElement("div");
+  actions.className="media-actions";
+  const dl=document.createElement("a");
+  dl.className="media-dl";
+  dl.href=media.videoUrl;
+  dl.target="_blank";
+  dl.rel="noopener noreferrer";
+  dl.textContent="वीडियो खोलें / डाउनलोड";
+  actions.appendChild(dl);
+  card.appendChild(actions);
+ }else if(media.videoJobId||media.videoPollingUrl){
+  const statusEl=document.createElement("div");
+  statusEl.style.fontSize="12.5px";
+  statusEl.style.color="#a3a3a3";
+  statusEl.textContent="🎬 वीडियो बन रही है... कृपया प्रतीक्षा करें";
+  card.appendChild(statusEl);
+  pollVideoInBackground(media.videoJobId,media.videoPollingUrl,card,statusEl);
+ }
+
+ if(card.childNodes.length>0){
+  row.appendChild(card);
+  $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
+ }
+}
+
+async function pollVideoInBackground(jobId,pollingUrl,card,statusEl){
+ for(let attempt=0;attempt<12;attempt++){
+  await new Promise(r=>setTimeout(r,10000));
+  try{
+   const resp=await fetch(AI_API_URL,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({videoJobId:jobId,videoPollingUrl:pollingUrl}),
+    cache:"no-store"
+   });
+   const d=await resp.json().catch(()=>null);
+   if(d&&d.status==="completed"&&d.videoUrl){
+    statusEl.remove();
+    attachMediaCard(card.parentElement,{videoUrl:d.videoUrl});
+    card.remove();
+    toast("वीडियो तैयार हो गई!");
+    return;
+   }
+   if(d&&(d.status==="failed"||d.status==="cancelled"||d.status==="expired")){
+    statusEl.textContent="वीडियो नहीं बन पाई ("+d.status+")।";
+    return;
+   }
+  }catch(e){}
+ }
+ statusEl.textContent="वीडियो बनने में समय लग रहा है। थोड़ी देर बाद पूछें।";
+}
+
+function handlePhoneAction(action){
+ if(!action||typeof action!=="object")return;
+ try{
+  if(action.type==="open_app"&&action.url){
+   openExternalUrl(action.url);
+  }else if(action.type==="open_camera"){
+   openCamera();
+  }else if(action.type==="call"&&action.target&&window.Android&&typeof Android.makeCall==="function"){
+   Android.makeCall(action.target);
+  }else if(action.type==="set_alarm"&&action.time&&window.Android&&typeof Android.setAlarm==="function"){
+   Android.setAlarm(action.time);
+  }else if(action.type==="toggle_flashlight"&&window.Android&&typeof Android.toggleFlashlight==="function"){
+   Android.toggleFlashlight(action.state==="on");
+  }
+ }catch(e){console.warn("Phone action failed:",e)}
+}
  async function copyText(text){
  const str=String(text||"");
  try{
@@ -1430,14 +1549,14 @@ async function sendMessage(){
  saveChatHistory();
 
  const think=showThinking(),ctrl=new AbortController();
- const timeout=setTimeout(()=>ctrl.abort(),35000);
- let reply="",mode="";
+ const timeout=setTimeout(()=>ctrl.abort(),50000);
+ let reply="",voiceReplyText="",mediaOut=null,actionOut=null,mode="";
  try{
   const apiLang=(currentLanguage==="hi-IN"||shuddhHindiRequested)?"hi-IN":"mix";
   const response=await fetch(AI_API_URL,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message,language:apiLang,history:hist,attachments:encodedAttachments}),
+   body:JSON.stringify({message,language:apiLang,voiceMode:!muted,history:hist,attachments:encodedAttachments}),
    signal:ctrl.signal,
    cache:"no-store"
   });
@@ -1447,6 +1566,18 @@ async function sendMessage(){
   reply=data.reply||data.response||data.text||"";
   if(typeof reply!=="string"||!reply.trim())throw new Error("AI से खाली जवाब मिला।");
   reply=fixReplyLinksForUserQuery(formatConversationReply(reply),message);
+  voiceReplyText=data.voiceReply||reply;
+  if(data.image||data.imageDataUrl||data.imageUrl||data.pdfDataUrl||data.videoUrl||data.videoJobId||data.videoPollingUrl){
+   mediaOut={
+    image:data.image||data.imageDataUrl||data.imageUrl||null,
+    pdfDataUrl:data.pdfDataUrl||null,
+    pdfFilename:data.pdfFilename||null,
+    videoUrl:data.videoUrl||null,
+    videoJobId:data.videoJobId||null,
+    videoPollingUrl:data.videoPollingUrl||null
+   };
+  }
+  actionOut=data.action||null;
   mode="ऑनलाइन";
  }catch(error){
   console.error("JARVIS OpenRouter Worker request failed:",error);
@@ -1459,11 +1590,12 @@ async function sendMessage(){
  if(chatHistory.length>MAX_STORED_MESSAGES)chatHistory=chatHistory.slice(-MAX_STORED_MESSAGES);
  saveChatHistory();
 
- addMessage(reply,"assistant");
+ addMessage(reply,"assistant",mediaOut);
+ if(actionOut)handlePhoneAction(actionOut);
  if(mode==="ऑनलाइन")setStatus("JARVIS सुन रहा है · चैट मेमोरी सुरक्षित है");
  isSending=false;setSendBusy(false);
  if(!muted){
-  speakText(reply);
+  speakText(voiceReplyText||reply);
  }else{
   scheduleWakeRestart();
  }
@@ -1821,7 +1953,7 @@ async function liveAsk(text){
   const r=await fetch(AI_API_URL,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message:text,language:apiLang,history:hist}),
+   body:JSON.stringify({message:text,language:apiLang,voiceMode:true,history:hist}),
    signal:ctrl.signal,
    cache:"no-store"
   });
@@ -1829,6 +1961,7 @@ async function liveAsk(text){
   reply=d.reply||d.response||d.text;
   if(!r.ok||d.success===false||typeof reply!=="string"||!reply.trim())throw new Error(d.error||("HTTP "+r.status));
   reply=fixReplyLinksForUserQuery(formatConversationReply(reply),text);
+  if(d.action)handlePhoneAction(d.action);
  }catch(e){
   console.warn(e);
   reply="हाँ बॉस, कनेक्शन में थोड़ी दिक्कत आ रही है। एक बार फिर बोलिए।";
