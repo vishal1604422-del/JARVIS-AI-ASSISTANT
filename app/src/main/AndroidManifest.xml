@@ -16,6 +16,8 @@
 
     <application
         android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:label="JARVIS AI"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
         android:supportsRtl="true"
