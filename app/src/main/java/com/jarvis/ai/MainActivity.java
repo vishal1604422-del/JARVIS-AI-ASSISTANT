@@ -10,6 +10,8 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.RecognitionListener;
@@ -44,12 +46,14 @@ public class MainActivity extends Activity {
     private static final int REQ_CAM = 201, REQ_MIC = 202, REQ_STT = 203;
     private static final long MAX_FILE = 50L * 1024 * 1024;
 
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private WebView web;
     private PermissionRequest pendingWeb;
     private ValueCallback<Uri[]> chooserCb;
     private SpeechRecognizer stt;
     private TextToSpeech tts;
-    private boolean ttsReady = false, fullscreen = true;
+    private boolean ttsReady = false, fullscreen = true, isSttListening = false;
+    private float ttsPitch = 1.15f, ttsRate = 1.0f;
     private String pendingLang = "hi-IN";
     private int fileSeq = 0;
 
@@ -144,6 +148,8 @@ public class MainActivity extends Activity {
         tts = new TextToSpeech(this, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
             if (ttsReady) {
+                tts.setPitch(ttsPitch);
+                tts.setSpeechRate(ttsRate);
                 tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override public void onStart(String id) { }
                     @Override public void onDone(String id) { js("window.onNativeSpeechFinished&&window.onNativeSpeechFinished()"); }
@@ -203,7 +209,7 @@ public class MainActivity extends Activity {
             startActivity(intent);
             return true;
         } catch (Exception e) {
-            Toast.makeText(this, "लिंक खोलने के लिए ऐप उपलब्ध नहीं है", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Link kholne ke liye app उपलब्ध nahi hai", Toast.LENGTH_SHORT).show();
             return true;
         }
     }
@@ -216,6 +222,21 @@ public class MainActivity extends Activity {
         js("window.onNativePermission&&window.onNativePermission(" + JSONObject.quote(name) + "," + ok + "," + JSONObject.quote("") + ")");
     }
 
+    private void stopTtsNow() {
+        if (tts != null) {
+            try { tts.stop(); } catch (Exception ignored) { }
+        }
+    }
+
+    private void destroySttNow() {
+        isSttListening = false;
+        if (stt != null) {
+            try { stt.cancel(); } catch (Exception ignored) { }
+            try { stt.destroy(); } catch (Exception ignored) { }
+            stt = null;
+        }
+    }
+
     private void startStt(String lang) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingLang = lang;
@@ -226,38 +247,57 @@ public class MainActivity extends Activity {
             js("window.onNativeSpeechError&&window.onNativeSpeechError('unavailable')");
             return;
         }
-        if (stt != null) { stt.destroy(); stt = null; }
-        stt = SpeechRecognizer.createSpeechRecognizer(this);
-        final String tag = "mix".equals(lang) ? "hi-IN" : lang;
-        stt.setRecognitionListener(new RecognitionListener() {
-            @Override public void onResults(Bundle b) {
-                ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                String t = (r != null && !r.isEmpty()) ? r.get(0) : "";
-                js("window.onNativeSpeechResult&&window.onNativeSpeechResult(" + JSONObject.quote(t) + ")");
+        // Stop TTS before opening mic so JARVIS never hears itself or triggers Error 11
+        stopTtsNow();
+        destroySttNow();
+
+        mainHandler.postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            try {
+                stt = SpeechRecognizer.createSpeechRecognizer(MainActivity.this);
+                final String tag = "mix".equals(lang) ? "hi-IN" : lang;
+                stt.setRecognitionListener(new RecognitionListener() {
+                    @Override public void onResults(Bundle b) {
+                        isSttListening = false;
+                        ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        String t = (r != null && !r.isEmpty()) ? r.get(0) : "";
+                        js("window.onNativeSpeechResult&&window.onNativeSpeechResult(" + JSONObject.quote(t) + ")");
+                    }
+                    @Override public void onError(int e) {
+                        isSttListening = false;
+                        // Treat Error 11 (SERVER_DISCONNECTED), 5 (CLIENT), 6 (TIMEOUT), 7 (NO_MATCH), 8 (BUSY) cleanly
+                        if (e == SpeechRecognizer.ERROR_NO_MATCH
+                                || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                                || e == SpeechRecognizer.ERROR_CLIENT
+                                || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+                                || e == 11) {
+                            js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
+                        } else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                            js("window.onNativeSpeechError&&window.onNativeSpeechError('perm')");
+                        } else {
+                            js("window.onNativeSpeechError&&window.onNativeSpeechError('code" + e + "')");
+                        }
+                    }
+                    @Override public void onReadyForSpeech(Bundle p) { isSttListening = true; }
+                    @Override public void onBeginningOfSpeech() { }
+                    @Override public void onRmsChanged(float v) { }
+                    @Override public void onBufferReceived(byte[] b) { }
+                    @Override public void onEndOfSpeech() { isSttListening = false; }
+                    @Override public void onPartialResults(Bundle b) { }
+                    @Override public void onEvent(int t, Bundle b) { }
+                });
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag);
+                i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+                i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                isSttListening = true;
+                stt.startListening(i);
+            } catch (Exception ex) {
+                isSttListening = false;
+                js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
             }
-            @Override public void onError(int e) {
-                if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                        || e == SpeechRecognizer.ERROR_CLIENT || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
-                    js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
-                } else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                    js("window.onNativeSpeechError&&window.onNativeSpeechError('perm')");
-                } else {
-                    js("window.onNativeSpeechError&&window.onNativeSpeechError('code" + e + "')");
-                }
-            }
-            @Override public void onReadyForSpeech(Bundle p) { }
-            @Override public void onBeginningOfSpeech() { }
-            @Override public void onRmsChanged(float v) { }
-            @Override public void onBufferReceived(byte[] b) { }
-            @Override public void onEndOfSpeech() { }
-            @Override public void onPartialResults(Bundle b) { }
-            @Override public void onEvent(int t, Bundle b) { }
-        });
-        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag);
-        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
-        stt.startListening(i);
+        }, 180);
     }
 
     private void sendFile(Uri u) {
@@ -327,27 +367,53 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> startStt(lang));
         }
         @JavascriptInterface public void stopVoiceInput() {
-            runOnUiThread(() -> { if (stt != null) { stt.cancel(); } });
+            runOnUiThread(() -> destroySttNow());
+        }
+        @JavascriptInterface public void stopSpeaking() {
+            runOnUiThread(() -> stopTtsNow());
+        }
+        @JavascriptInterface public void setVoiceProfile(final String preset, final float pitch, final float rate) {
+            runOnUiThread(() -> {
+                ttsPitch = Math.max(0.5f, Math.min(2.0f, pitch));
+                ttsRate = Math.max(0.5f, Math.min(2.0f, rate));
+                if (tts != null) {
+                    tts.setPitch(ttsPitch);
+                    tts.setSpeechRate(ttsRate);
+                }
+            });
+        }
+        @JavascriptInterface public void setPitch(final float pitch) {
+            runOnUiThread(() -> {
+                ttsPitch = Math.max(0.5f, Math.min(2.0f, pitch));
+                if (tts != null) tts.setPitch(ttsPitch);
+            });
+        }
+        @JavascriptInterface public void setSpeechRate(final float rate) {
+            runOnUiThread(() -> {
+                ttsRate = Math.max(0.5f, Math.min(2.0f, rate));
+                if (tts != null) tts.setSpeechRate(ttsRate);
+            });
         }
         @JavascriptInterface public void speak(final String text, final String lang) {
             runOnUiThread(() -> {
                 if (!ttsReady) { js("window.onNativeSpeechFinished&&window.onNativeSpeechFinished()"); return; }
+                // Destroy mic so TTS never overlaps with SpeechRecognizer
+                destroySttNow();
                 int r = tts.setLanguage("en-IN".equals(lang) ? new Locale("en", "IN") : new Locale("hi", "IN"));
                 if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.getDefault());
+                tts.setPitch(ttsPitch);
+                tts.setSpeechRate(ttsRate);
                 String t = text == null ? "" : text;
                 if (t.length() > 3900) t = t.substring(0, 3900);
                 tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "u" + System.nanoTime());
             });
         }
         @JavascriptInterface public void setMuted(final boolean muted) {
-            runOnUiThread(() -> { if (muted && tts != null) tts.stop(); });
+            runOnUiThread(() -> { if (muted) stopTtsNow(); });
         }
         @JavascriptInterface public void pickFile(final String kind) {
             runOnUiThread(() -> {
-                Toast.makeText(MainActivity.this, "Opening " + kind + "...", Toast.LENGTH_SHORT).show();
-                if (stt != null) {
-                    try { stt.cancel(); } catch (Exception ignored) { }
-                }
+                destroySttNow();
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
@@ -424,13 +490,20 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onPause() {
+        super.onPause();
+        destroySttNow();
+        stopTtsNow();
+    }
+
+    @Override
     public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
-      @Override
+    @Override
     protected void onDestroy() {
-        if (stt != null) stt.destroy();
+        destroySttNow();
         if (tts != null) { tts.stop(); tts.shutdown(); }
         if (web != null) web.destroy();
         super.onDestroy();
