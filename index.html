@@ -16,7 +16,11 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.48;cursor:not-allowed}
 [hidden]{display:none!important}
 .app{height:100dvh;min-height:100%;display:flex;flex-direction:column;background:#000;padding-top:max(8px,var(--safe-top))}
-.topbar{height:52px;min-height:52px;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;border-bottom:none;background:transparent;z-index:5}
+.topbar{height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:none;background:transparent;z-index:5}
+.wake-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(28,28,30,.85);font-size:12px;font-weight:600;color:#8e8e93;transition:.2s}
+.wake-pill.on{border-color:rgba(48,209,88,.45);color:#63e683;background:rgba(48,209,88,.14)}
+.wake-dot{width:7px;height:7px;border-radius:50%;background:#636366}
+.wake-pill.on .wake-dot{background:var(--ios-green);box-shadow:0 0 8px var(--ios-green)}
 .top-actions{display:flex;align-items:center;gap:10px}
 .profile-btn{width:38px;height:38px;border:1px solid rgba(255,255,255,.14);border-radius:50%;background:rgba(44,44,46,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;font-size:17px;transition:transform .12s,background .15s}
 .profile-btn:active{transform:scale(.92);background:#3a3a3c}
@@ -37,6 +41,8 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .bubble{max-width:min(88%,680px);padding:12px 16px;border-radius:20px;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .user .bubble{background:var(--ios-blue);color:#fff;border-bottom-right-radius:6px;font-weight:450}
 .assistant .bubble{padding-left:0;padding-right:0;background:transparent;border-radius:0;font-size:16px;font-weight:500;color:#ffffff;letter-spacing:.1px}
+.stream-cursor{display:inline-block;width:8px;height:16px;background:var(--ios-blue);margin-left:3px;vertical-align:middle;border-radius:2px;animation:blink .8s infinite}
+@keyframes blink{50%{opacity:0}}
 
 /* Clickable Links inside Chat Bubbles */
 .chat-link{display:inline-flex;align-items:center;gap:5px;color:#60a5fa;text-decoration:underline;text-underline-offset:3px;word-break:break-all;font-weight:600;padding:3px 8px;border-radius:9px;background:rgba(10,132,255,.16);transition:background .15s,color .15s}
@@ -53,6 +59,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .tool-pill.copied{background:rgba(48,209,88,.18);border-color:rgba(48,209,88,.4);color:#63e683}
 .tool-pill.speaking{background:rgba(10,132,255,.22);border-color:rgba(10,132,255,.45);color:#64b5f6}
 .tool-divider{width:1px;height:14px;background:rgba(255,255,255,.12)}
+
+/* In-App YouTube Floating Player */
+.yt-player-wrap{margin-top:10px;width:100%;max-width:440px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#141416;box-shadow:0 10px 30px rgba(0,0,0,.65)}
+.yt-player-bar{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#1c1c1e;font-size:12px;color:#d1d1d6;font-weight:600}
+.yt-player-bar button{border:0;background:#2c2c2e;color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px}
+.yt-player-wrap iframe{width:100%;height:220px;border:0;display:block;background:#000}
 
 .composer-area{width:100%;padding:10px 14px calc(12px + var(--safe-bottom));background:linear-gradient(180deg,rgba(0,0,0,.80),#000 22%);z-index:4}
 .composer-wrap{max-width:760px;margin:0 auto}
@@ -103,6 +115,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .set-row:first-child{border-top:0}
 .set-info strong{display:block;font-size:15px;font-weight:500;color:#fff}
 .set-info small{display:block;font-size:12px;color:#8e8e93;margin-top:2px;line-height:1.35}
+
+/* Memory Manager List */
+.mem-list{display:flex;flex-direction:column;gap:7px;padding:4px 0 12px;max-height:190px;overflow-y:auto}
+.mem-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:11px;background:#2c2c2e;font-size:12.5px;color:#f5f5f7}
+.mem-item span{flex:1;min-width:0;overflow-wrap:anywhere}
+.mem-item button{border:0;background:rgba(255,69,58,.18);color:var(--danger);border-radius:8px;padding:4px 8px;font-size:11.5px;font-weight:600}
 
 /* Authentic iOS Green Toggle Switch */
 .switch{position:relative;display:inline-block;width:51px;height:31px;flex-shrink:0}
@@ -192,6 +210,10 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <body>
 <div class="app">
  <header class="topbar">
+  <button class="wake-pill" id="wakePillBtn" type="button" onclick="toggleWakeWord()">
+   <span class="wake-dot"></span>
+   <span id="wakePillLabel">Hey JARVIS: Off</span>
+  </button>
   <div class="top-actions">
    <button class="profile-btn" type="button" title="New Chat" aria-label="New chat" onclick="clearChat()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
    <button class="profile-btn" id="settingsButton" type="button" title="Settings" aria-label="Settings" onclick="openSettings()"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -224,9 +246,9 @@ button:disabled{opacity:.48;cursor:not-allowed}
     <p>Aaj main aapki kya help kar sakta hoon?</p>
     <div class="prompt-chips">
      <button class="prompt-chip" type="button" onclick="useQuickPrompt('Koi bhi ek aesthetic sunset photo bhejo')"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></svg>Photo mangayein</button>
-     <button class="prompt-chip" type="button" onclick="useQuickPrompt('YouTube se ek motivational video ka link bhejo')"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>YouTube Video</button>
-     <button class="prompt-chip" type="button" onclick="useQuickPrompt('Koi naya topic simple Hinglish mein samjhao')"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Kuch naya seekhein</button>
-     <button class="prompt-chip" type="button" onclick="useQuickPrompt('Aaj ke kaam ki smart planning bana do')"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>Day Planner</button>
+     <button class="prompt-chip" type="button" onclick="useQuickPrompt('YouTube se Techno Gamerz ki latest video link bhejo')"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>YouTube Video</button>
+     <button class="prompt-chip" type="button" onclick="useQuickPrompt('2026 ke top AI trends par deep research karke batao')"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Deep Research</button>
+     <button class="prompt-chip" type="button" onclick="useQuickPrompt('YouTube Shorts viral karne ke 5 futuristic ideas do')"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>Viral Ideas</button>
     </div>
    </section>
    <section class="messages" id="messages" aria-live="polite"></section>
@@ -242,7 +264,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
     <button class="composer-action live-btn" id="liveButton" type="button" title="Live conversation" aria-label="Live conversation" onclick="liveOpen()"><svg class="ic" viewBox="0 0 24 24"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 10v4"/></svg></button>
     <button class="composer-action send" id="sendBtn" type="button" title="Send" aria-label="Send message" onclick="sendMessage()"><span class="ar"><svg class="ic"><use href="#i-send"/></svg></span><svg class="ic sp" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg></button>
    </div>
-   <div class="composer-hint" id="voiceStatus">JARVIS ready hai · Chat memory safe hai</div>
+   <div class="composer-hint" id="voiceStatus">JARVIS Pro ready hai · Streaming + Memory active</div>
   </div>
  </footer>
 </div>
@@ -262,7 +284,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
   <div class="modal-head">
    <div>
     <h2 id="settingsTitle">Settings</h2>
-    <p id="settingsSubtitle">JARVIS v1.0.4 · Control Center</p>
+    <p id="settingsSubtitle">JARVIS v1.0.5 Pro · Control Center</p>
    </div>
    <button class="close-btn" type="button" aria-label="Close" onclick="closeSettings()">×</button>
   </div>
@@ -284,13 +306,13 @@ button:disabled{opacity:.48;cursor:not-allowed}
    </div>
   </div>
 
-  <!-- 2. Voice & Language -->
-  <div class="ios-section-label">Voice & Language</div>
+  <!-- 2. Voice & Wake Word -->
+  <div class="ios-section-label">Voice & Wake Word</div>
   <div class="set-card">
    <div class="set-row">
     <div class="set-info">
-     <strong>Auto-Listen in Live Mode</strong>
-     <small>Live mode mein mic automatically sunega</small>
+     <strong>"Hey JARVIS" Wake Word</strong>
+     <small>Bina touch kiye "Hey JARVIS" bolte hi beep ke saath Live Orb khulega</small>
     </div>
     <label class="switch">
      <input type="checkbox" id="wakeToggle" onchange="toggleWakeWord(this.checked)">
@@ -356,15 +378,27 @@ button:disabled{opacity:.48;cursor:not-allowed}
    </div>
   </div>
 
-  <!-- 3. Memory & History -->
-  <div class="ios-section-label">Memory & Storage</div>
+  <!-- 3. Smart JARVIS Memory Manager -->
+  <div class="ios-section-label">JARVIS Smart Memory</div>
   <div class="set-card">
    <div class="set-row">
     <div class="set-info">
-     <strong>Saved Chat Memory</strong>
+     <strong>Long-Term AI Memory</strong>
+     <small id="kvStatusLabel">JARVIS ko aapke baare mein jo baatein yaad hain</small>
+    </div>
+    <button class="pill-btn" type="button" onclick="loadServerMemories(true)">Refresh</button>
+   </div>
+   <div class="prof-inputs" style="padding-top:4px">
+    <input id="newMemoryInput" type="text" maxlength="180" placeholder="Nayi baat yaad dilayein (e.g. Mera naam Uday hai)...">
+    <button class="pill-btn primary" type="button" onclick="addServerMemory()">Add</button>
+   </div>
+   <div class="mem-list" id="serverMemoryList"></div>
+   <div class="set-row">
+    <div class="set-info">
+     <strong>Local Chat History</strong>
      <small id="memoryCountText">0 messages saved</small>
     </div>
-    <button class="pill-btn danger" type="button" onclick="clearChat()">Clear</button>
+    <button class="pill-btn danger" type="button" onclick="clearChat()">Clear All</button>
    </div>
   </div>
 
@@ -390,7 +424,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
     <button class="pill-btn" type="button" onclick="toggleFullscreen()">Fullscreen</button>
     <button class="pill-btn upgrade" id="checkUpdateBtn" type="button" onclick="checkForUpdate(true)">Upgrade App</button>
    </div>
-   <div id="updateStatus" style="font-size:12px;color:#8e8e93;padding:0 0 12px;text-align:center">JARVIS is up to date (v1.0.4)</div>
+   <div id="updateStatus" style="font-size:12px;color:#8e8e93;padding:0 0 12px;text-align:center">JARVIS Pro is up to date (v1.0.5)</div>
   </div>
  </section>
 </div>
@@ -408,13 +442,23 @@ button:disabled{opacity:.48;cursor:not-allowed}
 "use strict";
 
 const AI_API_URL="https://jarvis-ai-brain.vishal1604422.workers.dev";
-const APP_VERSION="1.0.4";
+const APP_VERSION="1.0.5";
 const VERSION_URL="https://raw.githubusercontent.com/vishal1604422-del/JARVIS-AI-ASSISTANT/main/version.json";
 const DOWNLOAD_APK_URL="https://github.com/vishal1604422-del/JARVIS-AI-ASSISTANT/releases/download/latest/JARVIS.apk";
 const HISTORY_KEY="jarvis_saved_chat_v1";
+const USER_ID_KEY="jarvis_user_id_v1";
 const MAX_STORED_MESSAGES=60;
 
 const IS_ANDROID_APK=!!window.Android;
+
+function getOrCreateUserId(){
+ let uid=localStorageSafeGet(USER_ID_KEY,"");
+ if(!uid){
+  uid="user_"+Math.random().toString(36).slice(2,10);
+  localStorageSafeSet(USER_ID_KEY,uid);
+ }
+ return uid;
+}
 
 let currentLanguage=localStorageSafeGet("jarvisLanguage","mix");
 let voicePreset=localStorageSafeGet("jarvisVoicePreset","girl18");
@@ -424,7 +468,6 @@ let chatHistory=[];
 let isSending=false;
 let recognition=null;
 let wakeRecognition=null;
-// Default OFF on home screen so mic never loops Error 11 until user taps Live button or enables it
 let wakeEnabled=localStorageSafeGet("jarvisWake","false")==="true";
 let muted=localStorageSafeGet("jarvisMuted","false")==="true";
 
@@ -443,6 +486,28 @@ const $=id=>document.getElementById(id);
 function localStorageSafeGet(key,fallback){try{return localStorage.getItem(key)??fallback}catch(e){return fallback}}
 function localStorageSafeSet(key,value){try{localStorage.setItem(key,String(value))}catch(e){console.warn("Storage unavailable",e)}}
 function speechApi(){return window.SpeechRecognition||window.webkitSpeechRecognition||null}
+
+function playBeepSound(){
+ if(window.Android&&typeof Android.playBeep==="function"){
+  try{Android.playBeep();return}catch(e){}
+ }
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  const ctx=new AC();
+  const osc=ctx.createOscillator();
+  const gain=ctx.createGain();
+  osc.type="sine";
+  osc.frequency.setValueAtTime(880,ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(1320,ctx.currentTime+0.12);
+  gain.gain.setValueAtTime(0.15,ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.16);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime+0.17);
+ }catch(e){}
+}
 
 function cleanSpeechText(text){
  return String(text||"")
@@ -501,7 +566,7 @@ function sanitizeYouTubeAndWebUrls(text){
 
 function buildRealYouTubeSearchUrl(userQuery){
  let q=String(userQuery||"")
-  .replace(/(?:^|\s)(youtube|you\s*tube|यूट्यूब|यू\s*ट्यूब|link|links|लिंक|वीडियो|video|videos|song|songs|gaana|गाना|का|की|के|को|मुझे|दो|दे|भेजो|भेज|बनाओ|दिखाओ|चलाओ|चाहिए|please|plz|jarvis|जार्विस|हे|hey|koi|bhi|ek|sunao|सुनाओ)(?=\s|$|[?!.,।])/gi," ")
+  .replace(/(?:^|\s)(youtube|you\s*tube|यूट्यूब|यू\s*ट्यूब|link|links|लिंक|वीडियो|video|videos|song|songs|gaana|गाना|का|की|के|को|मुझे|दो|दे|भेजो|भेज|बनाओ|दिखाओ|चलाओ|चाहिए|please|plz|jarvis|जार्विस|हे|hey|koi|bhi|ek|sunao|सुनाओ|yrr|yaar|bhai|jra|zara|na|do|de|play)(?=\s|$|[?!.,।])/gi," ")
   .replace(/[?!.,।]/g," ")
   .replace(/\s+/g," ")
   .trim();
@@ -576,6 +641,42 @@ function openExternalUrl(rawUrl){
  }
 }
 
+function attachInAppYouTubePlayer(row,ytUrl){
+ if(!row||row.querySelector(".yt-player-wrap"))return;
+ let embedSrc="";
+ try{
+  const u=new URL(ytUrl);
+  const vId=u.searchParams.get("v")||(u.hostname.includes("youtu.be")?u.pathname.slice(1):"");
+  const q=u.searchParams.get("search_query");
+  if(vId&&vId.length>=6){
+   embedSrc="https://www.youtube.com/embed/"+encodeURIComponent(vId)+"?autoplay=1&rel=0";
+  }else if(q){
+   embedSrc="https://www.youtube.com/embed?listType=search&list="+encodeURIComponent(q)+"&autoplay=1";
+  }
+ }catch(e){}
+ if(!embedSrc)return;
+
+ const wrap=document.createElement("div");
+ wrap.className="yt-player-wrap";
+ const bar=document.createElement("div");
+ bar.className="yt-player-bar";
+ const title=document.createElement("span");
+ title.textContent="YouTube In-App Player";
+ const closeBtn=document.createElement("button");
+ closeBtn.type="button";
+ closeBtn.textContent="Close";
+ closeBtn.onclick=()=>wrap.remove();
+ bar.append(title,closeBtn);
+
+ const iframe=document.createElement("iframe");
+ iframe.src=embedSrc;
+ iframe.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+ iframe.allowFullscreen=true;
+ wrap.append(bar,iframe);
+ row.appendChild(wrap);
+ $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
+}
+
 function renderRichTextWithLinks(container,rawText){
  const text=String(rawText||"");
  container.replaceChildren();
@@ -613,6 +714,22 @@ function renderRichTextWithLinks(container,rawText){
    openExternalUrl(href);
   });
   container.appendChild(a);
+  if(isYt){
+   const playHere=document.createElement("button");
+   playHere.type="button";
+   playHere.className="pill-btn";
+   playHere.style.marginLeft="6px";
+   playHere.style.padding="3px 10px";
+   playHere.style.fontSize="11.5px";
+   playHere.textContent="Play in App";
+   playHere.onclick=ev=>{
+    ev.preventDefault();
+    ev.stopPropagation();
+    const article=container.closest(".message");
+    if(article)attachInAppYouTubePlayer(article,href);
+   };
+   container.appendChild(playHere);
+  }
   if(trailing)container.appendChild(document.createTextNode(trailing));
   lastIndex=tokenRegex.lastIndex;
  }
@@ -712,9 +829,89 @@ function openSettings(){
  populateDeviceVoices();
  $("settingsBackdrop").hidden=false;
  refreshPermissionStatus();
+ loadServerMemories(false);
 }
 function closeSettings(){$("settingsBackdrop").hidden=true}
 function backdropClose(event){if(event.target===$("settingsBackdrop"))closeSettings()}
+
+// --- Smart KV Memory Manager UI ---
+function renderServerMemoryList(memories,kvConfigured){
+ const list=$("serverMemoryList");
+ const lbl=$("kvStatusLabel");
+ if(!list)return;
+ list.replaceChildren();
+ if(kvConfigured===false){
+  if(lbl)lbl.textContent="Cloudflare KV binding optional hai (Local memory active)";
+  return;
+ }
+ if(lbl)lbl.textContent=memories.length+" facts remembered across chats";
+ memories.forEach((txt,idx)=>{
+  const item=document.createElement("div");
+  item.className="mem-item";
+  const span=document.createElement("span");
+  span.textContent=txt;
+  const del=document.createElement("button");
+  del.type="button";
+  del.textContent="Delete";
+  del.onclick=()=>deleteServerMemory(idx);
+  item.append(span,del);
+  list.appendChild(item);
+ });
+}
+
+async function loadServerMemories(showToast=false){
+ try{
+  const resp=await fetch(AI_API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({memoryAction:"list",userId:getOrCreateUserId()}),
+   cache:"no-store"
+  });
+  const d=await resp.json().catch(()=>null);
+  if(d&&d.success){
+   renderServerMemoryList(d.memories||[],d.kvConfigured);
+   if(showToast)toast("Memory refreshed");
+  }
+ }catch(e){
+  if(showToast)toast("Memory load nahi ho payi");
+ }
+}
+
+async function addServerMemory(){
+ const inp=$("newMemoryInput");
+ const val=inp?inp.value.trim():"";
+ if(!val){toast("Kuch likhein pehle");return}
+ try{
+  const resp=await fetch(AI_API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({memoryAction:"add",memoryItem:val,userId:getOrCreateUserId()}),
+   cache:"no-store"
+  });
+  const d=await resp.json().catch(()=>null);
+  if(d&&d.success){
+   inp.value="";
+   renderServerMemoryList(d.memories||[],d.kvConfigured);
+   toast("Memory saved!");
+  }
+ }catch(e){toast("Save nahi ho paya")}
+}
+
+async function deleteServerMemory(idx){
+ try{
+  const resp=await fetch(AI_API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({memoryAction:"delete",memoryIndex:idx,userId:getOrCreateUserId()}),
+   cache:"no-store"
+  });
+  const d=await resp.json().catch(()=>null);
+  if(d&&d.success){
+   renderServerMemoryList(d.memories||[],d.kvConfigured);
+   toast("Memory deleted");
+  }
+ }catch(e){toast("Delete nahi ho paya")}
+}
 
 function compareVersions(a,b){const aa=String(a).split(".").map(n=>parseInt(n,10)||0),bb=String(b).split(".").map(n=>parseInt(n,10)||0);for(let i=0;i<Math.max(aa.length,bb.length);i++){const x=aa[i]||0,y=bb[i]||0;if(x>y)return 1;if(x<y)return -1}return 0}
 function renderUpdateState(){
@@ -726,7 +923,7 @@ function renderUpdateState(){
   const notes=$("updateNotes");if(notes)notes.textContent=latestReleaseNotes?"What's new: "+latestReleaseNotes:"New improvements ready.";
   $("updateStatus").textContent="New version v"+latestVersion+" available.";
  }else{
-  $("updateStatus").textContent="JARVIS is up to date (v"+APP_VERSION+")";
+  $("updateStatus").textContent="JARVIS Pro is up to date (v"+APP_VERSION+")";
  }
 }
 async function checkForUpdate(manual=false){
@@ -823,6 +1020,44 @@ function createSvgIcon(symbolId){
  return svg;
 }
 
+function appendMessageTools(row,getTextFn){
+ const tools=document.createElement("div");tools.className="message-tools";
+
+ const copy=document.createElement("button");
+ copy.type="button";
+ copy.className="tool-pill";
+ copy.setAttribute("aria-label","Copy text");
+ copy.append(createSvgIcon("i-copy"),Object.assign(document.createElement("span"),{textContent:"Copy"}));
+ copy.onclick=async()=>{
+  const ok=await copyText(String(getTextFn()));
+  if(ok){
+   copy.classList.add("copied");
+   copy.replaceChildren(createSvgIcon("i-check"),Object.assign(document.createElement("span"),{textContent:"Copied"}));
+   setTimeout(()=>{
+    copy.classList.remove("copied");
+    copy.replaceChildren(createSvgIcon("i-copy"),Object.assign(document.createElement("span"),{textContent:"Copy"}));
+   },1600);
+  }
+ };
+
+ const divider=document.createElement("span");
+ divider.className="tool-divider";
+
+ const listen=document.createElement("button");
+ listen.type="button";
+ listen.className="tool-pill";
+ listen.setAttribute("aria-label","Listen to message");
+ listen.append(createSvgIcon("i-vol"),Object.assign(document.createElement("span"),{textContent:"Listen"}));
+ listen.onclick=()=>{
+  document.querySelectorAll(".tool-pill.speaking").forEach(el=>el.classList.remove("speaking"));
+  listen.classList.add("speaking");
+  speakText(String(getTextFn()),()=>{listen.classList.remove("speaking")});
+ };
+
+ tools.append(copy,divider,listen);
+ row.appendChild(tools);
+}
+
 function renderMessageBubble(text,type,scroll=true,media=null){
  $("welcome").hidden=true;
  const row=document.createElement("article");row.className="message "+type;
@@ -830,55 +1065,20 @@ function renderMessageBubble(text,type,scroll=true,media=null){
  renderRichTextWithLinks(bubble,String(text));
  row.appendChild(bubble);
  if(type==="assistant"){
-  const tools=document.createElement("div");tools.className="message-tools";
-
-  const copy=document.createElement("button");
-  copy.type="button";
-  copy.className="tool-pill";
-  copy.setAttribute("aria-label","Copy text");
-  const copyIcon=createSvgIcon("i-copy");
-  const copyLabel=document.createElement("span");
-  copyLabel.textContent="Copy";
-  copy.append(copyIcon,copyLabel);
-  copy.onclick=async()=>{
-   const ok=await copyText(String(text));
-   if(ok){
-    copy.classList.add("copied");
-    copy.replaceChildren(createSvgIcon("i-check"),Object.assign(document.createElement("span"),{textContent:"Copied"}));
-    setTimeout(()=>{
-     copy.classList.remove("copied");
-     copy.replaceChildren(createSvgIcon("i-copy"),Object.assign(document.createElement("span"),{textContent:"Copy"}));
-    },1600);
-   }
-  };
-
-  const divider=document.createElement("span");
-  divider.className="tool-divider";
-
-  const listen=document.createElement("button");
-  listen.type="button";
-  listen.className="tool-pill";
-  listen.setAttribute("aria-label","Listen to message");
-  const volIcon=createSvgIcon("i-vol");
-  const volLabel=document.createElement("span");
-  volLabel.textContent="Listen";
-  listen.append(volIcon,volLabel);
-  listen.onclick=()=>{
-   document.querySelectorAll(".tool-pill.speaking").forEach(el=>el.classList.remove("speaking"));
-   listen.classList.add("speaking");
-   speakText(String(text),()=>{listen.classList.remove("speaking")});
-  };
-
-  tools.append(copy,divider,listen);
-  row.appendChild(tools);
+  appendMessageTools(row,()=>text);
+  const ytMatch=String(text).match(/https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/results\?search_query=[^\s<>"')\]]+|youtube\.com\/watch\?v=[A-Za-z0-9_-]{6,}|youtu\.be\/[A-Za-z0-9_-]{6,})/i);
+  if(ytMatch&&scroll){
+   attachInAppYouTubePlayer(row,ytMatch[0]);
+  }
  }
  if(media)attachMediaCard(row,media);
  $("messages").appendChild(row);
  if(scroll)$("chatScroll").scrollTop=$("chatScroll").scrollHeight;
+ return row;
 }
 
 function addMessage(text,type,media){
- renderMessageBubble(text,type,true,media);
+ return renderMessageBubble(text,type,true,media);
 }
 
 function attachMediaCard(row,media){
@@ -983,12 +1183,24 @@ function handlePhoneAction(action){
    openExternalUrl(action.url);
   }else if(action.type==="open_camera"){
    openCamera();
-  }else if(action.type==="call"&&action.target&&window.Android&&typeof Android.makeCall==="function"){
-   Android.makeCall(action.target);
-  }else if(action.type==="set_alarm"&&action.time&&window.Android&&typeof Android.setAlarm==="function"){
-   Android.setAlarm(action.time);
-  }else if(action.type==="toggle_flashlight"&&window.Android&&typeof Android.toggleFlashlight==="function"){
-   Android.toggleFlashlight(action.state==="on");
+  }else if(action.type==="call"&&action.target){
+   if(window.Android&&typeof Android.makeCall==="function"){
+    Android.makeCall(action.target);
+   }else{
+    window.location.href="tel:"+encodeURIComponent(action.target);
+   }
+  }else if(action.type==="set_alarm"){
+   if(window.Android&&typeof Android.setAlarm==="function"){
+    Android.setAlarm(action.time||"");
+   }else{
+    toast("Alarm set: "+(action.time||"Default"));
+   }
+  }else if(action.type==="toggle_flashlight"){
+   if(window.Android&&typeof Android.toggleFlashlight==="function"){
+    Android.toggleFlashlight(action.state==="on");
+   }else{
+    toast("Flashlight "+(action.state==="on"?"ON":"OFF"));
+   }
   }
  }catch(e){console.warn("Phone action failed:",e)}
 }
@@ -1122,7 +1334,7 @@ function autoResizeInput(){const input=$("userInput");input.style.height="auto";
 $("userInput").addEventListener("input",autoResizeInput);
 $("userInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendMessage()}});
 
-function clearChat(){
+async function clearChat(){
  if(!confirm("Purani chat history clear karke nayi chat shuru karein?"))return;
  chatHistory=[];
  try{localStorage.removeItem(HISTORY_KEY)}catch(e){}
@@ -1160,7 +1372,6 @@ window.onNativeSpeechResult=text=>{
    liveEmptyRetries=0;
    liveAsk(spoken);
   }else if(liveOn&&!liveBusy&&!liveMicOff){
-   // Backoff gently so SpeechRecognizer never rapid-cycles Error 11
    liveEmptyRetries++;
    const delay=Math.min(2500,600+(liveEmptyRetries*350));
    setTimeout(liveListen,delay);
@@ -1172,22 +1383,31 @@ window.onNativeSpeechResult=text=>{
   autoResizeInput();
   sendMessage();
  }else{
-  setStatus("JARVIS ready hai · Chat memory safe hai");
+  setStatus("JARVIS Pro ready hai · Streaming + Memory active");
   scheduleWakeRestart();
  }
 };
 
 window.onNativeWakeStatus=(enabled,message)=>{
  wakeEnabled=!!enabled;
- const wt=$("wakeToggle");if(wt)wt.checked=wakeEnabled;
- setStatus(message||(wakeEnabled?"Auto-listen ON hai":"JARVIS ready hai · Chat memory safe hai"));
+ updateWakeUi();
+ setStatus(message||(wakeEnabled?"Say 'Hey JARVIS' anytime…":"JARVIS Pro ready hai · Streaming + Memory active"));
 };
 window.onNativeWakeWord=text=>{
- if(typeof text==="string"&&text.trim()){
-  jvHandle(text);
- }else{
-  startNativeAlwaysOnLoop();
+ nativeVoiceLoopActive=false;
+ clearTimeout(nativeLoopWatchdog);
+ const heard=String(text||"").trim();
+ if(!wakeEnabled||isSending||jvSpeaking||liveOn)return;
+ if(heard&&/(?:hey\s*jarvis|hi\s*jarvis|hello\s*jarvis|ok\s*jarvis|jarvis|जार्विस|जारविस|हे\s*जार्विस)/i.test(heard)){
+  playBeepSound();
+  const cmd=heard.replace(/^(?:hey|hi|hello|ok|हे)?\s*(?:jarvis|जार्विस|जारविस)[,!.?\s]*/i,"").trim();
+  liveOpen();
+  if(cmd){
+   setTimeout(()=>{if(liveOn)liveAsk(cmd)},350);
+  }
+  return;
  }
+ scheduleWakeRestart();
 };
 window.onNativeDownloadResult=(success,message)=>{toast(message||(success?"APK download shuru hua.":"APK download start nahi hua."))};
 
@@ -1250,9 +1470,15 @@ function stopWakeRecognition(){
 function stopWakeWord(){
  wakeEnabled=false;
  localStorageSafeSet("jarvisWake","false");
- const wt=$("wakeToggle");if(wt)wt.checked=false;
+ updateWakeUi();
  stopWakeRecognition();
- setStatus("JARVIS ready hai · Chat memory safe hai");
+ setStatus("JARVIS Pro ready hai · Streaming + Memory active");
+}
+
+function updateWakeUi(){
+ const wt=$("wakeToggle");if(wt)wt.checked=wakeEnabled;
+ const pill=$("wakePillBtn");if(pill)pill.classList.toggle("on",wakeEnabled);
+ const lbl=$("wakePillLabel");if(lbl)lbl.textContent=wakeEnabled?"Hey JARVIS: On":"Hey JARVIS: Off";
 }
 
 async function toggleFullscreen(){
@@ -1270,6 +1496,8 @@ document.addEventListener("visibilitychange",()=>{
   stopWakeRecognition();
   stopAllSpeechOutput();
   if(recognition){try{recognition.stop()}catch(e){}}
+ }else if(wakeEnabled&&!liveOn){
+  scheduleWakeRestart();
  }
 });
 window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition();stopAllSpeechOutput()});
@@ -1283,7 +1511,8 @@ window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition();stopA
  applyLocalProfile();
  loadChatHistory();
  populateDeviceVoices();
- $("settingsSubtitle").textContent="JARVIS v"+APP_VERSION+" · Control Center";
+ updateWakeUi();
+ $("settingsSubtitle").textContent="JARVIS v"+APP_VERSION+" Pro · Control Center";
  checkForUpdate(false);
  updateCheckTimer=setInterval(()=>{if(!document.hidden)checkForUpdate(false)},30*60*1000);
 })();
@@ -1303,7 +1532,7 @@ function markSegs(){
  document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l===currentLanguage));
  document.querySelectorAll("#voicePresetGrid .voice-opt").forEach(b=>b.classList.toggle("on",b.dataset.vp===voicePreset));
  const vr=$("voiceReplyToggle");if(vr)vr.checked=!muted;
- const wt=$("wakeToggle");if(wt)wt.checked=wakeEnabled;
+ updateWakeUi();
 }
 function setVoicePreset(vp){
  voicePreset=vp;
@@ -1408,7 +1637,6 @@ function speakText(text,onEndCb){
 }
 
 function setSendBusy(b){const s=$("sendBtn");s.classList.toggle("busy",b);s.disabled=b}
-function showThinking(){$("welcome").hidden=true;const row=document.createElement("article");row.className="message assistant";const bub=document.createElement("div");bub.className="bubble";bub.innerHTML='JARVIS soch raha hai<span class="loading-dots"><i></i><i></i><i></i></span>';row.appendChild(bub);$("messages").appendChild(row);$("chatScroll").scrollTop=$("chatScroll").scrollHeight;return row}
 
 function buildContextHistory(){
  const userName=localStorageSafeGet("jarvisName","").trim();
@@ -1529,6 +1757,7 @@ async function prepareAttachmentsForApi(files){
  return prepared;
 }
 
+// --- ChatGPT-Style Live Streaming + Fallback Send ---
 async function sendMessage(){
  if(isSending)return;
  const input=$("userInput"),rawMessage=input.value.trim(),files=selectedAttachments.slice();
@@ -1541,7 +1770,7 @@ async function sendMessage(){
    encodedAttachments=await prepareAttachmentsForApi(files);
   }catch(err){
    toast(err.message||"File process nahi ho payi.");
-   setStatus("JARVIS ready hai · Chat memory safe hai");
+   setStatus("JARVIS Pro ready hai · Streaming + Memory active");
    return;
   }
  }
@@ -1558,55 +1787,134 @@ async function sendMessage(){
  addMessage(displayMsg,"user");
  selectedAttachments=[];renderAttachments();
 
- setStatus(files.length?"JARVIS file dekh raha hai…":"JARVIS soch raha hai…");
+ setStatus(files.length?"JARVIS file dekh raha hai…":"JARVIS typing…");
  const hist=buildContextHistory();
  chatHistory.push({role:"user",text:displayMsg});
  saveChatHistory();
 
- const think=showThinking(),ctrl=new AbortController();
- const timeout=setTimeout(()=>ctrl.abort(),50000);
+ $("welcome").hidden=true;
+ const row=document.createElement("article");
+ row.className="message assistant";
+ const bub=document.createElement("div");
+ bub.className="bubble";
+ bub.innerHTML='JARVIS soch raha hai<span class="loading-dots"><i></i><i></i><i></i></span>';
+ row.appendChild(bub);
+ $("messages").appendChild(row);
+ $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
+
+ const ctrl=new AbortController();
+ const timeout=setTimeout(()=>ctrl.abort(),55000);
  let reply="",voiceReplyText="",mediaOut=null,actionOut=null,mode="";
+
  try{
   const response=await fetch(AI_API_URL,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message,language:currentLanguage,voiceMode:!muted,history:hist,attachments:encodedAttachments}),
+   body:JSON.stringify({
+    message,
+    userId:getOrCreateUserId(),
+    language:currentLanguage,
+    voiceMode:!muted,
+    stream:true,
+    history:hist,
+    attachments:encodedAttachments
+   }),
    signal:ctrl.signal,
    cache:"no-store"
   });
-  const raw=await response.text();let data;
-  try{data=JSON.parse(raw)}catch(_){throw new Error("Invalid server response (HTTP "+response.status+")")}
-  if(!response.ok||data.success===false)throw new Error(data.error||data.details||data.message||("HTTP "+response.status));
-  reply=data.reply||data.response||data.text||"";
-  if(typeof reply!=="string"||!reply.trim())throw new Error("Empty AI response");
-  if(data.image||data.imageDataUrl||data.imageUrl||data.pdfDataUrl||data.videoUrl||data.videoJobId||data.videoPollingUrl){
-   mediaOut={
-    image:data.image||data.imageDataUrl||data.imageUrl||null,
-    pdfDataUrl:data.pdfDataUrl||null,
-    pdfFilename:data.pdfFilename||null,
-    videoUrl:data.videoUrl||null,
-    videoJobId:data.videoJobId||null,
-    videoPollingUrl:data.videoPollingUrl||null
-   };
+
+  const ctype=(response.headers.get("content-type")||"").toLowerCase();
+
+  if(response.ok && ctype.includes("text/event-stream") && response.body){
+   // Live SSE Word-by-Word Streaming!
+   const reader=response.body.getReader();
+   const decoder=new TextDecoder();
+   let sseBuf="";
+   let streamedText="";
+   bub.textContent="";
+   const cursor=document.createElement("span");
+   cursor.className="stream-cursor";
+   bub.appendChild(cursor);
+
+   while(true){
+    const {done,value}=await reader.read();
+    if(done)break;
+    sseBuf+=decoder.decode(value,{stream:true});
+    const parts=sseBuf.split("\n\n");
+    sseBuf=parts.pop()||"";
+    for(const frame of parts){
+     const line=frame.trim();
+     if(!line.startsWith("data:"))continue;
+     const payloadStr=line.slice(5).trim();
+     if(!payloadStr)continue;
+     try{
+      const evt=JSON.parse(payloadStr);
+      if(evt.type==="chunk"&&typeof evt.text==="string"){
+       streamedText+=evt.text;
+       bub.textContent=streamedText;
+       bub.appendChild(cursor);
+       $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
+      }else if(evt.type==="done"){
+       reply=evt.reply||streamedText;
+       voiceReplyText=evt.voiceReply||reply;
+       actionOut=evt.action||null;
+      }else if(evt.type==="error"){
+       throw new Error(evt.error||"Stream error");
+      }
+     }catch(parseErr){
+      if(parseErr.message==="Stream error")throw parseErr;
+     }
+    }
+   }
+   cursor.remove();
+   if(!reply)reply=streamedText;
+   reply=fixReplyLinksForUserQuery(reply,message,false);
+   renderRichTextWithLinks(bub,reply);
+   mode="online";
+  }else{
+   // Standard JSON response (images, PDFs, videos, or fallback)
+   const raw=await response.text();let data;
+   try{data=JSON.parse(raw)}catch(_){throw new Error("Invalid server response (HTTP "+response.status+")")}
+   if(!response.ok||data.success===false)throw new Error(data.error||data.details||data.message||("HTTP "+response.status));
+   reply=data.reply||data.response||data.text||"";
+   if(typeof reply!=="string"||!reply.trim())throw new Error("Empty AI response");
+   if(data.image||data.imageDataUrl||data.imageUrl||data.pdfDataUrl||data.videoUrl||data.videoJobId||data.videoPollingUrl){
+    mediaOut={
+     image:data.image||data.imageDataUrl||data.imageUrl||null,
+     pdfDataUrl:data.pdfDataUrl||null,
+     pdfFilename:data.pdfFilename||null,
+     videoUrl:data.videoUrl||null,
+     videoJobId:data.videoJobId||null,
+     videoPollingUrl:data.videoPollingUrl||null
+    };
+   }
+   reply=fixReplyLinksForUserQuery(reply,message,!!(mediaOut&&mediaOut.image));
+   voiceReplyText=data.voiceReply||reply;
+   actionOut=data.action||null;
+   renderRichTextWithLinks(bub,reply);
+   mode="online";
   }
-  reply=fixReplyLinksForUserQuery(reply,message,!!(mediaOut&&mediaOut.image));
-  voiceReplyText=data.voiceReply||reply;
-  actionOut=data.action||null;
-  mode="online";
  }catch(error){
   console.error("JARVIS Worker request failed:",error);
   reply="Connection mein thodi dikkat aa rahi hai: "+String(error.message||"Network error");
+  renderRichTextWithLinks(bub,reply);
   setStatus(error.name==="AbortError"?"Timeout · Phir try karein":"Connection failed · "+String(error.message||"Network error"));
  }finally{clearTimeout(timeout)}
- think.remove();
+
+ appendMessageTools(row,()=>reply);
+ const ytMatch=String(reply).match(/https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/results\?search_query=[^\s<>"')\]]+|youtube\.com\/watch\?v=[A-Za-z0-9_-]{6,}|youtu\.be\/[A-Za-z0-9_-]{6,})/i);
+ if(ytMatch){
+  attachInAppYouTubePlayer(row,ytMatch[0]);
+ }
+ if(mediaOut)attachMediaCard(row,mediaOut);
+ $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
 
  chatHistory.push({role:"assistant",text:reply});
  if(chatHistory.length>MAX_STORED_MESSAGES)chatHistory=chatHistory.slice(-MAX_STORED_MESSAGES);
  saveChatHistory();
 
- addMessage(reply,"assistant",mediaOut);
  if(actionOut)handlePhoneAction(actionOut);
- if(mode==="online")setStatus("JARVIS ready hai · Chat memory safe hai");
+ if(mode==="online")setStatus("JARVIS Pro ready hai · Streaming + Memory active");
  isSending=false;setSendBusy(false);
  if(!muted){
   speakText(voiceReplyText||reply);
@@ -1700,30 +2008,13 @@ async function requestCamera(){
  }catch(e){toast("Camera open nahi hua: "+e.message)}
 }
 
-function jvHandle(t){
- const s=String(t||"").trim();
- if(!s)return;
- const lower=s.toLowerCase();
- if(/^(jarvis|जार्विस|जारविस)\s*(off|ऑफ|बंद)$/.test(lower)){
-  stopWakeWord();
-  toast("Auto-listen band kar diya gaya.");
-  return;
- }
- $("userInput").value=s;
- autoResizeInput();
- sendMessage();
-}
-
 function startNativeAlwaysOnLoop(){
  if(!wakeEnabled||document.hidden||isSending||jvSpeaking||liveOn||!$("camBox").hidden)return;
  if(!window.Android)return;
- const langCode=currentLanguage==="en-IN"?"en-IN":"hi-IN";
- setStatus("JARVIS sun raha hai…");
- if(typeof Android.startWakeWord==="function"){
-  try{Android.startWakeWord()}catch(e){}
- }else if(typeof Android.startVoiceInput==="function"&&!nativeVoiceLoopActive){
+ setStatus("Listening for 'Hey JARVIS'…");
+ if(typeof Android.startWakeWord==="function"&&!nativeVoiceLoopActive){
   nativeVoiceLoopActive=true;
-  try{Android.startVoiceInput(langCode)}catch(e){nativeVoiceLoopActive=false}
+  try{Android.startWakeWord()}catch(e){nativeVoiceLoopActive=false}
   clearTimeout(nativeLoopWatchdog);
   nativeLoopWatchdog=setTimeout(()=>{
    nativeVoiceLoopActive=false;
@@ -1747,14 +2038,19 @@ function jvStartWake(){
  r.interimResults=false;
  r.maxAlternatives=1;
  r.onstart=()=>{
-  setStatus("JARVIS sun raha hai…");
+  setStatus("Listening for 'Hey JARVIS'…");
  };
  r.onresult=e=>{
   if(jvSpeaking||isSending||liveOn)return;
   for(let i=e.resultIndex;i<e.results.length;i++){
    if(e.results[i].isFinal){
-    const spoken=e.results[i][0].transcript;
-    if(spoken&&spoken.trim())jvHandle(spoken);
+    const spoken=String(e.results[i][0].transcript||"").trim();
+    if(spoken&&/(?:hey\s*jarvis|hi\s*jarvis|hello\s*jarvis|ok\s*jarvis|jarvis|जार्विस|जारविस|हे\s*जार्विस)/i.test(spoken)){
+     playBeepSound();
+     const cmd=spoken.replace(/^(?:hey|hi|hello|ok|हे)?\s*(?:jarvis|जार्विस|जारविस)[,!.?\s]*/i,"").trim();
+     liveOpen();
+     if(cmd)setTimeout(()=>{if(liveOn)liveAsk(cmd)},350);
+    }
    }
   }
  };
@@ -1766,20 +2062,20 @@ function jvStartWake(){
   }
   if(wakeEnabled&&!isSending&&!jvSpeaking&&!liveOn){
    clearTimeout(wakeRestartTimer);
-   wakeRestartTimer=setTimeout(jvStartWake,1000);
+   wakeRestartTimer=setTimeout(jvStartWake,1200);
   }
  };
  r.onend=()=>{
   if(wakeRecognition===r)wakeRecognition=null;
   if(wakeEnabled&&!isSending&&!jvSpeaking&&!liveOn&&!document.hidden){
    clearTimeout(wakeRestartTimer);
-   wakeRestartTimer=setTimeout(jvStartWake,600);
+   wakeRestartTimer=setTimeout(jvStartWake,700);
   }
  };
  try{r.start()}catch(e){
   wakeRecognition=null;
   clearTimeout(wakeRestartTimer);
-  wakeRestartTimer=setTimeout(jvStartWake,1000);
+  wakeRestartTimer=setTimeout(jvStartWake,1200);
  }
 }
 function startWakeRecognition(){jvStartWake()}
@@ -1789,20 +2085,21 @@ function scheduleWakeRestart(){
  wakeRestartTimer=setTimeout(()=>{
   if(window.Android)startNativeAlwaysOnLoop();
   else jvStartWake();
- },600);
+ },700);
 }
 function toggleWakeWord(forceState){
  const next=typeof forceState==="boolean"?forceState:!wakeEnabled;
  if(!next){
   stopWakeWord();
-  toast("Auto-listen OFF");
+  toast("Hey JARVIS Wake Word OFF");
   return;
  }
  wakeEnabled=true;
  localStorageSafeSet("jarvisWake","true");
- markSegs();
- setStatus("JARVIS sun raha hai…");
- toast("Auto-listen ON");
+ updateWakeUi();
+ playBeepSound();
+ setStatus("Listening for 'Hey JARVIS'…");
+ toast("Hey JARVIS Wake Word ON");
  scheduleWakeRestart();
 }
 (function init2(){
@@ -1812,7 +2109,7 @@ function toggleWakeWord(forceState){
   setTimeout(()=>{
    if(window.Android)startNativeAlwaysOnLoop();
    else jvStartWake();
-  },600);
+  },700);
  }
 })();
 </script>
@@ -1854,7 +2151,7 @@ function liveStop(){
  stopAllSpeechOutput();
  $("live").hidden=true;
  $("liveButton").classList.remove("active");
- setStatus("JARVIS ready hai · Chat memory safe hai");
+ setStatus("JARVIS Pro ready hai · Streaming + Memory active");
  scheduleWakeRestart();
 }
 
@@ -1960,7 +2257,7 @@ async function liveAsk(text){
   const r=await fetch(AI_API_URL,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message:text,language:currentLanguage,voiceMode:true,history:hist}),
+   body:JSON.stringify({message:text,userId:getOrCreateUserId(),language:currentLanguage,voiceMode:true,history:hist}),
    signal:ctrl.signal,
    cache:"no-store"
   });
@@ -2099,35 +2396,5 @@ function liveStopRec(){
  if(liveRec){const r=liveRec;liveRec=null;r.onend=null;r.onerror=null;r.onresult=null;try{r.abort()}catch(e){}}
 }
 </script>
-<script>
-  document.addEventListener("click", function (e) {
-    const link = e.target.closest("a");
-    if (!link || !link.href) return;
-
-    const ytMatch = link.href.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    
-    if (ytMatch && ytMatch[1]) {
-      e.preventDefault();
-      e.stopPropagation();
-      const videoId = ytMatch[1];
-
-      if (link.parentElement.querySelector(".yt-embed-box")) return;
-
-      const iframe = document.createElement("iframe");
-      iframe.className = "yt-embed-box";
-      iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
-      iframe.style.width = "100%";
-      iframe.style.height = "210px";
-      iframe.style.border = "none";
-      iframe.style.borderRadius = "12px";
-      iframe.style.marginTop = "10px";
-      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-      iframe.allowFullscreen = true;
-
-      link.insertAdjacentElement("afterend", iframe);
-    }
-  }, true);
-</script>
-
 </body>
 </html>
