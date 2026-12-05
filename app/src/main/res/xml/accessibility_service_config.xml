@@ -5,5 +5,5 @@
     android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagReportViewIds"
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true"
-    android:description="JARVIS AI Full Phone Control Service"
+    android:description="@string/app_name"
     android:notificationTimeout="100" />
