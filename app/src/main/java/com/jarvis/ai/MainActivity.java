@@ -8,10 +8,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.AlarmClock;
+import android.provider.ContactsContract;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.RecognitionListener;
@@ -43,7 +50,7 @@ public class MainActivity extends Activity {
 
     private static final String APP_URL = "https://vishal1604422-del.github.io/JARVIS-AI-ASSISTANT/";
     private static final int REQ_WEB_PERM = 101, REQ_CHOOSER = 102, REQ_PICK = 103;
-    private static final int REQ_CAM = 201, REQ_MIC = 202, REQ_STT = 203;
+    private static final int REQ_CAM = 201, REQ_MIC = 202, REQ_STT = 203, REQ_CALL = 204, REQ_CONTACTS = 205;
     private static final long MAX_FILE = 50L * 1024 * 1024;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -52,9 +59,10 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> chooserCb;
     private SpeechRecognizer stt;
     private TextToSpeech tts;
-    private boolean ttsReady = false, fullscreen = true, isSttListening = false;
+    private boolean ttsReady = false, fullscreen = true, isSttListening = false, wakeModeActive = false;
     private float ttsPitch = 1.15f, ttsRate = 1.0f;
     private String pendingLang = "hi-IN";
+    private String pendingCallTarget = null;
     private int fileSeq = 0;
 
     @Override
@@ -209,7 +217,7 @@ public class MainActivity extends Activity {
             startActivity(intent);
             return true;
         } catch (Exception e) {
-            Toast.makeText(this, "Link kholne ke liye app उपलब्ध nahi hai", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Link kholne ke liye app available nahi hai", Toast.LENGTH_SHORT).show();
             return true;
         }
     }
@@ -220,6 +228,14 @@ public class MainActivity extends Activity {
 
     private void permResult(String name, boolean ok) {
         js("window.onNativePermission&&window.onNativePermission(" + JSONObject.quote(name) + "," + ok + "," + JSONObject.quote("") + ")");
+    }
+
+    private void playWakeBeep() {
+        try {
+            ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85);
+            tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 180);
+            mainHandler.postDelayed(tg::release, 250);
+        } catch (Exception ignored) { }
     }
 
     private void stopTtsNow() {
@@ -237,9 +253,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void startStt(String lang) {
+    private void startStt(String lang, boolean isWake) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingLang = lang;
+            wakeModeActive = isWake;
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_STT);
             return;
         }
@@ -247,9 +264,9 @@ public class MainActivity extends Activity {
             js("window.onNativeSpeechError&&window.onNativeSpeechError('unavailable')");
             return;
         }
-        // Stop TTS before opening mic so JARVIS never hears itself or triggers Error 11
         stopTtsNow();
         destroySttNow();
+        wakeModeActive = isWake;
 
         mainHandler.postDelayed(() -> {
             if (isFinishing() || isDestroyed()) return;
@@ -261,17 +278,24 @@ public class MainActivity extends Activity {
                         isSttListening = false;
                         ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                         String t = (r != null && !r.isEmpty()) ? r.get(0) : "";
-                        js("window.onNativeSpeechResult&&window.onNativeSpeechResult(" + JSONObject.quote(t) + ")");
+                        if (wakeModeActive) {
+                            js("window.onNativeWakeWord&&window.onNativeWakeWord(" + JSONObject.quote(t) + ")");
+                        } else {
+                            js("window.onNativeSpeechResult&&window.onNativeSpeechResult(" + JSONObject.quote(t) + ")");
+                        }
                     }
                     @Override public void onError(int e) {
                         isSttListening = false;
-                        // Treat Error 11 (SERVER_DISCONNECTED), 5 (CLIENT), 6 (TIMEOUT), 7 (NO_MATCH), 8 (BUSY) cleanly
                         if (e == SpeechRecognizer.ERROR_NO_MATCH
                                 || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
                                 || e == SpeechRecognizer.ERROR_CLIENT
                                 || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
                                 || e == 11) {
-                            js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
+                            if (wakeModeActive) {
+                                js("window.onNativeWakeWord&&window.onNativeWakeWord('')");
+                            } else {
+                                js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
+                            }
                         } else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                             js("window.onNativeSpeechError&&window.onNativeSpeechError('perm')");
                         } else {
@@ -295,9 +319,119 @@ public class MainActivity extends Activity {
                 stt.startListening(i);
             } catch (Exception ex) {
                 isSttListening = false;
-                js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
+                if (wakeModeActive) {
+                    js("window.onNativeWakeWord&&window.onNativeWakeWord('')");
+                } else {
+                    js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
+                }
             }
-        }, 180);
+        }, 200);
+    }
+
+    // --- Real Phone Automation Helpers ---
+    private String lookupContactNumber(String nameQuery) {
+        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            return null;
+        }
+        try (Cursor c = getContentResolver().query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
+                new String[]{"%" + nameQuery + "%"},
+                null)) {
+            if (c != null && c.moveToFirst()) {
+                return c.getString(1);
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    private void executeCall(String target) {
+        if (target == null || target.trim().isEmpty()) return;
+        String cleanTarget = target.trim();
+        String phone = cleanTarget.replaceAll("[^+0-9]", "");
+        if (phone.length() < 3) {
+            if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                pendingCallTarget = cleanTarget;
+                requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE}, REQ_CONTACTS);
+                return;
+            }
+            String found = lookupContactNumber(cleanTarget);
+            if (found != null) {
+                phone = found.replaceAll("[^+0-9]", "");
+            } else {
+                // Open Contacts / Dialer search so user can pick directly
+                Intent dialSearch = new Intent(Intent.ACTION_DIAL);
+                startActivity(dialSearch);
+                Toast.makeText(this, "Contact '" + cleanTarget + "' nahi mila, dialer khol diya", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+        try {
+            Uri uri = Uri.parse("tel:" + phone);
+            if (checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                startActivity(new Intent(Intent.ACTION_CALL, uri));
+            } else {
+                startActivity(new Intent(Intent.ACTION_DIAL, uri));
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Call start nahi ho payi", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void executeAlarm(String timeStr) {
+        int hour = 7, minute = 0;
+        boolean hasTime = false;
+        if (timeStr != null && !timeStr.trim().isEmpty()) {
+            String lower = timeStr.toLowerCase(Locale.ROOT).trim();
+            boolean isPm = lower.contains("pm") || lower.contains("sham") || lower.contains("raat");
+            boolean isAm = lower.contains("am") || lower.contains("subah");
+            String digits = lower.replaceAll("[^0-9:]", "");
+            if (!digits.isEmpty()) {
+                String[] parts = digits.split(":");
+                try {
+                    hour = Integer.parseInt(parts[0]);
+                    if (parts.length > 1) minute = Integer.parseInt(parts[1]);
+                    if (isPm && hour < 12) hour += 12;
+                    if (isAm && hour == 12) hour = 0;
+                    if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+                        hasTime = true;
+                    }
+                } catch (Exception ignored) { }
+            }
+        }
+        try {
+            Intent alarm = new Intent(AlarmClock.ACTION_SET_ALARM);
+            alarm.putExtra(AlarmClock.EXTRA_MESSAGE, "JARVIS Alarm");
+            if (hasTime) {
+                alarm.putExtra(AlarmClock.EXTRA_HOUR, hour);
+                alarm.putExtra(AlarmClock.EXTRA_MINUTES, minute);
+                alarm.putExtra(AlarmClock.EXTRA_SKIP_UI, false);
+            }
+            startActivity(alarm);
+        } catch (Exception e) {
+            Toast.makeText(this, "Alarm app open nahi ho paya", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void executeFlashlight(boolean turnOn) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+                if (cm != null) {
+                    for (String id : cm.getCameraIdList()) {
+                        Boolean hasFlash = cm.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                        if (Boolean.TRUE.equals(hasFlash)) {
+                            cm.setTorchMode(id, turnOn);
+                            Toast.makeText(this, turnOn ? "Flashlight ON" : "Flashlight OFF", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "Flashlight control failed", Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     private void sendFile(Uri u) {
@@ -351,6 +485,18 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) { }
             });
         }
+        @JavascriptInterface public void playBeep() {
+            runOnUiThread(() -> playWakeBeep());
+        }
+        @JavascriptInterface public void makeCall(final String target) {
+            runOnUiThread(() -> executeCall(target));
+        }
+        @JavascriptInterface public void setAlarm(final String timeStr) {
+            runOnUiThread(() -> executeAlarm(timeStr));
+        }
+        @JavascriptInterface public void toggleFlashlight(final boolean turnOn) {
+            runOnUiThread(() -> executeFlashlight(turnOn));
+        }
         @JavascriptInterface public void requestCameraPermission() {
             runOnUiThread(() -> {
                 if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) permResult("camera", true);
@@ -364,10 +510,16 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void startVoiceInput(final String lang) {
-            runOnUiThread(() -> startStt(lang));
+            runOnUiThread(() -> startStt(lang, false));
+        }
+        @JavascriptInterface public void startWakeWord() {
+            runOnUiThread(() -> startStt(pendingLang, true));
+        }
+        @JavascriptInterface public void stopWakeWord() {
+            runOnUiThread(() -> { wakeModeActive = false; destroySttNow(); });
         }
         @JavascriptInterface public void stopVoiceInput() {
-            runOnUiThread(() -> destroySttNow());
+            runOnUiThread(() -> { wakeModeActive = false; destroySttNow(); });
         }
         @JavascriptInterface public void stopSpeaking() {
             runOnUiThread(() -> stopTtsNow());
@@ -397,7 +549,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void speak(final String text, final String lang) {
             runOnUiThread(() -> {
                 if (!ttsReady) { js("window.onNativeSpeechFinished&&window.onNativeSpeechFinished()"); return; }
-                // Destroy mic so TTS never overlaps with SpeechRecognizer
                 destroySttNow();
                 int r = tts.setLanguage("en-IN".equals(lang) ? new Locale("en", "IN") : new Locale("hi", "IN"));
                 if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.getDefault());
@@ -413,6 +564,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void pickFile(final String kind) {
             runOnUiThread(() -> {
+                wakeModeActive = false;
                 destroySttNow();
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -484,14 +636,19 @@ public class MainActivity extends Activity {
         } else if (requestCode == REQ_MIC) {
             permResult("microphone", granted);
         } else if (requestCode == REQ_STT) {
-            if (granted) startStt(pendingLang);
+            if (granted) startStt(pendingLang, wakeModeActive);
             else js("window.onNativeSpeechError&&window.onNativeSpeechError('perm')");
+        } else if (requestCode == REQ_CONTACTS && pendingCallTarget != null) {
+            String t = pendingCallTarget;
+            pendingCallTarget = null;
+            executeCall(t);
         }
     }
 
     @Override
     public void onPause() {
         super.onPause();
+        wakeModeActive = false;
         destroySttNow();
         stopTtsNow();
     }
@@ -503,6 +660,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        wakeModeActive = false;
         destroySttNow();
         if (tts != null) { tts.stop(); tts.shutdown(); }
         if (web != null) web.destroy();
