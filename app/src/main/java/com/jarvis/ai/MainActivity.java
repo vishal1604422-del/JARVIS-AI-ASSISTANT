@@ -6,6 +6,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.hardware.camera2.CameraCharacteristics;
@@ -26,6 +27,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.text.TextUtils;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -44,6 +46,7 @@ import org.json.JSONObject;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -73,6 +76,7 @@ public class MainActivity extends Activity {
                 WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN
         );
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         web = new WebView(this);
         setContentView(web);
@@ -253,6 +257,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean containsWakeWord(String text) {
+        if (text == null) return false;
+        String lower = text.toLowerCase(Locale.ROOT).trim();
+        return lower.contains("jarvis")
+                || lower.contains("जार्विस")
+                || lower.contains("जारविस")
+                || lower.contains("जाविस");
+    }
+
     private void startStt(String lang, boolean isWake) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingLang = lang;
@@ -268,8 +281,10 @@ public class MainActivity extends Activity {
         destroySttNow();
         wakeModeActive = isWake;
 
+        long startDelay = isWake ? 600L : 200L;
         mainHandler.postDelayed(() -> {
             if (isFinishing() || isDestroyed()) return;
+            if (isWake && !wakeModeActive) return;
             try {
                 stt = SpeechRecognizer.createSpeechRecognizer(MainActivity.this);
                 final String tag = "mix".equals(lang) ? "hi-IN" : lang;
@@ -279,7 +294,11 @@ public class MainActivity extends Activity {
                         ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                         String t = (r != null && !r.isEmpty()) ? r.get(0) : "";
                         if (wakeModeActive) {
-                            js("window.onNativeWakeWord&&window.onNativeWakeWord(" + JSONObject.quote(t) + ")");
+                            if (containsWakeWord(t)) {
+                                js("window.onNativeWakeWord&&window.onNativeWakeWord(" + JSONObject.quote(t) + ")");
+                            } else {
+                                startStt(pendingLang, true);
+                            }
                         } else {
                             js("window.onNativeSpeechResult&&window.onNativeSpeechResult(" + JSONObject.quote(t) + ")");
                         }
@@ -292,14 +311,20 @@ public class MainActivity extends Activity {
                                 || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
                                 || e == 11) {
                             if (wakeModeActive) {
-                                js("window.onNativeWakeWord&&window.onNativeWakeWord('')");
+                                startStt(pendingLang, true);
                             } else {
                                 js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
                             }
                         } else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                             js("window.onNativeSpeechError&&window.onNativeSpeechError('perm')");
                         } else {
-                            js("window.onNativeSpeechError&&window.onNativeSpeechError('code" + e + "')");
+                            if (wakeModeActive) {
+                                mainHandler.postDelayed(() -> {
+                                    if (wakeModeActive) startStt(pendingLang, true);
+                                }, 1200);
+                            } else {
+                                js("window.onNativeSpeechError&&window.onNativeSpeechError('code" + e + "')");
+                            }
                         }
                     }
                     @Override public void onReadyForSpeech(Bundle p) { isSttListening = true; }
@@ -320,15 +345,84 @@ public class MainActivity extends Activity {
             } catch (Exception ex) {
                 isSttListening = false;
                 if (wakeModeActive) {
-                    js("window.onNativeWakeWord&&window.onNativeWakeWord('')");
+                    mainHandler.postDelayed(() -> {
+                        if (wakeModeActive) startStt(pendingLang, true);
+                    }, 1000);
                 } else {
                     js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
                 }
             }
-        }, 200);
+        }, startDelay);
     }
 
-    // --- Real Phone Automation Helpers ---
+    // --- Full Phone Automation & Accessibility Helpers ---
+    private boolean isAccessibilityEnabled() {
+        int accessibilityEnabled = 0;
+        final String service = getPackageName() + "/" + JarvisControlService.class.getCanonicalName();
+        try {
+            accessibilityEnabled = Settings.Secure.getInt(getContentResolver(), Settings.Secure.ACCESSIBILITY_ENABLED);
+        } catch (Settings.SettingNotFoundException ignored) { }
+        TextUtils.SimpleStringSplitter splitter = new TextUtils.SimpleStringSplitter(':');
+        if (accessibilityEnabled == 1) {
+            String settingValue = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            if (settingValue != null) {
+                splitter.setString(settingValue);
+                while (splitter.hasNext()) {
+                    String s = splitter.next();
+                    if (s.equalsIgnoreCase(service)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void openAccessibilitySettingsPage() {
+        try {
+            Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+            Toast.makeText(this, "JARVIS AI Full Control ko ON karein", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Accessibility settings nahi khul payi", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void launchInstalledApp(String appName) {
+        if (appName == null || appName.trim().isEmpty()) return;
+        String query = appName.toLowerCase(Locale.ROOT).trim();
+        PackageManager pm = getPackageManager();
+        List<ApplicationInfo> apps = pm.getInstalledApplications(PackageManager.GET_META_DATA);
+        for (ApplicationInfo app : apps) {
+            String label = pm.getApplicationLabel(app).toString().toLowerCase(Locale.ROOT);
+            if (label.contains(query) || app.packageName.toLowerCase(Locale.ROOT).contains(query)) {
+                Intent launch = pm.getLaunchIntentForPackage(app.packageName);
+                if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(launch);
+                    return;
+                }
+            }
+        }
+        Toast.makeText(this, "App '" + appName + "' nahi mila", Toast.LENGTH_SHORT).show();
+    }
+
+    private void adjustSystemVolume(String mode) {
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        String m = mode == null ? "" : mode.toLowerCase(Locale.ROOT);
+        if (m.contains("up") || m.contains("badha") || m.contains("full") || m.contains("max")) {
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI);
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0);
+        } else if (m.contains("down") || m.contains("kam") || m.contains("ghata")) {
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0);
+        } else if (m.contains("mute") || m.contains("silent") || m.contains("band")) {
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, AudioManager.FLAG_SHOW_UI);
+        } else if (m.contains("unmute") || m.contains("on")) {
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, AudioManager.FLAG_SHOW_UI);
+        }
+    }
+
     private String lookupContactNumber(String nameQuery) {
         if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             return null;
@@ -360,7 +454,6 @@ public class MainActivity extends Activity {
             if (found != null) {
                 phone = found.replaceAll("[^+0-9]", "");
             } else {
-                // Open Contacts / Dialer search so user can pick directly
                 Intent dialSearch = new Intent(Intent.ACTION_DIAL);
                 startActivity(dialSearch);
                 Toast.makeText(this, "Contact '" + cleanTarget + "' nahi mila, dialer khol diya", Toast.LENGTH_SHORT).show();
@@ -476,6 +569,64 @@ public class MainActivity extends Activity {
     public class Bridge {
         @JavascriptInterface public void openExternalUrl(final String url) {
             runOnUiThread(() -> handleUrl(url));
+        }
+        @JavascriptInterface public void openApp(final String appName) {
+            runOnUiThread(() -> launchInstalledApp(appName));
+        }
+        @JavascriptInterface public boolean hasFullControlPermission() {
+            return isAccessibilityEnabled();
+        }
+        @JavascriptInterface public void requestFullControlPermission() {
+            runOnUiThread(() -> openAccessibilitySettingsPage());
+        }
+        @JavascriptInterface public void clickByText(final String text) {
+            runOnUiThread(() -> {
+                if (JarvisControlService.instance != null) {
+                    boolean ok = JarvisControlService.instance.clickNodeByText(text);
+                    if (!ok) Toast.makeText(MainActivity.this, "Screen par '" + text + "' nahi mila", Toast.LENGTH_SHORT).show();
+                } else {
+                    openAccessibilitySettingsPage();
+                }
+            });
+        }
+        @JavascriptInterface public void clickAt(final float x, final float y) {
+            runOnUiThread(() -> {
+                if (JarvisControlService.instance != null) {
+                    JarvisControlService.instance.performTap(x, y);
+                } else {
+                    openAccessibilitySettingsPage();
+                }
+            });
+        }
+        @JavascriptInterface public void scrollScreen(final String direction) {
+            runOnUiThread(() -> {
+                if (JarvisControlService.instance != null) {
+                    JarvisControlService.instance.performScroll(direction);
+                } else {
+                    openAccessibilitySettingsPage();
+                }
+            });
+        }
+        @JavascriptInterface public void typeText(final String text) {
+            runOnUiThread(() -> {
+                if (JarvisControlService.instance != null) {
+                    JarvisControlService.instance.inputTextToFocusedField(text);
+                } else {
+                    openAccessibilitySettingsPage();
+                }
+            });
+        }
+        @JavascriptInterface public void globalAction(final String actionName) {
+            runOnUiThread(() -> {
+                if (JarvisControlService.instance != null) {
+                    JarvisControlService.instance.runGlobalCommand(actionName);
+                } else {
+                    openAccessibilitySettingsPage();
+                }
+            });
+        }
+        @JavascriptInterface public void setVolume(final String mode) {
+            runOnUiThread(() -> adjustSystemVolume(mode));
         }
         @JavascriptInterface public void copyText(final String text) {
             runOnUiThread(() -> {
