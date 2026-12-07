@@ -68,4 +68,3 @@ public class JarvisWakeForegroundService extends Service {
         return null;
     }
 }
-
