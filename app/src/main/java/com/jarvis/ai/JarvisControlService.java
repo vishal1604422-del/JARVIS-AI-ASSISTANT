@@ -2,13 +2,25 @@ package com.jarvis.ai;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
+import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.util.Base64;
 import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +28,9 @@ import java.util.Locale;
 public class JarvisControlService extends AccessibilityService {
 
     public static JarvisControlService instance;
+    private WindowManager windowManager;
+    private View floatingHudView;
+    private WindowManager.LayoutParams hudParams;
 
     @Override
     protected void onServiceConnected() {
@@ -33,10 +48,185 @@ public class JarvisControlService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        removeFloatingHud();
         instance = null;
         super.onDestroy();
     }
 
+    // --- 1. Screen Context Reader (Reads active app screen text for AI) ---
+    public String readScreenText() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "";
+        StringBuilder sb = new StringBuilder();
+        collectNodeText(root, sb, 0);
+        String out = sb.toString().trim();
+        return out.length() > 3000 ? out.substring(0, 3000) : out;
+    }
+
+    private void collectNodeText(AccessibilityNodeInfo node, StringBuilder sb, int depth) {
+        if (node == null || depth > 14 || sb.length() > 3000) return;
+        CharSequence text = node.getText();
+        CharSequence desc = node.getContentDescription();
+        if (text != null && text.length() > 0) {
+            sb.append(text).append(" | ");
+        } else if (desc != null && desc.length() > 0) {
+            sb.append(desc).append(" | ");
+        }
+        int count = node.getChildCount();
+        for (int i = 0; i < count; i++) {
+            collectNodeText(node.getChild(i), sb, depth + 1);
+        }
+    }
+
+
+    // --- 1b. Screen Capture to JPEG Base64 (Android 11+ takeScreenshot) ---
+    public void captureScreenToBase64(final android.webkit.ValueCallback<String> callback) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            if (callback != null) callback.onReceiveValue("");
+            return;
+        }
+        try {
+            takeScreenshot(
+                    android.view.Display.DEFAULT_DISPLAY,
+                    getMainExecutor(),
+                    new TakeScreenshotCallback() {
+                        @Override
+                        public void onSuccess(ScreenshotResult screenshotResult) {
+                            try {
+                                android.hardware.HardwareBuffer hwBuf = screenshotResult.getHardwareBuffer();
+                                android.graphics.Bitmap bmp = android.graphics.Bitmap.wrapHardwareBuffer(
+                                        hwBuf, screenshotResult.getColorSpace());
+                                if (bmp != null) {
+                                    android.graphics.Bitmap softBmp = bmp.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+                                    int w = softBmp.getWidth();
+                                    int h = softBmp.getHeight();
+                                    int maxDim = 960;
+                                    if (w > maxDim || h > maxDim) {
+                                        float ratio = Math.min((float) maxDim / w, (float) maxDim / h);
+                                        softBmp = android.graphics.Bitmap.createScaledBitmap(
+                                                softBmp, Math.round(w * ratio), Math.round(h * ratio), true);
+                                    }
+                                    java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                                    softBmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, baos);
+                                    String b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+                                    bmp.recycle();
+                                    softBmp.recycle();
+                                    hwBuf.close();
+                                    if (callback != null) callback.onReceiveValue("data:image/jpeg;base64," + b64);
+                                    return;
+                                }
+                                hwBuf.close();
+                            } catch (Exception ignored) { }
+                            if (callback != null) callback.onReceiveValue("");
+                        }
+
+                        @Override
+                        public void onFailure(int errorCode) {
+                            if (callback != null) callback.onReceiveValue("");
+                        }
+                    }
+            );
+        } catch (Exception e) {
+            if (callback != null) callback.onReceiveValue("");
+        }
+    }
+
+    // --- 2. Floating Mini-HUD Arc Reactor Bubble ---
+    public boolean showFloatingHud() {
+        if (floatingHudView != null) return true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            return false;
+        }
+        try {
+            windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+            if (windowManager == null) return false;
+
+            TextView badge = new TextView(this);
+            badge.setText("J");
+            badge.setTextColor(Color.parseColor("#00E5FF"));
+            badge.setTextSize(18f);
+            badge.setGravity(Gravity.CENTER);
+            badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(Color.parseColor("#E6061226"));
+            circle.setStroke(4, Color.parseColor("#00E5FF"));
+            badge.setBackground(circle);
+
+            int sizePx = (int) (54 * getResources().getDisplayMetrics().density);
+            int layoutType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                    : WindowManager.LayoutParams.TYPE_PHONE;
+
+            hudParams = new WindowManager.LayoutParams(
+                    sizePx,
+                    sizePx,
+                    layoutType,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                    PixelFormat.TRANSLUCENT
+            );
+            hudParams.gravity = Gravity.TOP | Gravity.START;
+            hudParams.x = 30;
+            hudParams.y = 260;
+
+            badge.setOnTouchListener(new View.OnTouchListener() {
+                private int initialX, initialY;
+                private float initialTouchX, initialTouchY;
+                private long touchStartTime;
+
+                @Override
+                public boolean onTouch(View v, MotionEvent event) {
+                    switch (event.getAction()) {
+                        case MotionEvent.ACTION_DOWN:
+                            initialX = hudParams.x;
+                            initialY = hudParams.y;
+                            initialTouchX = event.getRawX();
+                            initialTouchY = event.getRawY();
+                            touchStartTime = System.currentTimeMillis();
+                            return true;
+                        case MotionEvent.ACTION_MOVE:
+                            hudParams.x = initialX + (int) (event.getRawX() - initialTouchX);
+                            hudParams.y = initialY + (int) (event.getRawY() - initialTouchY);
+                            if (windowManager != null && floatingHudView != null) {
+                                windowManager.updateViewLayout(floatingHudView, hudParams);
+                            }
+                            return true;
+                        case MotionEvent.ACTION_UP:
+                            long elapsed = System.currentTimeMillis() - touchStartTime;
+                            float dx = Math.abs(event.getRawX() - initialTouchX);
+                            float dy = Math.abs(event.getRawY() - initialTouchY);
+                            if (elapsed < 220 && dx < 12 && dy < 12) {
+                                Intent launch = new Intent(JarvisControlService.this, MainActivity.class);
+                                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                                launch.putExtra("activate_live_voice", true);
+                                startActivity(launch);
+                            }
+                            return true;
+                    }
+                    return false;
+                }
+            });
+
+            windowManager.addView(badge, hudParams);
+            floatingHudView = badge;
+            return true;
+        } catch (Exception e) {
+            Toast.makeText(this, "HUD overlay error", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+    }
+
+    public void removeFloatingHud() {
+        if (windowManager != null && floatingHudView != null) {
+            try {
+                windowManager.removeView(floatingHudView);
+            } catch (Exception ignored) { }
+            floatingHudView = null;
+        }
+    }
+
+    // --- 3. UI Click, Tap, Scroll, Input & Global Navigation ---
     public boolean clickNodeByText(String targetText) {
         if (targetText == null || targetText.trim().isEmpty()) return false;
         AccessibilityNodeInfo root = getRootInActiveWindow();
