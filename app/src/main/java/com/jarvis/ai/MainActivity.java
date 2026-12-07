@@ -2,10 +2,12 @@ package com.jarvis.ai;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -14,6 +16,7 @@ import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -53,7 +56,7 @@ public class MainActivity extends Activity {
 
     private static final String APP_URL = "https://vishal1604422-del.github.io/JARVIS-AI-ASSISTANT/";
     private static final int REQ_WEB_PERM = 101, REQ_CHOOSER = 102, REQ_PICK = 103;
-    private static final int REQ_CAM = 201, REQ_MIC = 202, REQ_STT = 203, REQ_CALL = 204, REQ_CONTACTS = 205;
+    private static final int REQ_CAM = 201, REQ_MIC = 202, REQ_STT = 203, REQ_CALL = 204, REQ_CONTACTS = 205, REQ_OVERLAY = 206;
     private static final long MAX_FILE = 50L * 1024 * 1024;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -63,10 +66,34 @@ public class MainActivity extends Activity {
     private SpeechRecognizer stt;
     private TextToSpeech tts;
     private boolean ttsReady = false, fullscreen = true, isSttListening = false, wakeModeActive = false;
-    private float ttsPitch = 1.15f, ttsRate = 1.0f;
+    private float ttsPitch = 0.85f, ttsRate = 1.0f;
     private String pendingLang = "hi-IN";
     private String pendingCallTarget = null;
     private int fileSeq = 0;
+    private int lastAlertedBatteryLevel = -1;
+    private String lastClipboardText = "";
+    private ClipboardManager.OnPrimaryClipChangedListener clipListener;
+
+
+    private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+            int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+            if (level >= 0 && scale > 0) {
+                int pct = (int) ((level * 100f) / scale);
+                boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
+                if (!charging && pct <= 15 && pct != lastAlertedBatteryLevel) {
+                    lastAlertedBatteryLevel = pct;
+                    js("window.onNativeBatteryAlert&&window.onNativeBatteryAlert(" + pct + ",'low')");
+                } else if (charging && pct == 100 && lastAlertedBatteryLevel != 100) {
+                    lastAlertedBatteryLevel = 100;
+                    js("window.onNativeBatteryAlert&&window.onNativeBatteryAlert(100,'full')");
+                }
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -170,8 +197,41 @@ public class MainActivity extends Activity {
             }
         });
 
+        try {
+            registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        } catch (Exception ignored) { }
+
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                clipListener = () -> {
+                    try {
+                        ClipData clip = cm.getPrimaryClip();
+                        if (clip != null && clip.getItemCount() > 0) {
+                            CharSequence cs = clip.getItemAt(0).coerceToText(MainActivity.this);
+                            String copied = cs == null ? "" : cs.toString().trim();
+                            if (!copied.isEmpty() && !copied.equals(lastClipboardText) && copied.length() <= 2000) {
+                                lastClipboardText = copied;
+                                js("window.onNativeClipboardCopied&&window.onNativeClipboardCopied(" + JSONObject.quote(copied) + ")");
+                            }
+                        }
+                    } catch (Exception ignored) { }
+                };
+                cm.addPrimaryClipChangedListener(clipListener);
+            }
+        } catch (Exception ignored) { }
+
         web.clearCache(true);
         web.loadUrl(APP_URL + "?v=" + System.currentTimeMillis());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getBooleanExtra("activate_live_voice", false)) {
+            mainHandler.postDelayed(() -> js("window.liveOpen&&window.liveOpen()"), 300);
+        }
     }
 
     private void applyFullscreen() {
@@ -266,6 +326,7 @@ public class MainActivity extends Activity {
                 || lower.contains("जाविस");
     }
 
+    // Fixed STT Listener (Eliminates rapid mic on/off loop)
     private void startStt(String lang, boolean isWake) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingLang = lang;
@@ -281,7 +342,7 @@ public class MainActivity extends Activity {
         destroySttNow();
         wakeModeActive = isWake;
 
-        long startDelay = isWake ? 600L : 200L;
+        long startDelay = isWake ? 900L : 250L;
         mainHandler.postDelayed(() -> {
             if (isFinishing() || isDestroyed()) return;
             if (isWake && !wakeModeActive) return;
@@ -297,7 +358,9 @@ public class MainActivity extends Activity {
                             if (containsWakeWord(t)) {
                                 js("window.onNativeWakeWord&&window.onNativeWakeWord(" + JSONObject.quote(t) + ")");
                             } else {
-                                startStt(pendingLang, true);
+                                mainHandler.postDelayed(() -> {
+                                    if (wakeModeActive) startStt(pendingLang, true);
+                                }, 800);
                             }
                         } else {
                             js("window.onNativeSpeechResult&&window.onNativeSpeechResult(" + JSONObject.quote(t) + ")");
@@ -311,7 +374,9 @@ public class MainActivity extends Activity {
                                 || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
                                 || e == 11) {
                             if (wakeModeActive) {
-                                startStt(pendingLang, true);
+                                mainHandler.postDelayed(() -> {
+                                    if (wakeModeActive) startStt(pendingLang, true);
+                                }, 1200);
                             } else {
                                 js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
                             }
@@ -321,7 +386,7 @@ public class MainActivity extends Activity {
                             if (wakeModeActive) {
                                 mainHandler.postDelayed(() -> {
                                     if (wakeModeActive) startStt(pendingLang, true);
-                                }, 1200);
+                                }, 1500);
                             } else {
                                 js("window.onNativeSpeechError&&window.onNativeSpeechError('code" + e + "')");
                             }
@@ -347,7 +412,7 @@ public class MainActivity extends Activity {
                 if (wakeModeActive) {
                     mainHandler.postDelayed(() -> {
                         if (wakeModeActive) startStt(pendingLang, true);
-                    }, 1000);
+                    }, 1200);
                 } else {
                     js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
                 }
@@ -387,9 +452,82 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void enableFloatingHudWithPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            try {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
+                startActivityForResult(intent, REQ_OVERLAY);
+                Toast.makeText(this, "Display over other apps allow karein", Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Overlay permission settings nahi khul payi", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        if (JarvisControlService.instance != null) {
+            JarvisControlService.instance.showFloatingHud();
+            Toast.makeText(this, "Floating Mini-HUD Active", Toast.LENGTH_SHORT).show();
+        } else {
+            openAccessibilitySettingsPage();
+        }
+    }
+
+    private String resolveAliasTarget(String key, String defaultVal) {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("jarvis_aliases_v1", MODE_PRIVATE);
+            String val = sp.getString("alias_" + key.toLowerCase(Locale.ROOT).trim(), null);
+            return (val != null && !val.trim().isEmpty()) ? val.trim() : defaultVal;
+        } catch (Exception e) {
+            return defaultVal;
+        }
+    }
+
+    private void saveCustomAlias(String aliasName, String targetVal) {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("jarvis_aliases_v1", MODE_PRIVATE);
+            sp.edit().putString("alias_" + aliasName.toLowerCase(Locale.ROOT).trim(), targetVal.trim()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    private void startBackgroundWakeService() {
+        try {
+            Intent svc = new Intent(this, JarvisWakeForegroundService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svc);
+            } else {
+                startService(svc);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private void stopBackgroundWakeService() {
+        try {
+            Intent svc = new Intent(this, JarvisWakeForegroundService.class);
+            svc.setAction("STOP");
+            startService(svc);
+        } catch (Exception ignored) { }
+    }
+
     private void launchInstalledApp(String appName) {
         if (appName == null || appName.trim().isEmpty()) return;
-        String query = appName.toLowerCase(Locale.ROOT).trim();
+        String query = resolveAliasTarget(appName, appName).toLowerCase(Locale.ROOT).trim();
+
+        // Quick aliases for common Indian apps
+        if (query.equals("youtube") || query.equals("yt")) {
+            Intent yt = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
+            if (yt != null) {
+                yt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(yt);
+                return;
+            }
+        } else if (query.equals("whatsapp") || query.equals("wa")) {
+            Intent wa = getPackageManager().getLaunchIntentForPackage("com.whatsapp");
+            if (wa != null) {
+                wa.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(wa);
+                return;
+            }
+        }
+
         PackageManager pm = getPackageManager();
         List<ApplicationInfo> apps = pm.getInstalledApplications(PackageManager.GET_META_DATA);
         for (ApplicationInfo app : apps) {
@@ -442,7 +580,7 @@ public class MainActivity extends Activity {
 
     private void executeCall(String target) {
         if (target == null || target.trim().isEmpty()) return;
-        String cleanTarget = target.trim();
+        String cleanTarget = resolveAliasTarget(target, target).trim();
         String phone = cleanTarget.replaceAll("[^+0-9]", "");
         if (phone.length() < 3) {
             if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
@@ -573,11 +711,30 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openApp(final String appName) {
             runOnUiThread(() -> launchInstalledApp(appName));
         }
+        @JavascriptInterface public void openAppByName(final String appName) {
+            runOnUiThread(() -> launchInstalledApp(appName));
+        }
         @JavascriptInterface public boolean hasFullControlPermission() {
             return isAccessibilityEnabled();
         }
         @JavascriptInterface public void requestFullControlPermission() {
             runOnUiThread(() -> openAccessibilitySettingsPage());
+        }
+        @JavascriptInterface public String readCurrentScreenText() {
+            if (JarvisControlService.instance != null) {
+                return JarvisControlService.instance.readScreenText();
+            }
+            return "";
+        }
+        @JavascriptInterface public void startFloatingHud() {
+            runOnUiThread(() -> enableFloatingHudWithPermission());
+        }
+        @JavascriptInterface public void stopFloatingHud() {
+            runOnUiThread(() -> {
+                if (JarvisControlService.instance != null) {
+                    JarvisControlService.instance.removeFloatingHud();
+                }
+            });
         }
         @JavascriptInterface public void clickByText(final String text) {
             runOnUiThread(() -> {
@@ -588,6 +745,9 @@ public class MainActivity extends Activity {
                     openAccessibilitySettingsPage();
                 }
             });
+        }
+        @JavascriptInterface public void clickOnText(final String text) {
+            clickByText(text);
         }
         @JavascriptInterface public void clickAt(final float x, final float y) {
             runOnUiThread(() -> {
@@ -607,6 +767,9 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        @JavascriptInterface public void performScroll(final String direction) {
+            scrollScreen(direction);
+        }
         @JavascriptInterface public void typeText(final String text) {
             runOnUiThread(() -> {
                 if (JarvisControlService.instance != null) {
@@ -615,6 +778,9 @@ public class MainActivity extends Activity {
                     openAccessibilitySettingsPage();
                 }
             });
+        }
+        @JavascriptInterface public void typeTextInFocused(final String text) {
+            typeText(text);
         }
         @JavascriptInterface public void globalAction(final String actionName) {
             runOnUiThread(() -> {
@@ -625,8 +791,14 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        @JavascriptInterface public void performGlobalActionByName(final String actionName) {
+            globalAction(actionName);
+        }
         @JavascriptInterface public void setVolume(final String mode) {
             runOnUiThread(() -> adjustSystemVolume(mode));
+        }
+        @JavascriptInterface public void setVolumeMode(final String mode) {
+            setVolume(mode);
         }
         @JavascriptInterface public void copyText(final String text) {
             runOnUiThread(() -> {
@@ -737,6 +909,46 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:" + getPackageName()))));
         }
+        @JavascriptInterface public void downloadApk() {
+            runOnUiThread(() -> handleUrl("https://github.com/vishal1604422-del/JARVIS-AI-ASSISTANT/releases/download/latest/JARVIS.apk"));
+        }
+        @JavascriptInterface public void openCamera() {
+            runOnUiThread(() -> {
+                try {
+                    Intent camIntent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                    startActivity(camIntent);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Camera open nahi ho paya", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+        @JavascriptInterface public void setCustomAlias(final String aliasKey, final String targetValue) {
+            runOnUiThread(() -> {
+                saveCustomAlias(aliasKey, targetValue);
+                Toast.makeText(MainActivity.this, "Alias saved: " + aliasKey + " -> " + targetValue, Toast.LENGTH_SHORT).show();
+            });
+        }
+        @JavascriptInterface public String getCustomAlias(final String aliasKey) {
+            return resolveAliasTarget(aliasKey, "");
+        }
+        @JavascriptInterface public void startBackgroundWake() {
+            runOnUiThread(() -> startBackgroundWakeService());
+        }
+        @JavascriptInterface public void stopBackgroundWake() {
+            runOnUiThread(() -> stopBackgroundWakeService());
+        }
+        @JavascriptInterface public void captureScreenForVision() {
+            runOnUiThread(() -> {
+                if (JarvisControlService.instance != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    JarvisControlService.instance.captureScreenToBase64(dataUrl ->
+                        js("window.onNativeScreenCaptured&&window.onNativeScreenCaptured(" + JSONObject.quote(dataUrl == null ? "" : dataUrl) + ")")
+                    );
+                } else {
+                    js("window.onNativeScreenCaptured&&window.onNativeScreenCaptured('')");
+                }
+            });
+        }
+
         @JavascriptInterface public void toggleFullscreen() {
             runOnUiThread(() -> {
                 fullscreen = !fullscreen;
@@ -771,6 +983,13 @@ public class MainActivity extends Activity {
                 uris.add(data.getData());
             }
             new Thread(() -> { for (Uri u : uris) sendFile(u); }).start();
+        } else if (requestCode == REQ_OVERLAY) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(this)) {
+                if (JarvisControlService.instance != null) {
+                    JarvisControlService.instance.showFloatingHud();
+                    Toast.makeText(this, "Floating Mini-HUD Active", Toast.LENGTH_SHORT).show();
+                }
+            }
         }
     }
 
@@ -813,6 +1032,11 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         wakeModeActive = false;
         destroySttNow();
+        try { unregisterReceiver(batteryReceiver); } catch (Exception ignored) { }
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null && clipListener != null) cm.removePrimaryClipChangedListener(clipListener);
+        } catch (Exception ignored) { }
         if (tts != null) { tts.stop(); tts.shutdown(); }
         if (web != null) web.destroy();
         super.onDestroy();
