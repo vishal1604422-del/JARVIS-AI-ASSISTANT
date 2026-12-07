@@ -238,6 +238,21 @@ public class JarvisControlService extends AccessibilityService {
                 if (clickNodeOrParent(node)) return true;
             }
         }
+        return findAndClickFuzzy(root, targetText.trim().toLowerCase(Locale.ROOT), 0);
+    }
+
+    private boolean findAndClickFuzzy(AccessibilityNodeInfo node, String queryLower, int depth) {
+        if (node == null || depth > 14) return false;
+        CharSequence txt = node.getText();
+        CharSequence desc = node.getContentDescription();
+        if ((txt != null && txt.toString().toLowerCase(Locale.ROOT).contains(queryLower))
+                || (desc != null && desc.toString().toLowerCase(Locale.ROOT).contains(queryLower))) {
+            if (clickNodeOrParent(node)) return true;
+        }
+        int count = node.getChildCount();
+        for (int i = 0; i < count; i++) {
+            if (findAndClickFuzzy(node.getChild(i), queryLower, depth + 1)) return true;
+        }
         return false;
     }
 
