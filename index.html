@@ -3,256 +3,222 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#030712">
+<meta name="theme-color" content="#05070b">
 <meta name="color-scheme" content="dark">
-<title>JARVIS AI PRO</title>
+<title>JARVIS AI</title>
 <style>
 :root{
  color-scheme:dark;
- --bg:#030712;
- --surface:rgba(10,18,36,.88);
- --surface2:rgba(16,28,54,.92);
- --line:rgba(0,229,255,.22);
- --hud-cyan:#00e5ff;
- --hud-blue:#0a84ff;
- --hud-glow:rgba(0,229,255,.35);
- --text:#f0f8ff;
- --muted:#7fa3c4;
- --ios-green:#30d158;
- --danger:#ff453a;
+ --bg:#05070b;
+ --panel:rgba(13,17,26,.82);
+ --panel-strong:rgba(18,24,36,.95);
+ --border:rgba(255,255,255,.09);
+ --border-accent:rgba(56,189,248,.32);
+ --accent:#38bdf8;
+ --accent-2:#818cf8;
+ --text:#f4f7fb;
+ --muted:#8896ab;
+ --green:#34d399;
+ --danger:#f87171;
  --safe-top:env(safe-area-inset-top,0px);
  --safe-bottom:env(safe-area-inset-bottom,0px)
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;min-height:100%;margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif}
-body{overflow:hidden;overscroll-behavior:none;background:radial-gradient(circle at 50% 22%,#091d38 0%,#040b18 48%,#02040a 100%)}
+html,body{width:100%;height:100%;min-height:100%;margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,sans-serif}
+body{overflow:hidden;overscroll-behavior:none;background:radial-gradient(ellipse at 50% 0%,#0f1c33 0%,#070a12 52%,#040508 100%)}
 button,input,textarea,select{font:inherit}
 button{color:inherit;cursor:pointer;touch-action:manipulation}
-button:disabled{opacity:.48;cursor:not-allowed}
+button:disabled{opacity:.45;cursor:not-allowed}
 [hidden]{display:none!important}
 
-/* Sci-Fi Grid Backdrop */
-.hud-grid{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(0,229,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.04) 1px,transparent 1px);background-size:34px 34px;mask-image:radial-gradient(circle at 50% 35%,#000 35%,transparent 85%)}
+.app{position:relative;height:100dvh;min-height:100%;display:flex;flex-direction:column;padding-top:max(8px,var(--safe-top))}
 
-.app{position:relative;z-index:1;height:100dvh;min-height:100%;display:flex;flex-direction:column;padding-top:max(8px,var(--safe-top))}
-.topbar{height:54px;min-height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid rgba(0,229,255,.12);background:rgba(3,7,18,.65);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:5}
-.wake-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1px solid rgba(0,229,255,.24);background:rgba(10,22,44,.85);font-size:11.5px;font-weight:700;letter-spacing:.3px;color:#8bb8d8;transition:.2s}
-.wake-pill.on{border-color:rgba(0,229,255,.7);color:#00e5ff;background:rgba(0,229,255,.14);box-shadow:0 0 14px rgba(0,229,255,.25)}
-.wake-dot{width:7px;height:7px;border-radius:50%;background:#4a6b88}
-.wake-pill.on .wake-dot{background:#00e5ff;box-shadow:0 0 10px #00e5ff}
-.hud-status-badge{font-size:10px;font-weight:700;letter-spacing:1.1px;color:#00e5ff;text-transform:uppercase;opacity:.85;display:none}
-@media(min-width:390px){.hud-status-badge{display:inline-block}}
+.topbar{height:52px;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--border);background:rgba(5,7,11,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:5}
+.brand-cluster{display:flex;align-items:center;gap:10px}
+.brand-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.brand-title{font-size:13px;font-weight:700;letter-spacing:1.6px;color:#e2e8f0}
+.wake-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.04);font-size:11.5px;font-weight:600;color:var(--muted);transition:.2s}
+.wake-pill.on{border-color:var(--border-accent);color:var(--accent);background:rgba(56,189,248,.1)}
+.wake-dot{width:6px;height:6px;border-radius:50%;background:#475569}
+.wake-pill.on .wake-dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
 .top-actions{display:flex;align-items:center;gap:8px}
-.profile-btn{width:38px;height:38px;border:1px solid rgba(0,229,255,.24);border-radius:50%;background:rgba(12,26,50,.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;font-size:17px;color:#c9ecff;transition:transform .12s,border-color .15s,box-shadow .15s}
-.profile-btn:active{transform:scale(.92);border-color:#00e5ff;box-shadow:0 0 12px rgba(0,229,255,.4)}
+.icon-btn{width:36px;height:36px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.04);display:grid;place-items:center;color:#cbd5e1;transition:.15s}
+.icon-btn:active{transform:scale(.93);border-color:var(--border-accent);color:#fff}
 
-.chat-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;padding:8px 14px 20px}
-.chat-content{width:100%;max-width:760px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.chat-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;padding:12px 16px 20px}
+.chat-content{width:100%;max-width:740px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 
-/* Holographic Arc Reactor Welcome Screen */
-.welcome{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px 8px 22px;gap:10px}
-.reactor-stage{position:relative;width:176px;height:176px;display:grid;place-items:center;margin-bottom:4px;cursor:pointer}
-.reactor-ring{position:absolute;border-radius:50%;pointer-events:none}
-.reactor-ring.r1{inset:0;border:2px dashed rgba(0,229,255,.55);animation:spinCW 18s linear infinite}
-.reactor-ring.r2{inset:14px;border:2.5px solid transparent;border-top-color:#00e5ff;border-bottom-color:#0a84ff;animation:spinCCW 9s linear infinite}
-.reactor-ring.r3{inset:28px;border:1.5px dotted rgba(0,229,255,.75);animation:spinCW 12s linear infinite}
-.reactor-core{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#e0faff 0%,#00e5ff 36%,#0066cc 72%,#03132b 100%);box-shadow:0 0 32px rgba(0,229,255,.75),inset 0 0 18px rgba(255,255,255,.8);display:grid;place-items:center;font-size:26px;font-weight:900;color:#021024;letter-spacing:1px;animation:corePulse 2.6s ease-in-out infinite}
-.reactor-stage:active .reactor-core{transform:scale(.93)}
-@keyframes spinCW{to{transform:rotate(360deg)}}
-@keyframes spinCCW{to{transform:rotate(-360deg)}}
-@keyframes corePulse{0%,100%{box-shadow:0 0 28px rgba(0,229,255,.65),inset 0 0 14px rgba(255,255,255,.7)}50%{box-shadow:0 0 48px rgba(0,229,255,.95),inset 0 0 22px #fff}}
+.welcome{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px 8px 28px;gap:14px}
+.neural-orb{position:relative;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bae6fd 0%,#38bdf8 38%,#4f46e5 78%,#090d16 100%);box-shadow:0 0 44px rgba(56,189,248,.32),inset 0 0 20px rgba(255,255,255,.45);display:grid;place-items:center;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.neural-orb::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(56,189,248,.22)}
+.neural-orb:active{transform:scale(.95);box-shadow:0 0 56px rgba(56,189,248,.55)}
+.neural-orb span{font-size:12px;font-weight:800;letter-spacing:2px;color:#030712}
 
-/* Live HUD Waveform Bars */
-.hud-wave{display:flex;align-items:center;justify-content:center;gap:4px;height:24px;margin:2px 0}
-.hud-wave i{display:block;width:3px;height:8px;border-radius:3px;background:linear-gradient(180deg,#00e5ff,#0a84ff);box-shadow:0 0 8px rgba(0,229,255,.6);animation:waveIdle 1.3s ease-in-out infinite}
-.hud-wave i:nth-child(2){animation-delay:.15s}.hud-wave i:nth-child(3){animation-delay:.3s}.hud-wave i:nth-child(4){animation-delay:.45s}.hud-wave i:nth-child(5){animation-delay:.6s}.hud-wave i:nth-child(6){animation-delay:.45s}.hud-wave i:nth-child(7){animation-delay:.3s}.hud-wave i:nth-child(8){animation-delay:.15s}
-@keyframes waveIdle{0%,100%{height:6px;opacity:.45}50%{height:22px;opacity:1}}
+.telemetry-strip{display:inline-flex;align-items:center;gap:10px;padding:5px 13px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.03);font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.4px}
+.telemetry-strip b{color:#e2e8f0;font-weight:600}
 
-.hud-sys-tag{font-size:11px;font-weight:700;letter-spacing:1.4px;color:#30d158;background:rgba(48,209,88,.12);border:1px solid rgba(48,209,88,.35);padding:4px 12px;border-radius:999px}
-.welcome h1{font-size:clamp(22px,5vw,30px);font-weight:800;letter-spacing:.4px;line-height:1.2;margin:2px 0 0;background:linear-gradient(90deg,#ffffff,#7ce8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.welcome p{font-size:13.5px;color:var(--muted);margin:0}
+.welcome h1{font-size:clamp(22px,4.8vw,28px);font-weight:700;letter-spacing:-.3px;margin:2px 0 0;color:#f8fafc}
+.welcome p{font-size:13.5px;color:var(--muted);margin:0;max-width:420px;line-height:1.5}
 
-/* HUD Quick Control Bar */
-.hud-quick-bar{display:flex;justify-content:center;gap:12px;margin-top:8px;flex-wrap:wrap}
-.hud-icon-btn{width:46px;height:46px;border-radius:14px;border:1px solid rgba(0,229,255,.28);background:rgba(10,24,48,.85);color:#00e5ff;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.45);transition:.15s}
-.hud-icon-btn:active{transform:scale(.92);background:rgba(0,229,255,.2);box-shadow:0 0 16px rgba(0,229,255,.5)}
-.hud-icon-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.prompt-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px;max-width:580px}
+.prompt-chip{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.035);color:#e2e8f0;font-size:12.5px;font-weight:500;transition:.15s}
+.prompt-chip:active{transform:scale(.97);border-color:var(--border-accent);background:rgba(56,189,248,.1)}
+.prompt-chip svg{width:14px;height:14px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-.prompt-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px;max-width:640px}
-.prompt-chip{display:flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid rgba(0,229,255,.22);border-radius:999px;background:rgba(10,22,42,.88);color:#e2f4ff;font-size:12.5px;font-weight:600;transition:transform .12s,border-color .15s}
-.prompt-chip:active{transform:scale(.96);border-color:#00e5ff;background:rgba(0,229,255,.15)}
-.prompt-chip svg{width:15px;height:15px;stroke:#00e5ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-
-.messages{display:flex;flex-direction:column;gap:20px;padding:12px 0 24px}
-.message{display:flex;flex-direction:column;gap:7px;max-width:100%;animation:appear .14s ease-out}
+.messages{display:flex;flex-direction:column;gap:18px;padding:10px 0 24px}
+.message{display:flex;flex-direction:column;gap:6px;max-width:100%;animation:appear .14s ease-out}
 .message.user{align-items:flex-end}
 .message.assistant{align-items:flex-start}
-.bubble{max-width:min(88%,680px);padding:12px 16px;border-radius:20px;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.user .bubble{background:linear-gradient(135deg,#0a84ff,#0066cc);color:#fff;border:1px solid rgba(0,229,255,.35);border-bottom-right-radius:6px;font-weight:450;box-shadow:0 6px 20px rgba(10,132,255,.25)}
-.assistant .bubble{padding:12px 15px;background:rgba(10,20,38,.78);border:1px solid rgba(0,229,255,.18);border-radius:18px;border-bottom-left-radius:5px;font-size:15.5px;font-weight:500;color:#f2f9ff;letter-spacing:.1px}
-.stream-cursor{display:inline-block;width:8px;height:16px;background:#00e5ff;margin-left:3px;vertical-align:middle;border-radius:2px;animation:blink .8s infinite}
+.bubble{max-width:min(88%,660px);padding:12px 16px;border-radius:18px;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.user .bubble{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-bottom-right-radius:5px;font-weight:450}
+.assistant .bubble{padding:12px 15px;background:var(--panel);border:1px solid var(--border);border-radius:18px;border-bottom-left-radius:5px;font-size:15px;font-weight:450;color:#f1f5f9}
+.stream-cursor{display:inline-block;width:7px;height:15px;background:var(--accent);margin-left:3px;vertical-align:middle;border-radius:2px;animation:blink .8s infinite}
 @keyframes blink{50%{opacity:0}}
 
-.chat-link{display:inline-flex;align-items:center;gap:5px;color:#38bdf8;text-decoration:underline;text-underline-offset:3px;word-break:break-all;font-weight:600;padding:3px 8px;border-radius:9px;background:rgba(0,229,255,.14);transition:background .15s,color .15s}
-.chat-link:hover,.chat-link:active{background:rgba(0,229,255,.28);color:#bae6fd}
-.chat-link.yt-link{color:#ff6961;background:rgba(255,69,58,.18)}
+.chat-link{display:inline-flex;align-items:center;gap:5px;color:#38bdf8;text-decoration:underline;text-underline-offset:3px;word-break:break-all;font-weight:600;padding:2px 7px;border-radius:8px;background:rgba(56,189,248,.12)}
 .chat-link svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 
-.message-tools{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:4px;border-radius:14px;background:rgba(10,20,38,.9);border:1px solid rgba(0,229,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.tool-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:#bae6fd;font-size:12px;font-weight:600;transition:all .15s ease}
-.tool-pill svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-.tool-pill:active{transform:scale(.94);background:rgba(0,229,255,.16)}
-.tool-pill.copied{background:rgba(48,209,88,.18);border-color:rgba(48,209,88,.4);color:#63e683}
-.tool-pill.speaking{background:rgba(0,229,255,.22);border-color:rgba(0,229,255,.5);color:#00e5ff}
-.tool-divider{width:1px;height:14px;background:rgba(0,229,255,.18)}
+.message-tools{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:3px;border-radius:12px;background:var(--panel);border:1px solid var(--border)}
+.tool-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:9px;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600}
+.tool-pill svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool-pill:active{color:#fff;background:rgba(255,255,255,.08)}
+.tool-pill.copied{color:var(--green)}
+.tool-pill.speaking{color:var(--accent)}
+.tool-divider{width:1px;height:13px;background:var(--border)}
 
-.yt-player-wrap{margin-top:10px;width:100%;max-width:440px;border-radius:16px;overflow:hidden;border:1px solid rgba(0,229,255,.25);background:#091324;box-shadow:0 10px 30px rgba(0,0,0,.65)}
-.yt-player-bar{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#0f203c;font-size:12px;color:#d1e9ff;font-weight:600}
-.yt-player-bar button{border:0;background:#1b3663;color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px}
+.yt-player-wrap{margin-top:10px;width:100%;max-width:440px;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#090d16}
+.yt-player-bar{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#111827;font-size:12px;color:#cbd5e1;font-weight:600}
+.yt-player-bar button{border:0;background:#1f2937;color:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px}
 .yt-player-wrap iframe{width:100%;height:220px;border:0;display:block;background:#000}
 
-.composer-area{width:100%;padding:8px 14px calc(12px + var(--safe-bottom));background:linear-gradient(180deg,rgba(3,7,18,.75),#02050d 25%);z-index:4}
-.composer-wrap{max-width:760px;margin:0 auto}
-.composer{display:flex;align-items:flex-end;gap:8px;padding:8px 9px 8px 14px;border:1px solid rgba(0,229,255,.28);border-radius:28px;background:rgba(10,20,38,.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 8px 30px rgba(0,0,0,.55),0 0 18px rgba(0,229,255,.08)}
-#userInput{display:block;flex:1;min-width:0;max-height:130px;min-height:42px;resize:none;outline:0;border:0;background:transparent;color:#fff;padding:10px 0 8px;font-size:15px;line-height:1.45}
-#userInput::placeholder{color:#6e94b5}
-.composer-action{width:40px;height:40px;min-width:40px;border:1px solid rgba(0,229,255,.22);border-radius:50%;display:grid;place-items:center;background:#102342;color:#d8f3ff;font-size:17px;transition:transform .12s,background .15s}
+.composer-area{width:100%;padding:8px 14px calc(12px + var(--safe-bottom));background:linear-gradient(180deg,rgba(5,7,11,0),#05070b 28%);z-index:4}
+.composer-wrap{max-width:740px;margin:0 auto}
+.composer{display:flex;align-items:flex-end;gap:8px;padding:7px 8px 7px 14px;border:1px solid var(--border);border-radius:26px;background:var(--panel-strong);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 10px 30px rgba(0,0,0,.55)}
+#userInput{display:block;flex:1;min-width:0;max-height:130px;min-height:40px;resize:none;outline:0;border:0;background:transparent;color:#fff;padding:9px 0 8px;font-size:15px;line-height:1.45}
+#userInput::placeholder{color:#64748b}
+.composer-action{width:38px;height:38px;min-width:38px;border:1px solid var(--border);border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.05);color:#e2e8f0;transition:.15s}
 .composer-action:active{transform:scale(.92)}
-.composer-action.plus{font-size:24px;font-weight:400}
-.attach-menu{position:fixed;z-index:35;left:max(14px,calc((100vw - 760px)/2));bottom:calc(92px + var(--safe-bottom));width:196px;padding:6px;border:1px solid rgba(0,229,255,.28);border-radius:18px;background:rgba(10,20,38,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 16px 44px #000c}
-.attach-option{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:12px;background:transparent;color:#f0f8ff;text-align:left;font-size:14.5px;font-weight:500;cursor:pointer}
-.attach-option:active{background:rgba(0,229,255,.15)}
-.attach-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#132b52;color:#00e5ff}
+.attach-menu{position:fixed;z-index:35;left:max(14px,calc((100vw - 740px)/2));bottom:calc(88px + var(--safe-bottom));width:190px;padding:6px;border:1px solid var(--border);border-radius:16px;background:var(--panel-strong);box-shadow:0 16px 44px #000c}
+.attach-option{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:0;border-radius:11px;background:transparent;color:#f1f5f9;text-align:left;font-size:14px;font-weight:500}
+.attach-option:active{background:rgba(255,255,255,.08)}
+.attach-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:rgba(56,189,248,.14);color:var(--accent)}
 .attachment-strip{display:flex;gap:8px;flex-wrap:wrap;padding:0 4px 8px}
-.attachment-chip{display:flex;align-items:center;gap:7px;max-width:100%;padding:7px 10px;border:1px solid rgba(0,229,255,.28);border-radius:13px;background:#102342;color:#f0f8ff;font-size:12px}
-.attachment-chip span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;text-decoration:underline}
-.attachment-chip button{border:0;background:transparent;color:#8bb8d8;font-size:16px;padding:0 2px}
-.composer-action.send{background:linear-gradient(135deg,#00e5ff,#0a84ff);color:#021024;border:0;font-size:20px;font-weight:800;box-shadow:0 0 14px rgba(0,229,255,.4)}
+.attachment-chip{display:flex;align-items:center;gap:7px;max-width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:11px;background:var(--panel-strong);color:#f1f5f9;font-size:12px}
+.attachment-chip span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment-chip button{border:0;background:transparent;color:var(--muted);font-size:16px;padding:0 2px}
+.composer-action.send{background:linear-gradient(135deg,#38bdf8,#6366f1);color:#030712;border:0;font-weight:800}
 .composer-action.send .sp{display:none}
 .composer-action.send.busy{opacity:1}.composer-action.send.busy .ar{display:none}
 .composer-action.send.busy .sp{display:block;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.composer-action.live-btn{background:#102342;color:#00e5ff}
-.composer-action.live-btn.active{background:#00e5ff;color:#021024;box-shadow:0 0 16px rgba(0,229,255,.65)}
-.composer-hint{text-align:center;color:#6e94b5;font-size:11px;padding-top:7px}
+.composer-action.live-btn{color:var(--accent);border-color:var(--border-accent)}
+.composer-action.live-btn.active{background:var(--accent);color:#030712}
+.composer-hint{text-align:center;color:#64748b;font-size:11px;padding-top:6px}
 
-/* Settings Modal */
-.modal-backdrop{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,6,16,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:10px 10px calc(10px + var(--safe-bottom))}
-.modal{width:100%;max-width:520px;max-height:min(89dvh,780px);overflow-y:auto;border:1px solid rgba(0,229,255,.26);border-radius:28px;background:#060e1f;padding:18px 16px 26px;box-shadow:0 24px 80px rgba(0,0,0,.95)}
+.modal-backdrop{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,4,8,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:10px 10px calc(10px + var(--safe-bottom))}
+.modal{width:100%;max-width:500px;max-height:min(89dvh,780px);overflow-y:auto;border:1px solid var(--border);border-radius:24px;background:#0a0e17;padding:18px 16px 26px;box-shadow:0 24px 80px rgba(0,0,0,.95)}
 .modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 4px 14px}
-.modal-head h2{font-size:22px;margin:0;font-weight:700;letter-spacing:-.3px;color:#e6f7ff}
+.modal-head h2{font-size:20px;margin:0;font-weight:700;color:#f8fafc}
 .modal-head p{margin:2px 0 0;font-size:12px;color:var(--muted)}
-.close-btn{width:32px;height:32px;border:1px solid rgba(0,229,255,.25);border-radius:50%;background:#102342;color:#e6f7ff;font-size:19px;font-weight:600;display:grid;place-items:center}
+.close-btn{width:32px;height:32px;border:1px solid var(--border);border-radius:50%;background:rgba(255,255,255,.06);color:#f8fafc;font-size:18px;display:grid;place-items:center}
 
-.ios-section-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#00e5ff;margin:16px 12px 6px}
-.set-card{background:#0b172e;border:1px solid rgba(0,229,255,.16);border-radius:16px;padding:0 14px;overflow:hidden}
+.ios-section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--accent);margin:16px 10px 6px}
+.set-card{background:#111726;border:1px solid var(--border);border-radius:16px;padding:0 14px;overflow:hidden}
 .prof-row{display:flex;align-items:center;gap:12px;padding:12px 0}
-.prof-avatar{width:50px;height:50px;border-radius:50%;background:#132b52;border:1px solid rgba(0,229,255,.35);display:grid;place-items:center;font-weight:700;font-size:20px;color:#00e5ff;object-fit:cover;overflow:hidden;flex-shrink:0}
+.prof-avatar{width:48px;height:48px;border-radius:50%;background:#1e293b;border:1px solid var(--border-accent);display:grid;place-items:center;font-weight:700;font-size:19px;color:var(--accent);overflow:hidden;flex-shrink:0}
 .prof-inputs{display:flex;gap:8px;align-items:center;padding:0 0 12px}
-.prof-inputs input[type=text]{flex:1;min-width:0;padding:10px 13px;border:1px solid rgba(0,229,255,.2);border-radius:11px;background:#102342;color:#fff;font-size:14.5px;outline:0}
-.prof-inputs input[type=text]::placeholder{color:#6e94b5}
+.prof-inputs input[type=text]{flex:1;min-width:0;padding:10px 13px;border:1px solid var(--border);border-radius:11px;background:#090d16;color:#fff;font-size:14px;outline:0}
+.prof-inputs input[type=text]::placeholder{color:#64748b}
 
-.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:0.5px solid rgba(0,229,255,.14)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
 .set-row:first-child{border-top:0}
-.set-info strong{display:block;font-size:15px;font-weight:600;color:#fff}
-.set-info small{display:block;font-size:12px;color:#7fa3c4;margin-top:2px;line-height:1.35}
+.set-info strong{display:block;font-size:14.5px;font-weight:600;color:#fff}
+.set-info small{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
 
-.mem-list{display:flex;flex-direction:column;gap:7px;padding:4px 0 12px;max-height:190px;overflow-y:auto}
-.mem-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:11px;background:#102342;font-size:12.5px;color:#f0f8ff}
+.mem-list{display:flex;flex-direction:column;gap:7px;padding:4px 0 12px;max-height:180px;overflow-y:auto}
+.mem-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:10px;background:#090d16;font-size:12.5px;color:#e2e8f0}
 .mem-item span{flex:1;min-width:0;overflow-wrap:anywhere}
-.mem-item button{border:0;background:rgba(255,69,58,.18);color:var(--danger);border-radius:8px;padding:4px 8px;font-size:11.5px;font-weight:600}
+.mem-item button{border:0;background:rgba(248,113,113,.16);color:var(--danger);border-radius:7px;padding:4px 8px;font-size:11px;font-weight:600}
 
-.switch{position:relative;display:inline-block;width:51px;height:31px;flex-shrink:0}
+.switch{position:relative;display:inline-block;width:48px;height:28px;flex-shrink:0}
 .switch input{opacity:0;width:0;height:0}
-.slider{position:absolute;cursor:pointer;inset:0;background:#1c3259;border-radius:31px;transition:.25s}
-.slider:before{position:absolute;content:"";height:27px;width:27px;left:2px;bottom:2px;background:#ffffff;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:.25s}
-.switch input:checked + .slider{background:#00e5ff}
+.slider{position:absolute;cursor:pointer;inset:0;background:#1e293b;border-radius:28px;transition:.2s}
+.slider:before{position:absolute;content:"";height:24px;width:24px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked + .slider{background:var(--accent)}
 .switch input:checked + .slider:before{transform:translateX(20px)}
 
-.seg{display:flex;gap:2px;margin-top:10px;background:#102342;padding:3px;border-radius:10px}
-.seg button{flex:1;padding:7px 6px;border:0;border-radius:8px;background:transparent;color:#bae6fd;font-size:13px;font-weight:500;transition:.18s}
-.seg button.on{background:#0a84ff;color:#fff;font-weight:600}
+.seg{display:flex;gap:2px;margin-top:10px;background:#090d16;padding:3px;border-radius:10px}
+.seg button{flex:1;padding:7px 6px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;font-weight:500}
+.seg button.on{background:#2563eb;color:#fff;font-weight:600}
 
 .voice-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
-.voice-opt{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px;border:1px solid rgba(0,229,255,.15);border-radius:12px;background:#102342;color:#f0f8ff;font-size:13px;font-weight:600;text-align:left;transition:.15s}
-.voice-opt.on{background:rgba(0,229,255,.18);border-color:#00e5ff;color:#fff}
-.voice-opt small{display:block;font-size:10.5px;color:#7fa3c4;font-weight:400;margin-top:1px}
-.voice-select{width:100%;margin-top:9px;padding:10px 12px;border:1px solid rgba(0,229,255,.2);border-radius:11px;background:#102342;color:#fff;font-size:13px;outline:0}
+.voice-opt{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:#090d16;color:#f1f5f9;font-size:13px;font-weight:600;text-align:left}
+.voice-opt.on{background:rgba(56,189,248,.14);border-color:var(--accent);color:#fff}
+.voice-opt small{display:block;font-size:10.5px;color:var(--muted);font-weight:400;margin-top:1px}
+.voice-select{width:100%;margin-top:9px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:#090d16;color:#fff;font-size:13px;outline:0}
 .range-wrap{margin-top:8px}
-.range-wrap input[type=range]{width:100%;accent-color:#00e5ff}
+.range-wrap input[type=range]{width:100%;accent-color:var(--accent)}
 
-.pill-btn{border:1px solid rgba(0,229,255,.25);border-radius:999px;background:#102342;color:#00e5ff;padding:8px 15px;font-size:13.5px;font-weight:600;white-space:nowrap}
-.pill-btn.primary{background:linear-gradient(135deg,#00e5ff,#0a84ff);color:#021024;border:0}
-.pill-btn.upgrade{background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#ffffff;border:0}
-.pill-btn.danger{background:rgba(255,69,58,.16);color:var(--danger);border-color:rgba(255,69,58,.3)}
+.pill-btn{border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.05);color:#e2e8f0;padding:7px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill-btn.primary{background:linear-gradient(135deg,#38bdf8,#6366f1);color:#030712;border:0}
+.pill-btn.danger{background:rgba(248,113,113,.14);color:var(--danger);border-color:rgba(248,113,113,.3)}
 
 .perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0}
-.perm-card{background:#102342;border-radius:14px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
-.perm-card strong{font-size:14px;display:block}
-.perm-card span{font-size:11.5px;color:#7fa3c4}
+.perm-card{background:#090d16;border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.perm-card strong{font-size:13.5px;display:block}
+.perm-card span{font-size:11.5px;color:var(--muted)}
 .action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0}
-.update-banner{margin:10px auto 0;width:calc(100% - 24px);max-width:760px;padding:12px 15px;border:1px solid rgba(0,229,255,.45);border-radius:18px;background:rgba(10,22,44,.95);display:flex;align-items:center;justify-content:space-between;gap:12px}
-.toast{position:fixed;left:50%;bottom:calc(100px + var(--safe-bottom));transform:translateX(-50%);z-index:80;max-width:calc(100vw - 30px);background:rgba(10,24,48,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(0,229,255,.35);color:#e6f7ff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 8px 30px #000c;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-bottom));transform:translateX(-50%);z-index:80;max-width:calc(100vw - 30px);background:#111827;border:1px solid var(--border-accent);color:#f8fafc;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 8px 30px #000c;text-align:center}
 .loading-dots{display:inline-flex;gap:4px;margin-left:6px}
-.loading-dots i{width:5px;height:5px;background:#00e5ff;border-radius:50%;animation:pulse 1s infinite alternate}
+.loading-dots i{width:5px;height:5px;background:var(--accent);border-radius:50%;animation:pulse 1s infinite alternate}
 .loading-dots i:nth-child(2){animation-delay:.2s}.loading-dots i:nth-child(3){animation-delay:.4s}
 @keyframes pulse{to{opacity:.2;transform:translateY(-2px)}}
 @keyframes appear{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}
-.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .vh{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
 .cam{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
 .cam video{flex:1;min-height:0;width:100%;object-fit:cover}
 .cam-bar{display:flex;justify-content:space-around;align-items:center;padding:16px 16px calc(18px + var(--safe-bottom))}
-.shutter{width:68px;height:68px;border-radius:50%;border:4px solid #00e5ff;background:#e8e8e8}
+.shutter{width:66px;height:66px;border-radius:50%;border:3px solid var(--accent);background:#fff}
 
-/* Fullscreen Holographic Live Orb */
-.live{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(30px + env(safe-area-inset-top,0px)) 20px calc(26px + var(--safe-bottom));background:radial-gradient(circle at 50% 42%,#092242 0%,#030814 60%,#010308 100%)}
+.live{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(36px + env(safe-area-inset-top,0px)) 20px calc(30px + var(--safe-bottom));background:radial-gradient(circle at 50% 42%,#111d35 0%,#05070b 68%)}
 .live[hidden]{display:none}
-#liveState{font-size:15px;font-weight:700;color:#00e5ff;letter-spacing:.8px;text-transform:uppercase}
-.orb{position:relative;width:min(64vw,265px);aspect-ratio:1;border:2px dashed rgba(0,229,255,.55);border-radius:50%;background:radial-gradient(circle at 40% 35%,#b8f5ff 0%,#00e5ff 35%,#0a84ff 65%,#041229 90%);box-shadow:0 0 70px rgba(0,229,255,.45);transition:transform .15s;will-change:transform}
-.orb i{position:absolute;inset:-16px;border-radius:50%;border:1.5px solid rgba(0,229,255,.45);animation:oring 2.4s ease-out infinite}
-.orb i+i{animation-delay:1.2s}
+#liveState{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:1.4px;text-transform:uppercase}
+.orb{position:relative;width:min(54vw,210px);aspect-ratio:1;border:1px solid rgba(56,189,248,.4);border-radius:50%;background:radial-gradient(circle at 38% 32%,#e0f2fe 0%,#38bdf8 36%,#4f46e5 74%,#060913 95%);box-shadow:0 0 60px rgba(56,189,248,.35);transition:transform .18s}
 .live[data-s=l] .orb{animation:obreathe 2.8s ease-in-out infinite}
-.live[data-s=l] .orb.hear{transform:scale(1.1)}
-.live[data-s=t] .orb{animation:othink 1s ease-in-out infinite alternate}
+.live[data-s=t] .orb{animation:othink .9s ease-in-out infinite alternate}
 .live[data-s=s] .orb{animation:ospeak .42s ease-in-out infinite alternate}
 .live[data-s=m] .orb{filter:grayscale(1) brightness(.4);box-shadow:none}
-.live[data-s=m] .orb i{display:none}
-@keyframes oring{from{transform:scale(1);opacity:.85}to{transform:scale(1.48);opacity:0}}
-@keyframes obreathe{50%{transform:scale(1.05)}}
-@keyframes othink{from{transform:scale(.92)}to{transform:scale(1)}}
-@keyframes ospeak{from{transform:scale(.97)}to{transform:scale(1.13)}}
-.live-text{max-width:520px;max-height:22dvh;overflow:auto;text-align:center;font-size:16px;font-weight:600;line-height:1.55;color:#e6f7ff;margin:0}
-.live-bar{display:flex;gap:28px}
-.lb{width:64px;height:64px;border-radius:50%;border:1px solid rgba(0,229,255,.3);background:#102342;color:#00e5ff;display:grid;place-items:center}
+@keyframes obreathe{50%{transform:scale(1.04)}}
+@keyframes othink{from{transform:scale(.94)}to{transform:scale(1.01)}}
+@keyframes ospeak{from{transform:scale(.98)}to{transform:scale(1.1)}}
+.live-text{max-width:500px;max-height:22dvh;overflow:auto;text-align:center;font-size:16px;font-weight:500;line-height:1.55;color:#f1f5f9;margin:0}
+.live-bar{display:flex;gap:24px}
+.lb{width:60px;height:60px;border-radius:50%;border:1px solid var(--border);background:#111827;color:var(--accent);display:grid;place-items:center}
 .lb.end{background:var(--danger);color:#fff;border:0}
 .lb.off{background:#fff;color:#000}
 
-.media-card{margin-top:10px;border:1px solid rgba(0,229,255,.22);border-radius:18px;background:#0a172e;padding:10px;display:flex;flex-direction:column;gap:8px;max-width:min(100%,420px)}
-.media-card img,.media-card video{width:100%;border-radius:13px;display:block;max-height:380px;object-fit:contain;background:#030712}
-.media-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.media-dl{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:0;background:linear-gradient(135deg,#00e5ff,#0a84ff);color:#021024;font-size:12.5px;font-weight:700;text-decoration:none}
+.media-card{margin-top:10px;border:1px solid var(--border);border-radius:16px;background:#0d131f;padding:10px;display:flex;flex-direction:column;gap:8px;max-width:min(100%,420px)}
+.media-card img{width:100%;border-radius:12px;display:block;max-height:380px;object-fit:contain;background:#030712}
+.media-dl{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:var(--accent);color:#030712;font-size:12px;font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
-<div class="hud-grid"></div>
 <div class="app">
  <header class="topbar">
-  <button class="wake-pill" id="wakePillBtn" type="button" onclick="toggleWakeWord()">
-   <span class="wake-dot"></span>
-   <span id="wakePillLabel">Hey JARVIS: Off</span>
-  </button>
-  <span class="hud-status-badge" id="hudTopBadge">ONLINE // FULL ACCESS</span>
+  <div class="brand-cluster">
+   <span class="brand-dot"></span>
+   <span class="brand-title">JARVIS</span>
+   <button class="wake-pill" id="wakePillBtn" type="button" onclick="toggleWakeWord()">
+    <span class="wake-dot"></span>
+    <span id="wakePillLabel">Wake: Off</span>
+   </button>
+  </div>
   <div class="top-actions">
-   <button class="profile-btn" type="button" title="New Chat" aria-label="New chat" onclick="clearChat()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-   <button class="profile-btn" id="settingsButton" type="button" title="Settings" aria-label="Settings" onclick="openSettings()"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+   <button class="icon-btn" type="button" title="New Chat" aria-label="New chat" onclick="clearChat()"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+   <button class="icon-btn" id="settingsButton" type="button" title="Settings" aria-label="Settings" onclick="openSettings()"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
  </header>
-
- <div class="update-banner" id="updateBanner" hidden role="status" aria-live="polite">
-  <div><strong id="updateTitle">JARVIS Upgrade Available</strong><small id="updateMessage">New version is ready.</small><small id="updateNotes" style="display:block;margin-top:4px;white-space:pre-line"></small></div>
-  <button class="pill-btn upgrade" type="button" onclick="applyUpdate()">Upgrade</button>
- </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.3"/></symbol>
@@ -262,38 +228,27 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
-<symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></symbol>
 <symbol id="i-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></symbol>
-<symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></symbol>
 </defs></svg>
 
  <main class="chat-scroll" id="chatScroll">
   <div class="chat-content">
    <section class="welcome" id="welcome">
-    <div class="reactor-stage" onclick="liveOpen()" title="Tap to Activate JARVIS Live Core">
-     <div class="reactor-ring r1"></div>
-     <div class="reactor-ring r2"></div>
-     <div class="reactor-ring r3"></div>
-     <div class="reactor-core">AI</div>
+    <div class="neural-orb" onclick="liveOpen()" title="Tap for Live Voice">
+     <span>CORE</span>
     </div>
-    <span class="hud-sys-tag" id="hudSysTag">SYSTEM: ACTIVE // MARK XV HUD</span>
-    <div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <h1 id="welcomeHeading">JARVIS PRO ONLINE</h1>
-    <p>"How can I help you, Boss?"</p>
-
-    <div class="hud-quick-bar">
-     <button class="hud-icon-btn" type="button" title="Flashlight On" onclick="quickExecuteCommand('Flashlight on karo')"><svg viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/></svg></button>
-     <button class="hud-icon-btn" type="button" title="Camera" onclick="openCamera()"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.3"/></svg></button>
-     <button class="hud-icon-btn" type="button" title="Voice Core" onclick="liveOpen()" style="border-color:#00e5ff;box-shadow:0 0 16px rgba(0,229,255,.35)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-     <button class="hud-icon-btn" type="button" title="Open YouTube" onclick="quickExecuteCommand('Open YouTube')"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
-     <button class="hud-icon-btn" type="button" title="Settings" onclick="openSettings()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3"/></svg></button>
+    <div class="telemetry-strip" id="telemetryStrip">
+     <span>NEURAL CORE READY</span>
     </div>
+    <h1 id="welcomeHeading">Good to see you, Boss</h1>
+    <p>Ask anything, automate phone tasks, analyze your screen, or run smart routines.</p>
 
     <div class="prompt-chips">
-     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('Good morning Jarvis, aaj ka briefing do')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>Morning Briefing</button>
-     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('Study mode on karo')"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Study Mode</button>
-     <button class="prompt-chip" type="button" onclick="useQuickPrompt('YouTube khol kar CarryMinati search karo')"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>Multi-Step Search</button>
-     <button class="prompt-chip" type="button" onclick="useQuickPrompt('Screen par abhi kya dikh raha hai padh kar batao')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>Read Screen</button>
+     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('System diagnostics aur battery status check karo')"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>System Diagnostics</button>
+     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('Aaj ka executive morning briefing do')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42"/></svg>Daily Briefing</button>
+     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('Screen par abhi kya dikh raha hai samjhao')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h6"/></svg>Screen Vision</button>
+     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('Focus mode on karo')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>Focus Mode</button>
     </div>
    </section>
    <section class="messages" id="messages" aria-live="polite"></section>
@@ -304,12 +259,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
   <div class="composer-wrap">
    <div class="attachment-strip" id="attachmentStrip" hidden></div>
    <div class="composer">
-    <button class="composer-action plus" id="plusButton" type="button" title="Attach" aria-label="Attach photo or file" aria-expanded="false" onclick="toggleAttachMenu()"><svg class="ic"><use href="#i-plus"/></svg></button>
-    <textarea id="userInput" rows="1" maxlength="6000" placeholder="Command dein ya kuch poochhein, Boss..." aria-label="Message JARVIS"></textarea>
-    <button class="composer-action live-btn" id="liveButton" type="button" title="Live conversation" aria-label="Live conversation" onclick="liveOpen()"><svg class="ic" viewBox="0 0 24 24"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 10v4"/></svg></button>
+    <button class="composer-action" id="plusButton" type="button" title="Attach" aria-label="Attach photo or file" aria-expanded="false" onclick="toggleAttachMenu()"><svg class="ic"><use href="#i-plus"/></svg></button>
+    <textarea id="userInput" rows="1" maxlength="6000" placeholder="Message JARVIS..." aria-label="Message JARVIS"></textarea>
+    <button class="composer-action live-btn" id="liveButton" type="button" title="Live voice" aria-label="Live voice" onclick="liveOpen()"><svg class="ic" viewBox="0 0 24 24"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 10v4"/></svg></button>
     <button class="composer-action send" id="sendBtn" type="button" title="Send" aria-label="Send message" onclick="sendMessage()"><span class="ar"><svg class="ic"><use href="#i-send"/></svg></span><svg class="ic sp" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg></button>
    </div>
-   <div class="composer-hint" id="voiceStatus">JARVIS HUD Core active · Full Device Control + Memory</div>
+   <div class="composer-hint" id="voiceStatus">JARVIS Neural Core · Device Control + Memory</div>
   </div>
  </footer>
 </div>
@@ -323,13 +278,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
  <button class="attach-option" type="button" onclick="openAttachmentPicker('files')"><span class="attach-icon"><svg class="ic"><use href="#i-file"/></svg></span>Files</button>
 </div>
 
-<!-- Settings Modal -->
 <div class="modal-backdrop" id="settingsBackdrop" hidden onclick="backdropClose(event)">
  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="modal-head">
    <div>
-    <h2 id="settingsTitle">JARVIS Control Center</h2>
-    <p id="settingsSubtitle">JARVIS v1.1.0 HUD · System Config</p>
+    <h2 id="settingsTitle">JARVIS Settings</h2>
+    <p>Core v1.2 · System Configuration</p>
    </div>
    <button class="close-btn" type="button" aria-label="Close" onclick="closeSettings()">×</button>
   </div>
@@ -339,8 +293,8 @@ button:disabled{opacity:.48;cursor:not-allowed}
    <div class="prof-row">
     <div class="prof-avatar" id="avatarWrap"><span id="avatarLetter">J</span><img id="profileAvatar" alt="Profile" hidden style="width:100%;height:100%;object-fit:cover"></div>
     <div style="flex:1;min-width:0">
-     <strong id="profileDisplayName" style="font-size:16px;display:block">Boss</strong>
-     <small style="color:#7fa3c4;font-size:12px">JARVIS aapka naam aur details yaad rakhta hai</small>
+     <strong id="profileDisplayName" style="font-size:15.5px;display:block">Boss</strong>
+     <small style="color:var(--muted);font-size:12px">JARVIS aapka naam aur preferences yaad rakhta hai</small>
     </div>
     <label class="pill-btn" style="cursor:pointer">Photo<input id="profilePhotoInput" type="file" accept="image/*" hidden onchange="saveLocalProfile()"></label>
    </div>
@@ -350,20 +304,20 @@ button:disabled{opacity:.48;cursor:not-allowed}
    </div>
   </div>
 
-  <div class="ios-section-label">Personality & HUD</div>
+  <div class="ios-section-label">Personality & Controls</div>
   <div class="set-card">
    <div class="set-row" style="display:block">
-    <strong style="font-size:15px">JARVIS Personality Mode</strong>
-    <small style="display:block;font-size:12px;color:#7fa3c4;margin-top:2px">Boss Mode (Tony Stark style) ya Desi Bro Mode (Casual dost)</small>
+    <strong style="font-size:14.5px">JARVIS Personality</strong>
+    <small style="display:block;font-size:12px;color:var(--muted);margin-top:2px">Formal Boss ya Casual Tech-Bro tone</small>
     <div class="seg" id="personaSeg">
      <button type="button" data-p="boss" onclick="setPersonality('boss')">Formal Boss</button>
-     <button type="button" data-p="bro" onclick="setPersonality('bro')">Desi Bro</button>
+     <button type="button" data-p="bro" onclick="setPersonality('bro')">Tech Bro</button>
     </div>
    </div>
    <div class="set-row">
     <div class="set-info">
-     <strong>Sci-Fi HUD Sound Effects</strong>
-     <small>Activation aur command completion par futuristic chime</small>
+     <strong>Subtle Sound Feedback</strong>
+     <small>Activation par soft audio chime</small>
     </div>
     <label class="switch">
      <input type="checkbox" id="sfxToggle" checked onchange="toggleSfx(this.checked)">
@@ -372,7 +326,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
    </div>
    <div class="set-row">
     <div class="set-info">
-     <strong>Floating Mini-HUD Bubble</strong>
+     <strong>Floating Quick Bubble</strong>
      <small>Doosre apps ke upar floating JARVIS button</small>
     </div>
     <button class="pill-btn primary" type="button" onclick="toggleFloatingHud()">Enable</button>
@@ -384,7 +338,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
    <div class="set-row">
     <div class="set-info">
      <strong>"Hey JARVIS" Wake Word</strong>
-     <small>Bina touch kiye "Hey JARVIS" bolte hi Live Orb khulega</small>
+     <small>Bina touch kiye "Hey JARVIS" bolte hi voice active hogi</small>
     </div>
     <label class="switch">
      <input type="checkbox" id="wakeToggle" onchange="toggleWakeWord(this.checked)">
@@ -395,7 +349,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
    <div class="set-row">
     <div class="set-info">
      <strong>Voice Replies</strong>
-     <small>JARVIS har jawab bolkar sunayega</small>
+     <small>JARVIS jawab bolkar sunayega</small>
     </div>
     <label class="switch">
      <input type="checkbox" id="voiceReplyToggle" checked onchange="setReplyMode(this.checked?'voice':'text')">
@@ -406,8 +360,8 @@ button:disabled{opacity:.48;cursor:not-allowed}
    <div class="set-row" style="display:block">
     <div style="display:flex;justify-content:space-between;align-items:center">
      <div>
-      <strong style="font-size:15px">Voice Style</strong>
-      <small style="font-size:12px;color:#7fa3c4">Apni pasand ki voice chunein</small>
+      <strong style="font-size:14.5px">Voice Style</strong>
+      <small style="font-size:12px;color:var(--muted)">Apni pasand ki voice chunein</small>
      </div>
      <button class="pill-btn" type="button" onclick="testSelectedVoice()">Test</button>
     </div>
@@ -416,7 +370,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
       <div>Deep JARVIS<small>Studio AI tone</small></div>
      </button>
      <button type="button" class="voice-opt" data-vp="male" onclick="setVoicePreset('male')">
-      <div>Male<small>Natural male voice</small></div>
+      <div>Male<small>Natural male</small></div>
      </button>
      <button type="button" class="voice-opt" data-vp="girl18" onclick="setVoicePreset('girl18')">
       <div>Soft Female<small>Clear & natural</small></div>
@@ -432,8 +386,8 @@ button:disabled{opacity:.48;cursor:not-allowed}
 
    <div class="set-row" style="display:block">
     <div style="display:flex;justify-content:space-between;align-items:center">
-     <strong style="font-size:15px">Speaking Speed</strong>
-     <span id="rateVal" style="font-size:13.5px;font-weight:600;color:#00e5ff">1.0x</span>
+     <strong style="font-size:14.5px">Speaking Speed</strong>
+     <span id="rateVal" style="font-size:13px;font-weight:600;color:var(--accent)">1.0x</span>
     </div>
     <div class="range-wrap">
      <input type="range" id="rateRange" min="0.7" max="1.5" step="0.1" oninput="setRate(this.value)">
@@ -441,8 +395,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
    </div>
 
    <div class="set-row" style="display:block">
-    <strong style="font-size:15px">Language Mode</strong>
-    <small style="display:block;font-size:12px;color:#7fa3c4;margin-top:2px">Default: Roman Hinglish · English mein bolne par English</small>
+    <strong style="font-size:14.5px">Language</strong>
     <div class="seg" id="langSeg">
      <button type="button" data-l="mix" onclick="setLanguage('mix')">Hinglish</button>
      <button type="button" data-l="en-IN" onclick="setLanguage('en-IN')">English</button>
@@ -450,17 +403,17 @@ button:disabled{opacity:.48;cursor:not-allowed}
    </div>
   </div>
 
-  <div class="ios-section-label">JARVIS Smart Memory</div>
+  <div class="ios-section-label">Long-Term Memory</div>
   <div class="set-card">
    <div class="set-row">
     <div class="set-info">
-     <strong>Long-Term AI Memory</strong>
-     <small id="kvStatusLabel">JARVIS ko aapke baare mein jo baatein yaad hain</small>
+     <strong>Saved Facts</strong>
+     <small id="kvStatusLabel">JARVIS ko jo baatein yaad hain</small>
     </div>
     <button class="pill-btn" type="button" onclick="loadServerMemories(true)">Refresh</button>
    </div>
    <div class="prof-inputs" style="padding-top:4px">
-    <input id="newMemoryInput" type="text" maxlength="180" placeholder="Nayi baat yaad dilayein...">
+    <input id="newMemoryInput" type="text" maxlength="180" placeholder="Nayi baat save karein...">
     <button class="pill-btn primary" type="button" onclick="addServerMemory()">Add</button>
    </div>
    <div class="mem-list" id="serverMemoryList"></div>
@@ -469,7 +422,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
      <strong>Local Chat History</strong>
      <small id="memoryCountText">0 messages saved</small>
     </div>
-    <button class="pill-btn danger" type="button" onclick="clearChat()">Clear All</button>
+    <button class="pill-btn danger" type="button" onclick="clearChat()">Clear</button>
    </div>
   </div>
 
@@ -481,15 +434,14 @@ button:disabled{opacity:.48;cursor:not-allowed}
      <button class="pill-btn primary" type="button" onclick="requestMicrophone()">Allow</button>
     </div>
     <div class="perm-card">
-     <div><strong>Camera</strong><span id="camPermLabel">Photo capture</span></div>
-     <button class="pill-btn primary" type="button" onclick="requestCamera()">Allow</button>
+     <div><strong>Accessibility</strong><span>Full device control</span></div>
+     <button class="pill-btn primary" type="button" onclick="requestAccessibility()">Enable</button>
     </div>
    </div>
    <div class="action-grid">
     <button class="pill-btn" type="button" onclick="toggleFullscreen()">Fullscreen</button>
-    <button class="pill-btn upgrade" id="checkUpdateBtn" type="button" onclick="checkForUpdate(true)">Upgrade App</button>
+    <button class="pill-btn" type="button" onclick="refreshTelemetry()">Refresh Status</button>
    </div>
-   <div id="updateStatus" style="font-size:12px;color:#7fa3c4;padding:0 0 12px;text-align:center">JARVIS Pro HUD is active (v1.1.0)</div>
   </div>
  </section>
 </div>
@@ -497,8 +449,8 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <div class="cam" id="camBox" hidden><video id="camVideo" autoplay playsinline muted></video><div class="cam-bar"><button class="pill-btn" type="button" onclick="closeCamera()">Close</button><button class="shutter" type="button" aria-label="Take photo" onclick="snapPhoto()"></button><button class="pill-btn" type="button" onclick="flipCamera()">Flip</button></div></div>
 
 <div class="live" id="live" hidden data-s="l">
- <span id="liveState">SUN RAHA HOON…</span>
- <button class="orb" id="orb" type="button" aria-label="Interrupt" onclick="liveTapOrb()"><i></i><i></i></button>
+ <span id="liveState">LISTENING…</span>
+ <button class="orb" id="orb" type="button" aria-label="Interrupt" onclick="liveTapOrb()"></button>
  <p class="live-text" id="liveText"></p>
  <div class="live-bar"><button class="lb" id="liveMic" type="button" aria-label="Mute or unmute mic" onclick="liveToggleMic()"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><button class="lb end" type="button" aria-label="End live call" onclick="liveStop()"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 </div>
@@ -508,13 +460,9 @@ button:disabled{opacity:.48;cursor:not-allowed}
 "use strict";
 
 const AI_API_URL="https://jarvis-ai-brain.vishal1604422.workers.dev";
-const APP_VERSION="1.1.0";
-const VERSION_URL="https://raw.githubusercontent.com/vishal1604422-del/JARVIS-AI-ASSISTANT/main/version.json";
-const DOWNLOAD_APK_URL="https://github.com/vishal1604422-del/JARVIS-AI-ASSISTANT/releases/download/latest/JARVIS.apk";
 const HISTORY_KEY="jarvis_saved_chat_v1";
 const USER_ID_KEY="jarvis_user_id_v1";
 const MAX_STORED_MESSAGES=60;
-const IS_ANDROID_APK=Boolean(window.Android);
 
 function getOrCreateUserId(){
  let uid=localStorageSafeGet(USER_ID_KEY,"");
@@ -533,16 +481,10 @@ let sfxEnabled=localStorageSafeGet("jarvisSfx","true")!=="false";
 
 let chatHistory=[];
 let isSending=false;
-let recognition=null;
 let wakeRecognition=null;
 let wakeEnabled=localStorageSafeGet("jarvisWake","false")==="true";
 let muted=localStorageSafeGet("jarvisMuted","false")==="true";
 
-let latestVersion=null;
-let updateAvailable=false;
-let latestReleaseNotes="";
-let updateNoticeShown=false;
-let updateCheckTimer=null;
 let nativePermissionWaiters={};
 let wakeRestartTimer=null;
 let toastTimer=null;
@@ -554,7 +496,6 @@ function localStorageSafeGet(key,fallback){try{return localStorage.getItem(key)?
 function localStorageSafeSet(key,value){try{localStorage.setItem(key,String(value))}catch(e){}}
 function speechApi(){return window.SpeechRecognition||window.webkitSpeechRecognition||null}
 
-// Sci-Fi Web Audio HUD Sound Effects
 function playHudSfx(type="activate"){
  if(!sfxEnabled)return;
  if(type==="activate"&&window.Android&&typeof Android.playBeep==="function"){
@@ -567,29 +508,14 @@ function playHudSfx(type="activate"){
   const osc=ctx.createOscillator();
   const gain=ctx.createGain();
   osc.type="sine";
-  if(type==="activate"){
-   osc.frequency.setValueAtTime(620,ctx.currentTime);
-   osc.frequency.exponentialRampToValueAtTime(1280,ctx.currentTime+0.13);
-   gain.gain.setValueAtTime(0.12,ctx.currentTime);
-   gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.16);
-  }else if(type==="action"){
-   osc.frequency.setValueAtTime(980,ctx.currentTime);
-   osc.frequency.exponentialRampToValueAtTime(1480,ctx.currentTime+0.09);
-   gain.gain.setValueAtTime(0.10,ctx.currentTime);
-   gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.12);
-  }else{
-   osc.frequency.setValueAtTime(520,ctx.currentTime);
-   osc.frequency.exponentialRampToValueAtTime(340,ctx.currentTime+0.14);
-   gain.gain.setValueAtTime(0.10,ctx.currentTime);
-   gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.16);
-  }
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start();
-  osc.stop(ctx.currentTime+0.18);
+  osc.frequency.setValueAtTime(type==="activate"?680:920,ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(type==="activate"?1180:1320,ctx.currentTime+0.11);
+  gain.gain.setValueAtTime(0.08,ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.13);
+  osc.connect(gain);gain.connect(ctx.destination);
+  osc.start();osc.stop(ctx.currentTime+0.14);
  }catch(e){}
 }
-function playBeepSound(){playHudSfx("activate")}
 
 function cleanSpeechText(text){
  return String(text||"")
@@ -601,6 +527,56 @@ function cleanSpeechText(text){
   .replace(/\s+/g," ")
   .trim();
 }
+
+function refreshTelemetry(){
+ const strip=$("telemetryStrip");
+ if(!strip)return;
+ if(window.Android&&typeof Android.getDeviceTelemetry==="function"){
+  try{
+   const t=JSON.parse(Android.getDeviceTelemetry());
+   const parts=[];
+   if(typeof t.batteryPercent==="number"&&t.batteryPercent>=0){
+    parts.push("BAT <b>"+t.batteryPercent+"%</b>"+(t.isCharging?" ⚡":""));
+   }
+   if(t.networkType)parts.push("NET <b>"+t.networkType+"</b>");
+   parts.push("CTRL <b>"+(t.accessibilityActive?"FULL":"BASIC")+"</b>");
+   strip.innerHTML=parts.join(" &nbsp;·&nbsp; ");
+   return;
+  }catch(e){}
+ }
+ strip.innerHTML="NEURAL CORE <b>ONLINE</b>";
+}
+
+function getTelemetrySummary(){
+ if(window.Android&&typeof Android.getDeviceTelemetry==="function"){
+  try{return String(Android.getDeviceTelemetry())}catch(e){}
+ }
+ return "";
+}
+
+let lastNativeActionReport=null;
+window.onNativeActionReport=jsonStr=>{
+ try{
+  const info=typeof jsonStr==="string"?JSON.parse(jsonStr):jsonStr;
+  if(!info)return;
+  lastNativeActionReport=info;
+  const msg=info.detail||(info.ok?"Action complete":"Action nahi ho paya");
+  toast(msg);
+  if(!info.ok){
+   addMessage("Real Status: "+msg,"assistant");
+   if(!muted)speakText(msg);
+  }
+ }catch(e){}
+};
+
+window.onNativeAppLaunchResult=(appLabel,opened)=>{
+ if(!opened){
+  const msg="Boss, '"+appLabel+"' aapke phone mein install nahi mila.";
+  toast(msg);
+  addMessage(msg,"assistant");
+  if(!muted)speakText(msg);
+ }
+};
 
 function detectLanguagePreferenceFromMessage(msg){
  const text=String(msg||"").toLowerCase();
@@ -650,7 +626,7 @@ function buildRealYouTubeSearchUrl(userQuery){
  return "https://www.youtube.com/results?search_query="+encodeURIComponent(q);
 }
 
-function fixReplyLinksForUserQuery(rawReply,userQuery,hasMedia){
+function fixReplyLinksForUserQuery(rawReply,userQuery){
  let reply=sanitizeYouTubeAndWebUrls(rawReply);
  const qStr=String(userQuery||"");
  const asksYouTube=/youtube|you\s*tube|यूट्यूब|वीडियो|video|song|songs|gaana|गाना|bhajan|भजन|reel|shorts|link|लिंक|channel|चैनल|chalao|चलाओ|sunao|सुनाओ/i.test(qStr)&&!/(?:kaise|how\s+to|कैसे|open|kholo|खोलो)/i.test(qStr);
@@ -671,26 +647,9 @@ function openExternalUrl(rawUrl){
  if(!url)return;
  if(!/^https?:\/\//i.test(url)&&!/^blob:/i.test(url))url="https://"+url;
 
- if(window.Android){
-  const bridgeMethods=["openExternalUrl","openUrl","openBrowser","openLink","launchUrl","startBrowser"];
-  for(const fn of bridgeMethods){
-   if(typeof Android[fn]==="function"){
-    try{Android[fn](url);return}catch(e){}
-   }
-  }
+ if(window.Android&&typeof Android.openExternalUrl==="function"){
+  try{Android.openExternalUrl(url);return}catch(e){}
  }
-
- const isAndroidUA=/Android/i.test(navigator.userAgent||"");
- if(isAndroidUA && IS_ANDROID_APK && /^https?:/i.test(url)){
-  try{
-   const noProto=url.replace(/^https?:\/\//i,"");
-   const scheme=/^https:/i.test(url)?"https":"http";
-   const intentUrl="intent://"+noProto+"#Intent;scheme="+scheme+";action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end";
-   window.location.href=intentUrl;
-   return;
-  }catch(e){}
- }
-
  try{
   const win=window.open(url,"_blank","noopener,noreferrer");
   if(!win){
@@ -698,9 +657,7 @@ function openExternalUrl(rawUrl){
    a.href=url;a.target="_blank";a.rel="noopener noreferrer";
    document.body.appendChild(a);a.click();a.remove();
   }
- }catch(e){
-  window.location.href=url;
- }
+ }catch(e){window.location.href=url}
 }
 
 function attachInAppYouTubePlayer(row,ytUrl){
@@ -715,16 +672,10 @@ function attachInAppYouTubePlayer(row,ytUrl){
  }catch(e){}
  if(!embedSrc)return;
 
- const wrap=document.createElement("div");
- wrap.className="yt-player-wrap";
- const bar=document.createElement("div");
- bar.className="yt-player-bar";
- const title=document.createElement("span");
- title.textContent="YouTube In-App Player";
- const closeBtn=document.createElement("button");
- closeBtn.type="button";
- closeBtn.textContent="Close";
- closeBtn.onclick=()=>wrap.remove();
+ const wrap=document.createElement("div");wrap.className="yt-player-wrap";
+ const bar=document.createElement("div");bar.className="yt-player-bar";
+ const title=document.createElement("span");title.textContent="YouTube Player";
+ const closeBtn=document.createElement("button");closeBtn.type="button";closeBtn.textContent="Close";closeBtn.onclick=()=>wrap.remove();
  bar.append(title,closeBtn);
 
  const iframe=document.createElement("iframe");
@@ -743,48 +694,30 @@ function renderRichTextWithLinks(container,rawText){
  let lastIndex=0;
  let match;
  while((match=tokenRegex.exec(text))!==null){
-  if(match.index>lastIndex){
-   container.appendChild(document.createTextNode(text.slice(lastIndex,match.index)));
-  }
+  if(match.index>lastIndex)container.appendChild(document.createTextNode(text.slice(lastIndex,match.index)));
   let label=match[1]||match[3]||"";
   let rawUrl=match[2]||match[3]||"";
   let trailing="";
   if(!match[1]){
    const trailMatch=rawUrl.match(/[.,!?;:]+$/);
-   if(trailMatch){
-    trailing=trailMatch[0];
-    rawUrl=rawUrl.slice(0,-trailing.length);
-    label=rawUrl;
-   }
+   if(trailMatch){trailing=trailMatch[0];rawUrl=rawUrl.slice(0,-trailing.length);label=rawUrl}
   }
   const href=/^https?:\/\//i.test(rawUrl)?rawUrl:("https://"+rawUrl);
-  const isYt=/(?:youtube\.com|youtu\.be)/i.test(href);
   const a=document.createElement("a");
-  a.className="chat-link"+(isYt?" yt-link":"");
-  a.href=href;
-  a.target="_blank";
-  a.rel="noopener noreferrer";
-  if(isYt)a.appendChild(createSvgIcon("i-play"));
+  a.className="chat-link";a.href=href;a.target="_blank";a.rel="noopener noreferrer";
   a.appendChild(document.createTextNode(label));
   a.appendChild(createSvgIcon("i-ext"));
-  a.addEventListener("click",e=>{
-   e.preventDefault();
-   e.stopPropagation();
-   openExternalUrl(href);
-  });
+  a.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openExternalUrl(href)});
   container.appendChild(a);
   if(trailing)container.appendChild(document.createTextNode(trailing));
   lastIndex=tokenRegex.lastIndex;
  }
- if(lastIndex<text.length){
-  container.appendChild(document.createTextNode(text.slice(lastIndex)));
- }
+ if(lastIndex<text.length)container.appendChild(document.createTextNode(text.slice(lastIndex)));
 }
 
 function saveChatHistory(){
  try{
-  const trimmed=chatHistory.slice(-MAX_STORED_MESSAGES);
-  localStorage.setItem(HISTORY_KEY,JSON.stringify(trimmed));
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(chatHistory.slice(-MAX_STORED_MESSAGES)));
   updateMemoryBadge();
  }catch(e){}
 }
@@ -809,13 +742,6 @@ function updateMemoryBadge(){
  if(el)el.textContent=chatHistory.length+" messages saved";
 }
 
-function useQuickPrompt(promptText){
- const input=$("userInput");
- input.value=promptText;
- autoResizeInput();
- input.focus();
-}
-
 function quickExecuteCommand(cmd){
  const input=$("userInput");
  input.value=cmd;
@@ -825,7 +751,7 @@ function quickExecuteCommand(cmd){
 
 function toast(message){
  const el=$("toast");el.textContent=String(message);el.hidden=false;
- clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true},2600);
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true},2500);
 }
 function setStatus(message){$("voiceStatus").textContent=message}
 
@@ -839,7 +765,6 @@ function saveLocalProfile(){
   if(file.size>2*1024*1024){toast("Photo 2 MB se chhoti rakhein.");return}
   const reader=new FileReader();
   reader.onload=()=>{localStorageSafeSet("jarvisProfilePhoto",String(reader.result));finish()};
-  reader.onerror=()=>toast("Photo read nahi ho saki.");
   reader.readAsDataURL(file);
  }else{
   if(!name){toast("Apna naam likhein.");return}
@@ -852,7 +777,7 @@ function applyLocalProfile(){
  const photo=localStorageSafeGet("jarvisProfilePhoto","");
  $("profileDisplayName").textContent=name||"Boss";
  $("profileNameInput").value=name;
- $("welcomeHeading").textContent=name?("JARVIS PRO // "+name.toUpperCase()):"JARVIS PRO ONLINE";
+ $("welcomeHeading").textContent=name?("Good to see you, "+name):"Good to see you, Boss";
  const avatar=$("profileAvatar"),letter=$("avatarLetter");
  if(photo){
   avatar.src=photo;avatar.hidden=false;letter.hidden=true;
@@ -883,7 +808,7 @@ function setPersonality(p){
  personalityMode=p;
  localStorageSafeSet("jarvisPersona",p);
  markSegs();
- toast(p==="boss"?"Formal Boss Mode ON":"Desi Bro Mode ON");
+ toast(p==="boss"?"Formal Boss Mode ON":"Tech Bro Mode ON");
 }
 
 function toggleSfx(val){
@@ -894,43 +819,40 @@ function toggleSfx(val){
 
 function toggleFloatingHud(){
  if(window.Android&&typeof Android.startFloatingHud==="function"){
-  try{Android.startFloatingHud();toast("Floating Mini-HUD started");return}catch(e){}
+  try{Android.startFloatingHud();return}catch(e){}
  }
- toast("Floating HUD ke liye Android Overlay permission allow karein.");
+ toast("Android Overlay permission allow karein.");
 }
 
-// --- Smart KV Memory Manager ---
+function requestAccessibility(){
+ if(window.Android&&typeof Android.requestFullControlPermission==="function"){
+  try{Android.requestFullControlPermission();return}catch(e){}
+ }
+}
+
 function renderServerMemoryList(memories,kvConfigured){
  const list=$("serverMemoryList");
  const lbl=$("kvStatusLabel");
  if(!list)return;
  list.replaceChildren();
  if(kvConfigured===false){
-  if(lbl)lbl.textContent="Cloudflare KV binding optional hai (Local memory active)";
+  if(lbl)lbl.textContent="Cloudflare KV optional hai (Local memory active)";
   return;
  }
- if(lbl)lbl.textContent=memories.length+" facts remembered across chats";
+ if(lbl)lbl.textContent=memories.length+" facts saved";
  memories.forEach((txt,idx)=>{
-  const item=document.createElement("div");
-  item.className="mem-item";
-  const span=document.createElement("span");
-  span.textContent=txt;
-  const del=document.createElement("button");
-  del.type="button";
-  del.textContent="Delete";
-  del.onclick=()=>deleteServerMemory(idx);
-  item.append(span,del);
-  list.appendChild(item);
+  const item=document.createElement("div");item.className="mem-item";
+  const span=document.createElement("span");span.textContent=txt;
+  const del=document.createElement("button");del.type="button";del.textContent="Delete";del.onclick=()=>deleteServerMemory(idx);
+  item.append(span,del);list.appendChild(item);
  });
 }
 
 async function loadServerMemories(showToast=false){
  try{
   const resp=await fetch(AI_API_URL,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({memoryAction:"list",userId:getOrCreateUserId()}),
-   cache:"no-store"
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({memoryAction:"list",userId:getOrCreateUserId()}),cache:"no-store"
   });
   const d=await resp.json().catch(()=>null);
   if(d&&d.success){
@@ -946,16 +868,14 @@ async function addServerMemory(){
  if(!val){toast("Kuch likhein pehle");return}
  try{
   const resp=await fetch(AI_API_URL,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({memoryAction:"add",memoryItem:val,userId:getOrCreateUserId()}),
-   cache:"no-store"
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({memoryAction:"add",memoryItem:val,userId:getOrCreateUserId()}),cache:"no-store"
   });
   const d=await resp.json().catch(()=>null);
   if(d&&d.success){
    inp.value="";
    renderServerMemoryList(d.memories||[],d.kvConfigured);
-   toast("Memory saved!");
+   toast("Saved!");
   }
  }catch(e){}
 }
@@ -963,53 +883,16 @@ async function addServerMemory(){
 async function deleteServerMemory(idx){
  try{
   const resp=await fetch(AI_API_URL,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({memoryAction:"delete",memoryIndex:idx,userId:getOrCreateUserId()}),
-   cache:"no-store"
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({memoryAction:"delete",memoryIndex:idx,userId:getOrCreateUserId()}),cache:"no-store"
   });
   const d=await resp.json().catch(()=>null);
   if(d&&d.success){
    renderServerMemoryList(d.memories||[],d.kvConfigured);
-   toast("Memory deleted");
+   toast("Deleted");
   }
  }catch(e){}
 }
-
-function compareVersions(a,b){const aa=String(a).split(".").map(n=>parseInt(n,10)||0),bb=String(b).split(".").map(n=>parseInt(n,10)||0);for(let i=0;i<Math.max(aa.length,bb.length);i++){const x=aa[i]||0,y=bb[i]||0;if(x>y)return 1;if(x<y)return -1}return 0}
-function renderUpdateState(){
- const banner=$("updateBanner");
- if(banner)banner.hidden=!updateAvailable;
- if(updateAvailable){
-  $("updateTitle").textContent="JARVIS Upgrade Available · v"+latestVersion;
-  $("updateMessage").textContent="Current: v"+APP_VERSION+" · Latest: v"+latestVersion;
-  const notes=$("updateNotes");if(notes)notes.textContent=latestReleaseNotes?"What's new: "+latestReleaseNotes:"New improvements ready.";
-  $("updateStatus").textContent="New version v"+latestVersion+" available.";
- }else{
-  $("updateStatus").textContent="JARVIS Pro HUD is active (v"+APP_VERSION+")";
- }
-}
-async function checkForUpdate(manual=false){
- try{
-  const response=await fetch(VERSION_URL+"?t="+Date.now(),{cache:"no-store"});
-  if(!response.ok)throw new Error("HTTP "+response.status);
-  const data=await response.json();if(!data.version)throw new Error("Version missing");
-  latestVersion=String(data.version);
-  latestReleaseNotes=Array.isArray(data.changelog)?data.changelog.join("\n"):String(data.changelog||data.releaseNotes||"");
-  const wasAvailable=updateAvailable;
-  updateAvailable=compareVersions(latestVersion,APP_VERSION)>0;
-  renderUpdateState();
-  if(updateAvailable&&!wasAvailable&&!updateNoticeShown){toast("JARVIS Upgrade Available · v"+latestVersion);updateNoticeShown=true}
-  if(manual&&!updateAvailable)toast("JARVIS already latest version par hai.");
- }catch(error){
-  if(manual)toast("Upgrade check nahi ho paya.");
- }
-}
-function downloadApk(){
- if(window.Android&&typeof Android.downloadApk==="function"){Android.downloadApk();toast("APK download shuru ho raha hai...");return}
- openExternalUrl(DOWNLOAD_APK_URL);
-}
-function applyUpdate(){if(updateAvailable)downloadApk()}
 
 function toggleAttachMenu(){
  const menu=$("attachMenu");menu.hidden=!menu.hidden;$("plusButton").setAttribute("aria-expanded",String(!menu.hidden));
@@ -1029,8 +912,7 @@ function renderAttachments(){
  const strip=$("attachmentStrip");strip.replaceChildren();strip.hidden=selectedAttachments.length===0;
  selectedAttachments.forEach((file,index)=>{
   const chip=document.createElement("div");chip.className="attachment-chip";
-  const isApk=/\.apk$/i.test(file.name);
-  const icon=document.createElement("b");icon.textContent=isApk?"APK":(file.type.startsWith("image/")?"IMG":"FILE");
+  const icon=document.createElement("b");icon.textContent=file.type.startsWith("image/")?"IMG":"FILE";
   const name=document.createElement("span");name.textContent=file.name;
   const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.onclick=()=>{selectedAttachments.splice(index,1);renderAttachments()};
   chip.append(icon,name,remove);strip.appendChild(chip);
@@ -1095,18 +977,14 @@ function renderMessageBubble(text,type,scroll=true,media=null){
 function addMessage(text,type,media){return renderMessageBubble(text,type,true,media)}
 
 function attachMediaCard(row,media){
- if(!media)return;
+ if(!media||!media.image)return;
  const card=document.createElement("div");card.className="media-card";
- if(media.image){
-  const img=document.createElement("img");img.src=media.image;img.alt="JARVIS Photo";card.appendChild(img);
-  const actions=document.createElement("div");actions.className="media-actions";
-  const dl=document.createElement("a");dl.className="media-dl";dl.href=media.image;dl.download="jarvis-photo-"+Date.now()+".png";dl.textContent="Download Photo";
-  actions.appendChild(dl);card.appendChild(actions);
- }
- if(card.childNodes.length>0){row.appendChild(card);$("chatScroll").scrollTop=$("chatScroll").scrollHeight}
+ const img=document.createElement("img");img.src=media.image;img.alt="JARVIS Image";card.appendChild(img);
+ const dl=document.createElement("a");dl.className="media-dl";dl.href=media.image;dl.download="jarvis-"+Date.now()+".png";dl.textContent="Download";
+ card.appendChild(dl);row.appendChild(card);
+ $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
 }
 
-// --- Full Multi-Step Android Device Control Execution ---
 async function executeSinglePhoneAction(action){
  if(!action||typeof action!=="object")return;
  playHudSfx("action");
@@ -1123,8 +1001,6 @@ async function executeSinglePhoneAction(action){
     Android.openAppByName(action.appName);
    }else if(/youtube/i.test(action.appName)){
     openExternalUrl("https://www.youtube.com");
-   }else{
-    toast("Opening "+action.appName);
    }
   }else if(action.type==="open_camera"){
    openCamera();
@@ -1133,10 +1009,8 @@ async function executeSinglePhoneAction(action){
    else window.location.href="tel:"+encodeURIComponent(action.target);
   }else if(action.type==="set_alarm"){
    if(window.Android&&typeof Android.setAlarm==="function")Android.setAlarm(action.time||"");
-   else toast("Alarm set: "+(action.time||"Default"));
   }else if(action.type==="toggle_flashlight"){
    if(window.Android&&typeof Android.toggleFlashlight==="function")Android.toggleFlashlight(action.state==="on");
-   else toast("Flashlight "+(action.state==="on"?"ON":"OFF"));
   }else if(action.type==="scroll"){
    if(window.Android&&typeof Android.performScroll==="function")Android.performScroll(action.direction||"down");
   }else if(action.type==="global_action"){
@@ -1148,15 +1022,13 @@ async function executeSinglePhoneAction(action){
   }else if(action.type==="type_text"&&action.text){
    if(window.Android&&typeof Android.typeTextInFocused==="function")Android.typeTextInFocused(action.text);
   }
- }catch(e){console.warn("Phone action error:",e)}
+ }catch(e){}
 }
 
 async function handlePhoneAction(actionOrList){
  if(!actionOrList)return;
  if(Array.isArray(actionOrList)){
-  for(const step of actionOrList){
-   await executeSinglePhoneAction(step);
-  }
+  for(const step of actionOrList)await executeSinglePhoneAction(step);
  }else{
   await executeSinglePhoneAction(actionOrList);
  }
@@ -1181,16 +1053,13 @@ async function copyText(text){
 let nativeSpeakFallback=null;
 
 function populateDeviceVoices(){
- const sel=$("deviceVoiceSelect");
- if(!sel)return;
+ const sel=$("deviceVoiceSelect");if(!sel)return;
  sel.replaceChildren();
- const autoOpt=document.createElement("option");
- autoOpt.value="";autoOpt.textContent="Auto (Best System Voice)";sel.appendChild(autoOpt);
+ const autoOpt=document.createElement("option");autoOpt.value="";autoOpt.textContent="Auto (Best System Voice)";sel.appendChild(autoOpt);
  if(window.speechSynthesis&&typeof speechSynthesis.getVoices==="function"){
   (speechSynthesis.getVoices()||[]).forEach(v=>{
    if(!/^(hi|en)/i.test(v.lang||""))return;
-   const opt=document.createElement("option");
-   opt.value=v.voiceURI||v.name;opt.textContent=v.name+" ("+v.lang+")";sel.appendChild(opt);
+   const opt=document.createElement("option");opt.value=v.voiceURI||v.name;opt.textContent=v.name+" ("+v.lang+")";sel.appendChild(opt);
   });
  }
  sel.value=customDeviceVoiceURI;
@@ -1230,14 +1099,13 @@ $("userInput").addEventListener("input",autoResizeInput);
 $("userInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendMessage()}});
 
 async function clearChat(){
- if(!confirm("Purani chat history clear karke nayi chat shuru karein?"))return;
+ if(!confirm("Chat history clear karke nayi chat shuru karein?"))return;
  chatHistory=[];
  try{localStorage.removeItem(HISTORY_KEY)}catch(e){}
  $("messages").replaceChildren();
  $("welcome").hidden=false;
- updateMemoryBadge();
- closeSettings();
- toast("Chat history clear ho gayi.");
+ updateMemoryBadge();closeSettings();
+ toast("Cleared.");
 }
 
 function nativePermissionRequest(name){
@@ -1256,7 +1124,6 @@ window.onNativePermission=(name,granted,message)=>{
  refreshPermissionStatus();
 };
 
-// Fixed Speech Result Handler (Prevents Mic Loop)
 window.onNativeSpeechResult=text=>{
  nativeVoiceLoopActive=false;
  clearTimeout(nativeLoopWatchdog);
@@ -1265,15 +1132,9 @@ window.onNativeSpeechResult=text=>{
   liveRecActive=false;
   clearTimeout(liveWatchdog);
   if(spoken){
-   liveEmptyRetries=0;
    liveAsk(spoken);
   }else if(liveOn&&!liveBusy&&!liveMicOff){
-   liveEmptyRetries++;
-   if(liveEmptyRetries>4){
-    liveSet("l","Tap orb to speak (Mic paused)");
-    return;
-   }
-   setTimeout(liveListen,1100);
+   liveSet("l","TAP ORB TO SPEAK");
   }
   return;
  }
@@ -1282,16 +1143,11 @@ window.onNativeSpeechResult=text=>{
   autoResizeInput();
   sendMessage();
  }else{
-  setStatus("JARVIS HUD Core active · Full Device Control + Memory");
+  setStatus("JARVIS Neural Core · Device Control + Memory");
   scheduleWakeRestart();
  }
 };
 
-window.onNativeWakeStatus=(enabled,message)=>{
- wakeEnabled=Boolean(enabled);
- updateWakeUi();
- setStatus(message||(wakeEnabled?"Say 'Hey JARVIS' anytime…":"JARVIS HUD Core active"));
-};
 window.onNativeWakeWord=text=>{
  nativeVoiceLoopActive=false;
  clearTimeout(nativeLoopWatchdog);
@@ -1306,22 +1162,16 @@ window.onNativeWakeWord=text=>{
  }
  scheduleWakeRestart();
 };
-window.onNativeDownloadResult=(success,message)=>{toast(message||(success?"APK download shuru hua.":"APK download start nahi hua."))};
 
 async function requestMicrophone(){
  try{
   if(window.Android){const granted=await nativePermissionRequest("microphone");if(!granted)throw new Error("Microphone permission nahi mili.")}
-  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
-   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-   stream.getTracks().forEach(t=>t.stop());
-  }
-  toast("Microphone active hai.");refreshPermissionStatus();
- }catch(error){toast("Microphone open nahi hua: "+error.message)}
+  toast("Microphone active.");refreshPermissionStatus();
+ }catch(error){toast(error.message)}
 }
 async function refreshPermissionStatus(){
  if(!navigator.permissions||!navigator.permissions.query)return;
  try{const m=await navigator.permissions.query({name:"microphone"});$("micPermLabel").textContent=m.state==="granted"?"Allowed":"Voice input"}catch(e){}
- try{const c=await navigator.permissions.query({name:"camera"});$("camPermLabel").textContent=c.state==="granted"?"Allowed":"Photo capture"}catch(e){}
 }
 
 let nativeVoiceLoopActive=false;
@@ -1356,13 +1206,13 @@ function stopWakeWord(){
  localStorageSafeSet("jarvisWake","false");
  updateWakeUi();
  stopWakeRecognition();
- setStatus("JARVIS HUD Core active · Full Device Control + Memory");
+ setStatus("JARVIS Neural Core · Device Control + Memory");
 }
 
 function updateWakeUi(){
  const wt=$("wakeToggle");if(wt)wt.checked=wakeEnabled;
  const pill=$("wakePillBtn");if(pill)pill.classList.toggle("on",wakeEnabled);
- const lbl=$("wakePillLabel");if(lbl)lbl.textContent=wakeEnabled?"Hey JARVIS: On":"Hey JARVIS: Off";
+ const lbl=$("wakePillLabel");if(lbl)lbl.textContent=wakeEnabled?"Wake: On":"Wake: Off";
 }
 
 async function toggleFullscreen(){
@@ -1374,8 +1224,9 @@ async function toggleFullscreen(){
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){
   stopCamera();stopWakeRecognition();stopAllSpeechOutput();
- }else if(wakeEnabled&&!liveOn){
-  scheduleWakeRestart();
+ }else{
+  refreshTelemetry();
+  if(wakeEnabled&&!liveOn)scheduleWakeRestart();
  }
 });
 window.addEventListener("pagehide",()=>{stopCamera();stopWakeRecognition();stopAllSpeechOutput()});
@@ -1401,7 +1252,7 @@ function markSegs(){
 function setVoicePreset(vp){voicePreset=vp;localStorageSafeSet("jarvisVoicePreset",vp);markSegs();testSelectedVoice()}
 function setCustomDeviceVoice(uri){customDeviceVoiceURI=uri;localStorageSafeSet("jarvisCustomVoiceURI",uri);testSelectedVoice()}
 function testSelectedVoice(){
- speakText(currentLanguage==="en-IN"?"Systems online. How may I assist you, Boss?":"Systems online hain Boss, bataiye kya hukm hai?");
+ speakText(currentLanguage==="en-IN"?"Systems online. How may I assist you, Boss?":"Systems online hain Boss, bataiye kya kaam hai?");
 }
 function setReplyMode(m){
  muted=m==="text";localStorageSafeSet("jarvisMuted",muted);
@@ -1510,6 +1361,60 @@ async function prepareAttachmentsForApi(files){
  return prepared;
 }
 
+let pendingScreenCaptureResolver=null;
+window.onNativeScreenCaptured=dataUrl=>{
+ if(pendingScreenCaptureResolver){
+  const res=pendingScreenCaptureResolver;
+  pendingScreenCaptureResolver=null;
+  res(String(dataUrl||""));
+ }
+};
+
+function requestNativeScreenShot(){
+ return new Promise(resolve=>{
+  if(!window.Android||typeof Android.captureScreenForVision!=="function"){resolve("");return}
+  pendingScreenCaptureResolver=resolve;
+  try{Android.captureScreenForVision()}catch(e){pendingScreenCaptureResolver=null;resolve("")}
+  setTimeout(()=>{if(pendingScreenCaptureResolver){pendingScreenCaptureResolver=null;resolve("")}},3500);
+ });
+}
+
+window.onNativeClipboardCopied=copiedText=>{
+ const txt=String(copiedText||"").trim();
+ if(!txt||isSending||liveOn)return;
+ toast("Copied: "+(txt.length>34?txt.slice(0,34)+"…":txt));
+};
+
+function executeOfflineEmergencyFallback(rawCmd){
+ const lower=String(rawCmd||"").toLowerCase().trim();
+ if(!lower)return null;
+ if(lower.includes("flashlight")||lower.includes("torch")||lower.includes("light")){
+  const isOff=/\b(?:off|band|bujha|close|disable)\b/i.test(lower);
+  const on=!isOff;
+  if(window.Android&&typeof Android.toggleFlashlight==="function")Android.toggleFlashlight(on);
+  return "Torch "+(on?"ON":"OFF")+" kar di.";
+ }
+ if(lower==="back"||lower==="piche jao"){
+  if(window.Android&&typeof Android.performGlobalActionByName==="function")Android.performGlobalActionByName("back");
+  return "Back action execute kiya.";
+ }
+ if(lower==="home"||lower==="home screen"){
+  if(window.Android&&typeof Android.performGlobalActionByName==="function")Android.performGlobalActionByName("home");
+  return "Home screen par aa gaye.";
+ }
+ const openMatch=rawCmd.match(/^(?:open|kholo|chalu\s+karo)\s+(.+)$/i);
+ if(openMatch&&window.Android&&typeof Android.openAppByName==="function"){
+  Android.openAppByName(openMatch[1].trim());
+  return openMatch[1].trim()+" check kar raha hoon.";
+ }
+ const callMatch=rawCmd.match(/^(?:call|phone)\s+(?:karo\s+)?(.+)$/i);
+ if(callMatch&&window.Android&&typeof Android.makeCall==="function"){
+  Android.makeCall(callMatch[1].trim());
+  return callMatch[1].trim()+" ko call laga raha hoon.";
+ }
+ return null;
+}
+
 async function sendMessage(){
  if(isSending)return;
  const input=$("userInput"),rawMessage=input.value.trim(),files=selectedAttachments.slice();
@@ -1522,6 +1427,13 @@ async function sendMessage(){
  }
 
  const message=rawMessage||"Is attachment ko dekh kar batao isme kya hai.";
+ if(/(?:screen|is\s+par|kya\s+likha|kya\s+dikha|samjhao)/i.test(message)&&!encodedAttachments.length){
+  const capImg=await requestNativeScreenShot();
+  if(capImg&&capImg.startsWith("data:image/")){
+   encodedAttachments.push({name:"screen.jpg",type:"image/jpeg",dataUrl:capImg});
+  }
+ }
+
  detectLanguagePreferenceFromMessage(message);
 
  isSending=true;setSendBusy(true);stopWakeRecognition();stopAllSpeechOutput();
@@ -1531,7 +1443,7 @@ async function sendMessage(){
  addMessage(displayMsg,"user");
  selectedAttachments=[];renderAttachments();
 
- setStatus("JARVIS Core processing…");
+ setStatus("JARVIS processing…");
  const hist=buildContextHistory();
  chatHistory.push({role:"user",text:displayMsg});
  saveChatHistory();
@@ -1539,7 +1451,7 @@ async function sendMessage(){
  $("welcome").hidden=true;
  const row=document.createElement("article");row.className="message assistant";
  const bub=document.createElement("div");bub.className="bubble";
- bub.innerHTML='JARVIS analyzing<span class="loading-dots"><i></i><i></i><i></i></span>';
+ bub.innerHTML='Thinking<span class="loading-dots"><i></i><i></i><i></i></span>';
  row.appendChild(bub);$("messages").appendChild(row);
  $("chatScroll").scrollTop=$("chatScroll").scrollHeight;
 
@@ -1556,6 +1468,7 @@ async function sendMessage(){
     language:currentLanguage,
     personality:personalityMode,
     screenContext:getScreenContextText(),
+    telemetry:getTelemetrySummary(),
     voiceMode:!muted,
     stream:true,
     history:hist,
@@ -1598,27 +1511,25 @@ async function sendMessage(){
    }
    cursor.remove();
    if(!reply)reply=streamedText;
-   reply=fixReplyLinksForUserQuery(reply,message,false);
+   reply=fixReplyLinksForUserQuery(reply,message);
    renderRichTextWithLinks(bub,reply);
   }else{
    const raw=await response.text();const data=JSON.parse(raw);
    if(!response.ok||data.success===false)throw new Error(data.error||("HTTP "+response.status));
    reply=data.reply||data.response||"Done.";
    if(data.image)mediaOut={image:data.image};
-   reply=fixReplyLinksForUserQuery(reply,message,Boolean(mediaOut));
+   reply=fixReplyLinksForUserQuery(reply,message);
    voiceReplyText=data.voiceReply||reply;
    actionOut=data.actions||data.action||null;
    renderRichTextWithLinks(bub,reply);
   }
  }catch(error){
-
-  const offlineMsg = executeOfflineEmergencyFallback(message);
-  if (offlineMsg) {
-   reply = offlineMsg;
-  } else {
+  const offlineMsg=executeOfflineEmergencyFallback(message);
+  if(offlineMsg){
+   reply=offlineMsg;
+  }else{
    reply="Connection mein thodi dikkat aa rahi hai: "+String(error.message||"Network error");
   }
-
   renderRichTextWithLinks(bub,reply);
  }finally{clearTimeout(timeout)}
 
@@ -1630,11 +1541,19 @@ async function sendMessage(){
  if(chatHistory.length>MAX_STORED_MESSAGES)chatHistory=chatHistory.slice(-MAX_STORED_MESSAGES);
  saveChatHistory();
 
+ lastNativeActionReport=null;
  if(actionOut)await handlePhoneAction(actionOut);
- setStatus("JARVIS HUD Core active · Full Device Control + Memory");
+ setStatus("JARVIS Neural Core · Device Control + Memory");
  isSending=false;setSendBusy(false);
- if(!muted)speakText(voiceReplyText||reply);
- else scheduleWakeRestart();
+ if(!muted){
+  if(lastNativeActionReport&&lastNativeActionReport.ok===false){
+   scheduleWakeRestart();
+  }else{
+   speakText(voiceReplyText||reply);
+  }
+ }else{
+  scheduleWakeRestart();
+ }
 }
 
 async function openCamera(){
@@ -1667,17 +1586,11 @@ function snapPhoto(){
  c.getContext("2d").drawImage(v,0,0);
  c.toBlob(b=>{if(b)handlePickedFiles([new File([b],"photo_"+Date.now()+".jpg",{type:"image/jpeg"})]);closeCamera()},"image/jpeg",.9);
 }
-async function requestCamera(){
- try{
-  if(window.Android)await nativePermissionRequest("camera");
-  toast("Camera active hai.");refreshPermissionStatus();
- }catch(e){toast("Camera open nahi hua")}
-}
 
 function startNativeAlwaysOnLoop(){
  if(!wakeEnabled||document.hidden||isSending||jvSpeaking||liveOn||!$("camBox").hidden)return;
  if(!window.Android)return;
- setStatus("Listening for 'Hey JARVIS'…");
+ setStatus("Wake active: Say 'Hey JARVIS'…");
  if(typeof Android.startWakeWord==="function"&&!nativeVoiceLoopActive){
   nativeVoiceLoopActive=true;
   try{Android.startWakeWord()}catch(e){nativeVoiceLoopActive=false}
@@ -1685,7 +1598,7 @@ function startNativeAlwaysOnLoop(){
   nativeLoopWatchdog=setTimeout(()=>{
    nativeVoiceLoopActive=false;
    if(wakeEnabled&&!isSending&&!jvSpeaking&&!liveOn)startNativeAlwaysOnLoop();
-  },15000);
+  },18000);
  }
 }
 function jvStartWake(){
@@ -1694,7 +1607,7 @@ function jvStartWake(){
  const SR=speechApi();if(!SR)return;
  const r=new SR();wakeRecognition=r;
  r.lang=currentLanguage==="en-IN"?"en-IN":"hi-IN";r.continuous=true;r.interimResults=false;
- r.onstart=()=>setStatus("Listening for 'Hey JARVIS'…");
+ r.onstart=()=>setStatus("Wake active: Say 'Hey JARVIS'…");
  r.onresult=e=>{
   if(jvSpeaking||isSending||liveOn)return;
   for(let i=e.resultIndex;i<e.results.length;i++){
@@ -1716,17 +1629,22 @@ function jvStartWake(){
 function scheduleWakeRestart(){
  if(!wakeEnabled||isSending||jvSpeaking||liveOn||document.hidden||!$("camBox").hidden)return;
  clearTimeout(wakeRestartTimer);
- wakeRestartTimer=setTimeout(()=>{if(window.Android)startNativeAlwaysOnLoop();else jvStartWake()},1000);
+ wakeRestartTimer=setTimeout(()=>{if(window.Android)startNativeAlwaysOnLoop();else jvStartWake()},1400);
 }
 function toggleWakeWord(forceState){
  const next=typeof forceState==="boolean"?forceState:!wakeEnabled;
- if(!next){stopWakeWord();if(window.Android&&typeof Android.stopBackgroundWake==="function")try{Android.stopBackgroundWake()}catch(e){};toast("Hey JARVIS Wake Word OFF");return}
- wakeEnabled=true;localStorageSafeSet("jarvisWake","true");updateWakeUi();playHudSfx("activate");if(window.Android&&typeof Android.startBackgroundWake==="function")try{Android.startBackgroundWake()}catch(e){}
- toast("Hey JARVIS Wake Word ON");scheduleWakeRestart();
+ if(!next){
+  stopWakeWord();
+  if(window.Android&&typeof Android.stopBackgroundWake==="function")try{Android.stopBackgroundWake()}catch(e){}
+  toast("Wake Word OFF");
+  return;
+ }
+ wakeEnabled=true;localStorageSafeSet("jarvisWake","true");updateWakeUi();playHudSfx("activate");
+ if(window.Android&&typeof Android.startBackgroundWake==="function")try{Android.startBackgroundWake()}catch(e){}
+ toast("Wake Word ON");scheduleWakeRestart();
 }
 
-// --- Fixed Live Orb Voice Loop (No Rapid On/Off) ---
-let liveOn=false,liveBusy=false,liveMicOff=false,liveRec=null,liveRecActive=false,liveDone=null,liveHearT=0,liveWatchdog=null,liveSpeakTimer=null,liveEmptyRetries=0,liveLastStartAt=0;
+let liveOn=false,liveBusy=false,liveMicOff=false,liveRec=null,liveRecActive=false,liveDone=null,liveWatchdog=null,liveSpeakTimer=null,liveLastStartAt=0;
 
 function liveSet(s,t){$("live").dataset.s=s;$("liveState").textContent=t}
 function liveCan(){return Boolean(speechApi()||(window.Android&&typeof Android.startVoiceInput==="function"))}
@@ -1734,43 +1652,43 @@ function liveCan(){return Boolean(speechApi()||(window.Android&&typeof Android.s
 function liveOpen(){
  if(!liveCan()){toast("Microphone permission Allow karein.");return}
  stopWakeRecognition();stopAllSpeechOutput();liveStopRec();playHudSfx("activate");
- liveOn=true;liveBusy=false;liveMicOff=false;liveEmptyRetries=0;
+ liveOn=true;liveBusy=false;liveMicOff=false;
  $("live").hidden=false;$("liveButton").classList.add("active");$("liveMic").classList.remove("off");$("liveText").textContent="";
  if(window.Android&&typeof Android.requestMicrophonePermission==="function"){
-  nativePermissionRequest("microphone").then(()=>{if(liveOn)setTimeout(liveListen,250)}).catch(()=>{if(liveOn)setTimeout(liveListen,250)});
+  nativePermissionRequest("microphone").then(()=>{if(liveOn)setTimeout(liveListen,300)}).catch(()=>{if(liveOn)setTimeout(liveListen,300)});
  }else{
   liveListen();
  }
 }
 
 function liveStop(){
- liveOn=false;liveBusy=false;liveDone=null;liveEmptyRetries=0;
+ liveOn=false;liveBusy=false;liveDone=null;
  clearTimeout(liveWatchdog);clearTimeout(liveSpeakTimer);
  liveStopRec();stopAllSpeechOutput();
  $("live").hidden=true;$("liveButton").classList.remove("active");
- setStatus("JARVIS HUD Core active · Full Device Control + Memory");
+ setStatus("JARVIS Neural Core · Device Control + Memory");
  scheduleWakeRestart();
 }
 
 function liveListen(){
  if(!liveOn||liveBusy||liveMicOff||liveRecActive)return;
  const now=Date.now();
- if(now-liveLastStartAt<900)return;
+ if(now-liveLastStartAt<1200)return;
  liveLastStartAt=now;
  stopAllSpeechOutput();
- liveSet("l","SUN RAHA HOON… BOLIYE");
+ liveSet("l","LISTENING…");
  clearTimeout(liveWatchdog);
 
  if(window.Android&&typeof Android.startVoiceInput==="function"){
   liveRecActive=true;
   try{Android.startVoiceInput(currentLanguage==="en-IN"?"en-IN":"hi-IN")}
-  catch(e){liveRecActive=false;return}
+  catch(e){liveRecActive=false;liveSet("l","TAP ORB TO SPEAK");return}
   liveWatchdog=setTimeout(()=>{
    if(liveOn&&!liveBusy&&!liveMicOff&&liveRecActive){
     liveStopRec();
     liveSet("l","TAP ORB TO SPEAK");
    }
-  },16000);
+  },15000);
   return;
  }
 
@@ -1786,34 +1704,24 @@ function liveListen(){
   }
   const shown=(fin||tmp).trim();
   if(shown)$("liveText").textContent=shown;
-  const o=$("orb");o.classList.add("hear");clearTimeout(liveHearT);liveHearT=setTimeout(()=>o.classList.remove("hear"),400);
-  if(fin.trim()&&!got){got=true;liveRecActive=false;liveEmptyRetries=0;liveAsk(fin.trim())}
+  if(fin.trim()&&!got){got=true;liveRecActive=false;liveAsk(fin.trim())}
  };
- r.onerror=e=>{
+ r.onerror=()=>{
   if(liveRec===r){liveRec=null;liveRecActive=false}
-  if(e.error==="not-allowed"){toast("Microphone permission allow karein.");liveStop();return}
-  if(liveOn&&!got&&!liveBusy&&!liveMicOff){
-   liveEmptyRetries++;
-   if(liveEmptyRetries>3){liveSet("l","TAP ORB TO SPEAK");return}
-   setTimeout(liveListen,1200);
-  }
+  if(liveOn&&!got&&!liveBusy&&!liveMicOff)liveSet("l","TAP ORB TO SPEAK");
  };
  r.onend=()=>{
   if(liveRec===r){liveRec=null;liveRecActive=false}
-  if(liveOn&&!got&&!liveBusy&&!liveMicOff){
-   liveEmptyRetries++;
-   if(liveEmptyRetries>3){liveSet("l","TAP ORB TO SPEAK");return}
-   setTimeout(liveListen,1000);
-  }
+  if(liveOn&&!got&&!liveBusy&&!liveMicOff)liveSet("l","TAP ORB TO SPEAK");
  };
- try{r.start()}catch(e){liveRec=null;liveRecActive=false}
+ try{r.start()}catch(e){liveRec=null;liveRecActive=false;liveSet("l","TAP ORB TO SPEAK")}
 }
 
 async function liveAsk(text){
  if(!liveOn)return;
  detectLanguagePreferenceFromMessage(text);
  liveBusy=true;clearTimeout(liveWatchdog);liveStopRec();
- liveSet("t","PROCESSING…");$("liveText").textContent="Boss: "+text;
+ liveSet("t","THINKING…");$("liveText").textContent=text;
  addMessage(text,"user");
 
  const hist=buildContextHistory();
@@ -1823,28 +1731,28 @@ async function liveAsk(text){
  const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),28000);
  try{
   const r=await fetch(AI_API_URL,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
+   method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({
     message:text,
     userId:getOrCreateUserId(),
     language:currentLanguage,
     personality:personalityMode,
     screenContext:getScreenContextText(),
+    telemetry:getTelemetrySummary(),
     voiceMode:true,
     history:hist
    }),
-   signal:ctrl.signal,
-   cache:"no-store"
+   signal:ctrl.signal,cache:"no-store"
   });
   const d=JSON.parse(await r.text());
   reply=d.reply||d.response||"Done.";
   if(d.image)mediaOut={image:d.image};
-  reply=fixReplyLinksForUserQuery(reply,text,Boolean(mediaOut));
+  reply=fixReplyLinksForUserQuery(reply,text);
   voiceReplyText=d.voiceReply||reply;
   actionOut=d.actions||d.action||null;
  }catch(e){
-  reply="Connection mein thodi dikkat aa rahi hai. Ek baar phir boliye.";
+  const off=executeOfflineEmergencyFallback(text);
+  reply=off||"Connection error. Dobara boliye.";
   voiceReplyText=reply;
  }
  clearTimeout(to);
@@ -1856,16 +1764,22 @@ async function liveAsk(text){
 
  addMessage(reply,"assistant",mediaOut);
  $("liveText").textContent=reply;
+ lastNativeActionReport=null;
  if(actionOut)await handlePhoneAction(actionOut);
- liveSpeak(voiceReplyText||reply);
+ if(lastNativeActionReport&&lastNativeActionReport.ok===false){
+  liveBusy=false;
+  if(liveOn&&!liveMicOff)liveSet("l","TAP ORB TO SPEAK");
+ }else{
+  liveSpeak(voiceReplyText||reply);
+ }
 }
 
 function liveSpeak(text){
  if(!liveOn)return;
  liveBusy=true;liveStopRec();liveSet("s","SPEAKING…");clearTimeout(liveSpeakTimer);
  const done=()=>{
-  clearTimeout(liveSpeakTimer);liveDone=null;liveBusy=false;liveEmptyRetries=0;
-  if(liveOn&&!liveMicOff)setTimeout(liveListen,700);
+  clearTimeout(liveSpeakTimer);liveDone=null;liveBusy=false;
+  if(liveOn&&!liveMicOff)setTimeout(liveListen,850);
  };
  liveDone=done;
  const clean=cleanSpeechText(text);
@@ -1875,7 +1789,6 @@ function liveSpeak(text){
 }
 
 function liveTapOrb(){
- liveEmptyRetries=0;
  if($("live").dataset.s==="s"){
   stopAllSpeechOutput();
   if(liveDone){const f=liveDone;liveDone=null;f()}
@@ -1886,8 +1799,8 @@ function liveTapOrb(){
 
 function liveToggleMic(){
  liveMicOff=!liveMicOff;$("liveMic").classList.toggle("off",liveMicOff);
- if(liveMicOff){clearTimeout(liveWatchdog);liveStopRec();stopAllSpeechOutput();liveSet("m","MIC MUTED")}
- else if(!liveBusy){liveEmptyRetries=0;liveListen()}
+ if(liveMicOff){clearTimeout(liveWatchdog);liveStopRec();stopAllSpeechOutput();liveSet("m","MUTED")}
+ else if(!liveBusy){liveListen()}
 }
 
 function openAttachmentPicker(kind){
@@ -1899,19 +1812,11 @@ function openAttachmentPicker(kind){
 
 window.onNativeSpeechError=c=>{
  liveRecActive=false;nativeVoiceLoopActive=false;clearTimeout(liveWatchdog);clearTimeout(nativeLoopWatchdog);
- if(c==="no-speech"||c==="7"||c==="6"||c==="code11"||c==="code5"||c==="code8"){
-  if(liveOn&&!liveBusy&&!liveMicOff){
-   liveEmptyRetries++;
-   if(liveEmptyRetries>3){liveSet("l","TAP ORB TO SPEAK");return}
-   setTimeout(liveListen,1100);
-  }else{
-   scheduleWakeRestart();
-  }
+ if(liveOn){
+  liveSet("l","TAP ORB TO SPEAK");
   return;
  }
- const msg=c==="perm"?"Microphone permission allow karein.":"Voice recognition pause ("+c+")";
- setStatus(msg);
- if(liveOn)liveSet("l","TAP ORB TO SPEAK");
+ if(c==="perm")setStatus("Microphone permission allow karein.");
  else scheduleWakeRestart();
 };
 
@@ -1921,91 +1826,16 @@ function liveStopRec(){
  if(liveRec){const r=liveRec;liveRec=null;r.onend=null;r.onerror=null;r.onresult=null;try{r.abort()}catch(e){}}
 }
 
-
 const _nf={};
 window.onNativeFileStart=(id,name,mime)=>{_nf[id]={name,mime,parts:[]}};
 window.onNativeFileChunk=(id,b64)=>{const f=_nf[id];if(!f)return;const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);f.parts.push(u)};
 window.onNativeFileEnd=id=>{const f=_nf[id];delete _nf[id];if(f)handlePickedFiles([new File(f.parts,f.name,{type:f.mime||"application/octet-stream"})])};
 window.onNativeFileError=m=>toast(m==="big"?"File 50 MB se badi hai.":"File open nahi ho saki.");
 window.onNativeBatteryAlert=(pct,state)=>{
- const msg=state==="low"?"Boss, battery "+pct+"% bachi hai. Charger connect kar lein.":"Boss, battery 100% full charge ho gayi hai.";
+ const msg=state==="low"?"Boss, battery "+pct+"% bachi hai. Charger connect kar lein.":"Boss, battery 100% charge ho gayi hai.";
  toast(msg);
  if(!muted)speakText(msg);
 };
-
-let pendingScreenCaptureResolver = null;
-window.onNativeScreenCaptured = dataUrl => {
- if (pendingScreenCaptureResolver) {
-  const res = pendingScreenCaptureResolver;
-  pendingScreenCaptureResolver = null;
-  res(String(dataUrl || ""));
- }
-};
-
-function requestNativeScreenShot() {
- return new Promise(resolve => {
-  if (!window.Android || typeof Android.captureScreenForVision !== "function") {
-   resolve("");
-   return;
-  }
-  pendingScreenCaptureResolver = resolve;
-  try {
-   Android.captureScreenForVision();
-  } catch (e) {
-   pendingScreenCaptureResolver = null;
-   resolve("");
-  }
-  setTimeout(() => {
-   if (pendingScreenCaptureResolver) {
-    pendingScreenCaptureResolver = null;
-    resolve("");
-   }
-  }, 3500);
- });
-}
-
-window.onNativeClipboardCopied = copiedText => {
- const txt = String(copiedText || "").trim();
- if (!txt || isSending || liveOn) return;
- toast("Clipboard detected: " + (txt.length > 36 ? txt.slice(0, 36) + "…" : txt));
-};
-
-function executeOfflineEmergencyFallback(rawCmd) {
- const lower = String(rawCmd || "").toLowerCase().trim();
- if (!lower) return null;
- if (lower.includes("flashlight") || lower.includes("torch")) {
-  const on = !(lower.includes("off") || lower.includes("band"));
-  if (window.Android && typeof Android.toggleFlashlight === "function") Android.toggleFlashlight(on);
-  return "Offline mode: Flashlight " + (on ? "ON" : "OFF") + " kar di.";
- }
- if (lower === "back" || lower === "piche jao") {
-  if (window.Android && typeof Android.performGlobalActionByName === "function") Android.performGlobalActionByName("back");
-  return "Offline mode: Back action execute kiya.";
- }
- if (lower === "home" || lower === "home screen") {
-  if (window.Android && typeof Android.performGlobalActionByName === "function") Android.performGlobalActionByName("home");
-  return "Offline mode: Home screen par aa gaye.";
- }
- if (lower.includes("volume up") || lower.includes("awaz badha")) {
-  if (window.Android && typeof Android.setVolumeMode === "function") Android.setVolumeMode("up");
-  return "Offline mode: Volume badha diya.";
- }
- if (lower.includes("volume down") || lower.includes("awaz kam")) {
-  if (window.Android && typeof Android.setVolumeMode === "function") Android.setVolumeMode("down");
-  return "Offline mode: Volume kam kar diya.";
- }
- const openMatch = rawCmd.match(/^(?:open|kholo|chalu\s+karo)\s+(.+)$/i);
- if (openMatch && window.Android && typeof Android.openAppByName === "function") {
-  Android.openAppByName(openMatch[1].trim());
-  return "Offline mode: " + openMatch[1].trim() + " khol raha hoon.";
- }
- const callMatch = rawCmd.match(/^(?:call|phone)\s+(?:karo\s+)?(.+)$/i);
- if (callMatch && window.Android && typeof Android.makeCall === "function") {
-  Android.makeCall(callMatch[1].trim());
-  return "Offline mode: " + callMatch[1].trim() + " ko call laga raha hoon.";
- }
- return null;
-}
 
 (function init(){
  applyLocalProfile();
@@ -2014,8 +1844,8 @@ function executeOfflineEmergencyFallback(rawCmd) {
  $("rateRange").value=localStorageSafeGet("jarvisRate","1");
  setRate($("rateRange").value);
  markSegs();
- checkForUpdate(false);
- if(wakeEnabled)setTimeout(scheduleWakeRestart,900);
+ refreshTelemetry();
+ if(wakeEnabled)setTimeout(scheduleWakeRestart,1000);
 })();
 </script>
 </body>
