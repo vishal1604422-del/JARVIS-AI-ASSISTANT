@@ -8,13 +8,15 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -45,12 +47,16 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.InputStream;
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends Activity {
 
@@ -65,7 +71,10 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> chooserCb;
     private SpeechRecognizer stt;
     private TextToSpeech tts;
-    private boolean ttsReady = false, fullscreen = true, isSttListening = false, wakeModeActive = false;
+    private boolean ttsReady = false, fullscreen = true;
+    private volatile boolean isSttBusy = false;
+    private volatile boolean wakeModeActive = false;
+    private int sttSessionToken = 0;
     private float ttsPitch = 0.85f, ttsRate = 1.0f;
     private String pendingLang = "hi-IN";
     private String pendingCallTarget = null;
@@ -74,6 +83,21 @@ public class MainActivity extends Activity {
     private String lastClipboardText = "";
     private ClipboardManager.OnPrimaryClipChangedListener clipListener;
 
+    private String torchCameraId = null;
+    private boolean isTorchOn = false;
+    private CameraManager.TorchCallback torchCallback;
+
+    private static class ContactMatch {
+        final String name;
+        final String number;
+        final int score;
+
+        ContactMatch(String name, String number, int score) {
+            this.name = name;
+            this.number = number;
+            this.score = score;
+        }
+    }
 
     private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
         @Override
@@ -104,6 +128,8 @@ public class MainActivity extends Activity {
                 WindowManager.LayoutParams.FLAG_FULLSCREEN
         );
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        initTorchHardware();
 
         web = new WebView(this);
         setContentView(web);
@@ -225,6 +251,47 @@ public class MainActivity extends Activity {
         web.loadUrl(APP_URL + "?v=" + System.currentTimeMillis());
     }
 
+    private void reportActionResult(String actionType, boolean ok, String target, String detail) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("action", actionType == null ? "" : actionType);
+            payload.put("ok", ok);
+            payload.put("target", target == null ? "" : target);
+            payload.put("detail", detail == null ? "" : detail);
+            js("window.onNativeActionReport&&window.onNativeActionReport(" + JSONObject.quote(payload.toString()) + ")");
+        } catch (Exception ignored) { }
+    }
+
+    private void initTorchHardware() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+                if (cm != null) {
+                    for (String id : cm.getCameraIdList()) {
+                        CameraCharacteristics cc = cm.getCameraCharacteristics(id);
+                        Boolean hasFlash = cc.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                        Integer lens = cc.get(CameraCharacteristics.LENS_FACING);
+                        if (Boolean.TRUE.equals(hasFlash)) {
+                            torchCameraId = id;
+                            if (lens != null && lens == CameraCharacteristics.LENS_FACING_BACK) {
+                                break;
+                            }
+                        }
+                    }
+                    torchCallback = new CameraManager.TorchCallback() {
+                        @Override
+                        public void onTorchModeChanged(String cameraId, boolean enabled) {
+                            if (torchCameraId != null && torchCameraId.equals(cameraId)) {
+                                isTorchOn = enabled;
+                            }
+                        }
+                    };
+                    cm.registerTorchCallback(torchCallback, mainHandler);
+                }
+            } catch (Exception ignored) { }
+        }
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -296,9 +363,9 @@ public class MainActivity extends Activity {
 
     private void playWakeBeep() {
         try {
-            ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85);
-            tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 180);
-            mainHandler.postDelayed(tg::release, 250);
+            ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80);
+            tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 150);
+            mainHandler.postDelayed(tg::release, 220);
         } catch (Exception ignored) { }
     }
 
@@ -309,7 +376,9 @@ public class MainActivity extends Activity {
     }
 
     private void destroySttNow() {
-        isSttListening = false;
+        sttSessionToken++;
+        isSttBusy = false;
+        mainHandler.removeCallbacksAndMessages("STT_RETRY");
         if (stt != null) {
             try { stt.cancel(); } catch (Exception ignored) { }
             try { stt.destroy(); } catch (Exception ignored) { }
@@ -326,8 +395,7 @@ public class MainActivity extends Activity {
                 || lower.contains("जाविस");
     }
 
-    // Fixed STT Listener (Eliminates rapid mic on/off loop)
-    private void startStt(String lang, boolean isWake) {
+    private void startStt(final String lang, final boolean isWake) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingLang = lang;
             wakeModeActive = isWake;
@@ -338,89 +406,94 @@ public class MainActivity extends Activity {
             js("window.onNativeSpeechError&&window.onNativeSpeechError('unavailable')");
             return;
         }
+        if (isSttBusy && stt != null) {
+            return;
+        }
+
         stopTtsNow();
         destroySttNow();
         wakeModeActive = isWake;
+        final int currentToken = ++sttSessionToken;
 
-        long startDelay = isWake ? 900L : 250L;
+        long delayMs = isWake ? 1100L : 220L;
         mainHandler.postDelayed(() -> {
-            if (isFinishing() || isDestroyed()) return;
+            if (isFinishing() || isDestroyed() || currentToken != sttSessionToken) return;
             if (isWake && !wakeModeActive) return;
             try {
                 stt = SpeechRecognizer.createSpeechRecognizer(MainActivity.this);
                 final String tag = "mix".equals(lang) ? "hi-IN" : lang;
                 stt.setRecognitionListener(new RecognitionListener() {
                     @Override public void onResults(Bundle b) {
-                        isSttListening = false;
+                        if (currentToken != sttSessionToken) return;
+                        isSttBusy = false;
                         ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                         String t = (r != null && !r.isEmpty()) ? r.get(0) : "";
                         if (wakeModeActive) {
                             if (containsWakeWord(t)) {
+                                wakeModeActive = false;
                                 js("window.onNativeWakeWord&&window.onNativeWakeWord(" + JSONObject.quote(t) + ")");
                             } else {
-                                mainHandler.postDelayed(() -> {
-                                    if (wakeModeActive) startStt(pendingLang, true);
-                                }, 800);
+                                scheduleNextWakeAttempt(currentToken, 1400L);
                             }
                         } else {
                             js("window.onNativeSpeechResult&&window.onNativeSpeechResult(" + JSONObject.quote(t) + ")");
                         }
                     }
+
                     @Override public void onError(int e) {
-                        isSttListening = false;
-                        if (e == SpeechRecognizer.ERROR_NO_MATCH
-                                || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                                || e == SpeechRecognizer.ERROR_CLIENT
-                                || e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
-                                || e == 11) {
-                            if (wakeModeActive) {
-                                mainHandler.postDelayed(() -> {
-                                    if (wakeModeActive) startStt(pendingLang, true);
-                                }, 1200);
+                        if (currentToken != sttSessionToken) return;
+                        isSttBusy = false;
+                        if (wakeModeActive) {
+                            long backoff = (e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || e == SpeechRecognizer.ERROR_CLIENT) ? 2200L : 1500L;
+                            scheduleNextWakeAttempt(currentToken, backoff);
+                        } else {
+                            if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                                js("window.onNativeSpeechError&&window.onNativeSpeechError('perm')");
                             } else {
                                 js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
                             }
-                        } else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                            js("window.onNativeSpeechError&&window.onNativeSpeechError('perm')");
-                        } else {
-                            if (wakeModeActive) {
-                                mainHandler.postDelayed(() -> {
-                                    if (wakeModeActive) startStt(pendingLang, true);
-                                }, 1500);
-                            } else {
-                                js("window.onNativeSpeechError&&window.onNativeSpeechError('code" + e + "')");
-                            }
                         }
                     }
-                    @Override public void onReadyForSpeech(Bundle p) { isSttListening = true; }
+
+                    @Override public void onReadyForSpeech(Bundle p) {
+                        if (currentToken == sttSessionToken) isSttBusy = true;
+                    }
                     @Override public void onBeginningOfSpeech() { }
                     @Override public void onRmsChanged(float v) { }
                     @Override public void onBufferReceived(byte[] b) { }
-                    @Override public void onEndOfSpeech() { isSttListening = false; }
+                    @Override public void onEndOfSpeech() {
+                        if (currentToken == sttSessionToken) isSttBusy = false;
+                    }
                     @Override public void onPartialResults(Bundle b) { }
                     @Override public void onEvent(int t, Bundle b) { }
                 });
+
                 Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag);
                 i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
                 i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-                isSttListening = true;
+                isSttBusy = true;
                 stt.startListening(i);
             } catch (Exception ex) {
-                isSttListening = false;
+                isSttBusy = false;
                 if (wakeModeActive) {
-                    mainHandler.postDelayed(() -> {
-                        if (wakeModeActive) startStt(pendingLang, true);
-                    }, 1200);
+                    scheduleNextWakeAttempt(currentToken, 1800L);
                 } else {
                     js("window.onNativeSpeechResult&&window.onNativeSpeechResult('')");
                 }
             }
-        }, startDelay);
+        }, delayMs);
     }
 
-    // --- Full Phone Automation & Accessibility Helpers ---
+    private void scheduleNextWakeAttempt(final int token, long delayMs) {
+        mainHandler.postDelayed(() -> {
+            if (token == sttSessionToken && wakeModeActive && !isSttBusy && !isFinishing()) {
+                startStt(pendingLang, true);
+            }
+        }, delayMs);
+    }
+
     private boolean isAccessibilityEnabled() {
         int accessibilityEnabled = 0;
         final String service = getPackageName() + "/" + JarvisControlService.class.getCanonicalName();
@@ -507,106 +580,305 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
-    private void launchInstalledApp(String appName) {
-        if (appName == null || appName.trim().isEmpty()) return;
-        String query = resolveAliasTarget(appName, appName).toLowerCase(Locale.ROOT).trim();
+    private String normalizeForSearch(String s) {
+        if (s == null) return "";
+        String norm = Normalizer.normalize(s, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        return norm.toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9\u0900-\u097F\\s]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
 
-        // Quick aliases for common Indian apps
-        if (query.equals("youtube") || query.equals("yt")) {
-            Intent yt = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
-            if (yt != null) {
-                yt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(yt);
-                return;
-            }
-        } else if (query.equals("whatsapp") || query.equals("wa")) {
-            Intent wa = getPackageManager().getLaunchIntentForPackage("com.whatsapp");
-            if (wa != null) {
-                wa.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(wa);
-                return;
-            }
+    // Honest & Accurate App Launcher
+    private boolean launchInstalledApp(String appName) {
+        if (appName == null || appName.trim().isEmpty()) {
+            reportActionResult("open_app", false, appName, "Empty app name");
+            return false;
         }
+        String resolved = resolveAliasTarget(appName, appName).trim();
+        String query = normalizeForSearch(resolved);
+
+        Map<String, String> commonMap = new HashMap<>();
+        commonMap.put("youtube", "com.google.android.youtube");
+        commonMap.put("yt", "com.google.android.youtube");
+        commonMap.put("whatsapp", "com.whatsapp");
+        commonMap.put("wa", "com.whatsapp");
+        commonMap.put("instagram", "com.instagram.android");
+        commonMap.put("insta", "com.instagram.android");
+        commonMap.put("chrome", "com.android.chrome");
+        commonMap.put("google", "com.google.android.googlequicksearchbox");
+        commonMap.put("maps", "com.google.android.apps.maps");
+        commonMap.put("google maps", "com.google.android.apps.maps");
+        commonMap.put("gmail", "com.google.android.gm");
+        commonMap.put("telegram", "org.telegram.messenger");
+        commonMap.put("spotify", "com.spotify.music");
+        commonMap.put("play store", "com.android.vending");
+        commonMap.put("playstore", "com.android.vending");
+        commonMap.put("calculator", "com.google.android.calculator");
+        commonMap.put("clock", "com.google.android.deskclock");
+        commonMap.put("alarm", "com.google.android.deskclock");
+        commonMap.put("files", "com.google.android.documentsui");
+        commonMap.put("file manager", "com.google.android.documentsui");
+        commonMap.put("camera", "com.android.camera2");
 
         PackageManager pm = getPackageManager();
-        List<ApplicationInfo> apps = pm.getInstalledApplications(PackageManager.GET_META_DATA);
-        for (ApplicationInfo app : apps) {
-            String label = pm.getApplicationLabel(app).toString().toLowerCase(Locale.ROOT);
-            if (label.contains(query) || app.packageName.toLowerCase(Locale.ROOT).contains(query)) {
-                Intent launch = pm.getLaunchIntentForPackage(app.packageName);
-                if (launch != null) {
-                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(launch);
-                    return;
+        if (commonMap.containsKey(query)) {
+            String mappedPkg = commonMap.get(query);
+            Intent direct = pm.getLaunchIntentForPackage(mappedPkg);
+            if (direct != null) {
+                try {
+                    direct.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(direct);
+                    reportActionResult("open_app", true, resolved, "Opened " + resolved);
+                    return true;
+                } catch (Exception e) {
+                    reportActionResult("open_app", false, resolved, "Launch error: " + e.getMessage());
+                    return false;
                 }
             }
         }
-        Toast.makeText(this, "App '" + appName + "' nahi mila", Toast.LENGTH_SHORT).show();
+
+        Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+        mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> pkgAppsList = pm.queryIntentActivities(mainIntent, 0);
+
+        String bestPkg = null;
+        String bestLabel = null;
+        int bestScore = 0;
+        String[] qTokens = query.split("\\s+");
+
+        for (ResolveInfo ri : pkgAppsList) {
+            if (ri.activityInfo == null) continue;
+            String pkg = ri.activityInfo.packageName;
+            CharSequence cs = ri.loadLabel(pm);
+            String label = (cs != null ? cs.toString() : pkg).trim();
+            String labelNorm = normalizeForSearch(label);
+            String pkgLower = pkg.toLowerCase(Locale.ROOT);
+
+            int score = 0;
+            if (labelNorm.equals(query)) score = 100;
+            else if (labelNorm.startsWith(query + " ") || labelNorm.startsWith(query)) score = 85;
+            else if (labelNorm.contains(query)) score = 72;
+            else if (query.contains(labelNorm) && labelNorm.length() >= 3) score = 62;
+            else {
+                int matchedTokens = 0;
+                for (String tok : qTokens) {
+                    if (tok.length() >= 2 && (labelNorm.contains(tok) || pkgLower.contains(tok))) {
+                        matchedTokens++;
+                    }
+                }
+                if (matchedTokens > 0 && matchedTokens == qTokens.length) {
+                    score = 68;
+                } else if (pkgLower.contains(query.replace(" ", ""))) {
+                    score = 52;
+                }
+            }
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestPkg = pkg;
+                bestLabel = label;
+            }
+        }
+
+        if (bestPkg != null && bestScore >= 52) {
+            Intent launch = pm.getLaunchIntentForPackage(bestPkg);
+            if (launch != null) {
+                try {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(launch);
+                    reportActionResult("open_app", true, bestLabel, "Opened " + bestLabel);
+                    return true;
+                } catch (Exception e) {
+                    reportActionResult("open_app", false, bestLabel, "Launch error: " + e.getMessage());
+                    return false;
+                }
+            }
+        }
+
+        if (query.contains("setting")) {
+            try {
+                Intent st = new Intent(Settings.ACTION_SETTINGS);
+                st.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(st);
+                reportActionResult("open_app", true, "Settings", "Opened Settings");
+                return true;
+            } catch (Exception ignored) { }
+        }
+
+        reportActionResult("open_app", false, resolved, "App '" + resolved + "' phone mein install nahi mila");
+        return false;
+    }
+
+    private String getInstalledAppsJson() {
+        JSONArray arr = new JSONArray();
+        try {
+            PackageManager pm = getPackageManager();
+            Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+            mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> list = pm.queryIntentActivities(mainIntent, 0);
+            for (ResolveInfo ri : list) {
+                CharSequence cs = ri.loadLabel(pm);
+                if (cs != null) arr.put(cs.toString());
+            }
+        } catch (Exception ignored) { }
+        return arr.toString();
+    }
+
+    private String getDeviceTelemetryJson() {
+        JSONObject obj = new JSONObject();
+        try {
+            Intent bat = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (bat != null) {
+                int lvl = bat.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int scl = bat.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                int st = bat.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                int pct = (lvl >= 0 && scl > 0) ? (int) ((lvl * 100f) / scl) : -1;
+                boolean chg = (st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL);
+                obj.put("batteryPercent", pct);
+                obj.put("isCharging", chg);
+            }
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                NetworkInfo ni = cm.getActiveNetworkInfo();
+                obj.put("networkConnected", ni != null && ni.isConnected());
+                obj.put("networkType", ni != null ? ni.getTypeName() : "NONE");
+            }
+            obj.put("torchOn", isTorchOn);
+            obj.put("accessibilityActive", isAccessibilityEnabled());
+            obj.put("deviceModel", Build.MANUFACTURER + " " + Build.MODEL);
+        } catch (Exception ignored) { }
+        return obj.toString();
     }
 
     private void adjustSystemVolume(String mode) {
         AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        if (am == null) return;
+        if (am == null) {
+            reportActionResult("volume", false, mode, "Audio service unavailable");
+            return;
+        }
         String m = mode == null ? "" : mode.toLowerCase(Locale.ROOT);
         if (m.contains("up") || m.contains("badha") || m.contains("full") || m.contains("max")) {
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI);
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0);
+            reportActionResult("volume", true, mode, "Volume badha diya");
         } else if (m.contains("down") || m.contains("kam") || m.contains("ghata")) {
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0);
+            reportActionResult("volume", true, mode, "Volume kam kar diya");
         } else if (m.contains("mute") || m.contains("silent") || m.contains("band")) {
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, AudioManager.FLAG_SHOW_UI);
+            reportActionResult("volume", true, mode, "Volume mute kar diya");
         } else if (m.contains("unmute") || m.contains("on")) {
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, AudioManager.FLAG_SHOW_UI);
+            reportActionResult("volume", true, mode, "Volume unmute kar diya");
         }
     }
 
-    private String lookupContactNumber(String nameQuery) {
+    // Accurate Contact Lookup with Scoring
+    private ContactMatch findBestContact(String nameQuery) {
         if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             return null;
         }
+        String qNorm = normalizeForSearch(nameQuery);
+        if (qNorm.isEmpty()) return null;
+        String[] qTokens = qNorm.split("\\s+");
+
+        ContactMatch best = null;
         try (Cursor c = getContentResolver().query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
-                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
-                new String[]{"%" + nameQuery + "%"},
+                null,
+                null,
                 null)) {
-            if (c != null && c.moveToFirst()) {
-                return c.getString(1);
+            if (c != null) {
+                while (c.moveToNext()) {
+                    String dispName = c.getString(0);
+                    String rawNum = c.getString(1);
+                    if (dispName == null || rawNum == null) continue;
+                    String cleanNum = rawNum.replaceAll("[^+0-9]", "");
+                    if (cleanNum.length() < 3) continue;
+
+                    String nNorm = normalizeForSearch(dispName);
+                    int score = 0;
+                    if (nNorm.equals(qNorm)) {
+                        score = 100;
+                    } else if (nNorm.startsWith(qNorm + " ")) {
+                        score = 90;
+                    } else if (nNorm.startsWith(qNorm)) {
+                        score = 82;
+                    } else if (nNorm.contains(qNorm)) {
+                        score = 72;
+                    } else {
+                        int hit = 0;
+                        for (String tok : qTokens) {
+                            if (tok.length() >= 2 && nNorm.contains(tok)) hit++;
+                        }
+                        if (hit > 0 && hit == qTokens.length) {
+                            score = 76;
+                        } else if (hit > 0 && qTokens.length == 1 && tokMatchesFirstName(nNorm, qTokens[0])) {
+                            score = 78;
+                        }
+                    }
+
+                    if (score >= 70 && (best == null || score > best.score)) {
+                        best = new ContactMatch(dispName.trim(), cleanNum, score);
+                    }
+                }
             }
         } catch (Exception ignored) { }
-        return null;
+        return best;
     }
 
+    private boolean tokMatchesFirstName(String fullNameNorm, String token) {
+        String[] parts = fullNameNorm.split("\\s+");
+        return parts.length > 0 && parts[0].equals(token);
+    }
+
+    // Honest Call Execution: NEVER opens empty dialpad blindly when contact is not found
     private void executeCall(String target) {
-        if (target == null || target.trim().isEmpty()) return;
+        if (target == null || target.trim().isEmpty()) {
+            reportActionResult("call", false, target, "Kiska number ya naam hai yeh clear nahi hua");
+            return;
+        }
         String cleanTarget = resolveAliasTarget(target, target).trim();
-        String phone = cleanTarget.replaceAll("[^+0-9]", "");
-        if (phone.length() < 3) {
+        String digitsOnly = cleanTarget.replaceAll("[^+0-9]", "");
+
+        String finalNumber = null;
+        String resolvedLabel = cleanTarget;
+
+        if (digitsOnly.length() >= 5) {
+            finalNumber = digitsOnly;
+        } else {
             if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
                 pendingCallTarget = cleanTarget;
                 requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE}, REQ_CONTACTS);
                 return;
             }
-            String found = lookupContactNumber(cleanTarget);
-            if (found != null) {
-                phone = found.replaceAll("[^+0-9]", "");
+            ContactMatch match = findBestContact(cleanTarget);
+            if (match != null) {
+                finalNumber = match.number;
+                resolvedLabel = match.name;
             } else {
-                Intent dialSearch = new Intent(Intent.ACTION_DIAL);
-                startActivity(dialSearch);
-                Toast.makeText(this, "Contact '" + cleanTarget + "' nahi mila, dialer khol diya", Toast.LENGTH_SHORT).show();
+                reportActionResult("call", false, cleanTarget, "Contacts mein '" + cleanTarget + "' nahi mila");
                 return;
             }
         }
+
         try {
-            Uri uri = Uri.parse("tel:" + phone);
+            Uri uri = Uri.parse("tel:" + finalNumber);
+            Intent callIntent;
             if (checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
-                startActivity(new Intent(Intent.ACTION_CALL, uri));
+                callIntent = new Intent(Intent.ACTION_CALL, uri);
             } else {
-                startActivity(new Intent(Intent.ACTION_DIAL, uri));
+                callIntent = new Intent(Intent.ACTION_DIAL, uri);
             }
+            callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(callIntent);
+            reportActionResult("call", true, resolvedLabel, resolvedLabel + " (" + finalNumber + ") ko call laga diya hai");
         } catch (Exception e) {
-            Toast.makeText(this, "Call start nahi ho payi", Toast.LENGTH_SHORT).show();
+            reportActionResult("call", false, resolvedLabel, "Call start nahi ho payi: " + e.getMessage());
         }
     }
 
@@ -639,9 +911,11 @@ public class MainActivity extends Activity {
                 alarm.putExtra(AlarmClock.EXTRA_MINUTES, minute);
                 alarm.putExtra(AlarmClock.EXTRA_SKIP_UI, false);
             }
+            alarm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(alarm);
+            reportActionResult("alarm", true, timeStr, "Alarm set karne ke liye clock open kiya");
         } catch (Exception e) {
-            Toast.makeText(this, "Alarm app open nahi ho paya", Toast.LENGTH_SHORT).show();
+            reportActionResult("alarm", false, timeStr, "Alarm app available nahi hai");
         }
     }
 
@@ -650,18 +924,31 @@ public class MainActivity extends Activity {
             try {
                 CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
                 if (cm != null) {
+                    if (torchCameraId == null) {
+                        initTorchHardware();
+                    }
+                    if (torchCameraId != null) {
+                        cm.setTorchMode(torchCameraId, turnOn);
+                        isTorchOn = turnOn;
+                        reportActionResult("flashlight", true, turnOn ? "on" : "off", turnOn ? "Torch ON kar di" : "Torch OFF kar di");
+                        return;
+                    }
                     for (String id : cm.getCameraIdList()) {
                         Boolean hasFlash = cm.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
                         if (Boolean.TRUE.equals(hasFlash)) {
+                            torchCameraId = id;
                             cm.setTorchMode(id, turnOn);
-                            Toast.makeText(this, turnOn ? "Flashlight ON" : "Flashlight OFF", Toast.LENGTH_SHORT).show();
+                            isTorchOn = turnOn;
+                            reportActionResult("flashlight", true, turnOn ? "on" : "off", turnOn ? "Torch ON kar di" : "Torch OFF kar di");
                             return;
                         }
                     }
                 }
             } catch (Exception e) {
-                Toast.makeText(this, "Flashlight control failed", Toast.LENGTH_SHORT).show();
+                reportActionResult("flashlight", false, turnOn ? "on" : "off", "Torch error: " + e.getMessage());
             }
+        } else {
+            reportActionResult("flashlight", false, turnOn ? "on" : "off", "Android version torch API support nahi karta");
         }
     }
 
@@ -708,11 +995,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openExternalUrl(final String url) {
             runOnUiThread(() -> handleUrl(url));
         }
-        @JavascriptInterface public void openApp(final String appName) {
-            runOnUiThread(() -> launchInstalledApp(appName));
+        @JavascriptInterface public boolean openApp(final String appName) {
+            return launchInstalledApp(appName);
         }
-        @JavascriptInterface public void openAppByName(final String appName) {
-            runOnUiThread(() -> launchInstalledApp(appName));
+        @JavascriptInterface public boolean openAppByName(final String appName) {
+            return launchInstalledApp(appName);
+        }
+        @JavascriptInterface public String getInstalledAppsList() {
+            return getInstalledAppsJson();
+        }
+        @JavascriptInterface public String getDeviceTelemetry() {
+            return getDeviceTelemetryJson();
         }
         @JavascriptInterface public boolean hasFullControlPermission() {
             return isAccessibilityEnabled();
@@ -740,8 +1033,9 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (JarvisControlService.instance != null) {
                     boolean ok = JarvisControlService.instance.clickNodeByText(text);
-                    if (!ok) Toast.makeText(MainActivity.this, "Screen par '" + text + "' nahi mila", Toast.LENGTH_SHORT).show();
+                    reportActionResult("click_text", ok, text, ok ? "Clicked '" + text + "'" : "Screen par '" + text + "' nahi mila");
                 } else {
+                    reportActionResult("click_text", false, text, "Accessibility service ON nahi hai");
                     openAccessibilitySettingsPage();
                 }
             });
@@ -752,8 +1046,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void clickAt(final float x, final float y) {
             runOnUiThread(() -> {
                 if (JarvisControlService.instance != null) {
-                    JarvisControlService.instance.performTap(x, y);
+                    boolean ok = JarvisControlService.instance.performTap(x, y);
+                    reportActionResult("tap", ok, x + "," + y, ok ? "Tap executed" : "Tap failed");
                 } else {
+                    reportActionResult("tap", false, x + "," + y, "Accessibility service ON nahi hai");
                     openAccessibilitySettingsPage();
                 }
             });
@@ -761,8 +1057,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void scrollScreen(final String direction) {
             runOnUiThread(() -> {
                 if (JarvisControlService.instance != null) {
-                    JarvisControlService.instance.performScroll(direction);
+                    boolean ok = JarvisControlService.instance.performScroll(direction);
+                    reportActionResult("scroll", ok, direction, ok ? "Scrolled " + direction : "Scroll failed");
                 } else {
+                    reportActionResult("scroll", false, direction, "Accessibility service ON nahi hai");
                     openAccessibilitySettingsPage();
                 }
             });
@@ -773,8 +1071,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void typeText(final String text) {
             runOnUiThread(() -> {
                 if (JarvisControlService.instance != null) {
-                    JarvisControlService.instance.inputTextToFocusedField(text);
+                    boolean ok = JarvisControlService.instance.inputTextToFocusedField(text);
+                    reportActionResult("type_text", ok, text, ok ? "Text typed" : "Focused input field nahi mila");
                 } else {
+                    reportActionResult("type_text", false, text, "Accessibility service ON nahi hai");
                     openAccessibilitySettingsPage();
                 }
             });
@@ -785,8 +1085,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void globalAction(final String actionName) {
             runOnUiThread(() -> {
                 if (JarvisControlService.instance != null) {
-                    JarvisControlService.instance.runGlobalCommand(actionName);
+                    boolean ok = JarvisControlService.instance.runGlobalCommand(actionName);
+                    reportActionResult("global_action", ok, actionName, ok ? "Executed " + actionName : "Global action unsupported/failed");
                 } else {
+                    reportActionResult("global_action", false, actionName, "Accessibility service ON nahi hai");
                     openAccessibilitySettingsPage();
                 }
             });
@@ -872,6 +1174,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void speak(final String text, final String lang) {
             runOnUiThread(() -> {
                 if (!ttsReady) { js("window.onNativeSpeechFinished&&window.onNativeSpeechFinished()"); return; }
+                wakeModeActive = false;
                 destroySttNow();
                 int r = tts.setLanguage("en-IN".equals(lang) ? new Locale("en", "IN") : new Locale("hi", "IN"));
                 if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.getDefault());
@@ -948,7 +1251,6 @@ public class MainActivity extends Activity {
                 }
             });
         }
-
         @JavascriptInterface public void toggleFullscreen() {
             runOnUiThread(() -> {
                 fullscreen = !fullscreen;
@@ -1011,7 +1313,11 @@ public class MainActivity extends Activity {
         } else if (requestCode == REQ_CONTACTS && pendingCallTarget != null) {
             String t = pendingCallTarget;
             pendingCallTarget = null;
-            executeCall(t);
+            if (granted) {
+                executeCall(t);
+            } else {
+                reportActionResult("call", false, t, "Contacts permission nahi mili");
+            }
         }
     }
 
@@ -1033,6 +1339,12 @@ public class MainActivity extends Activity {
         wakeModeActive = false;
         destroySttNow();
         try { unregisterReceiver(batteryReceiver); } catch (Exception ignored) { }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && torchCallback != null) {
+                CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+                if (cm != null) cm.unregisterTorchCallback(torchCallback);
+            }
+        } catch (Exception ignored) { }
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null && clipListener != null) cm.removePrimaryClipChangedListener(clipListener);
