@@ -299,6 +299,10 @@ public class MainActivity extends Activity {
         if (intent != null && intent.getBooleanExtra("activate_live_voice", false)) {
             mainHandler.postDelayed(() -> js("window.liveOpen&&window.liveOpen()"), 300);
         }
+        if (intent != null && intent.hasExtra("reminder_alert")) {
+            final String rMsg = intent.getStringExtra("reminder_alert");
+            mainHandler.postDelayed(() -> js("window.onNativeReminderTriggered&&window.onNativeReminderTriggered(" + JSONObject.quote(rMsg == null ? "Reminder" : rMsg) + ")"), 400);
+        }
     }
 
     private void applyFullscreen() {
@@ -752,6 +756,37 @@ public class MainActivity extends Activity {
         return obj.toString();
     }
 
+    private void setExactVolumePercent(int percent) {
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) {
+            reportActionResult("volume", false, percent + "%", "Audio service unavailable");
+            return;
+        }
+        int clamped = Math.max(0, Math.min(100, percent));
+        int maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        int targetVol = Math.round((clamped / 100f) * maxVol);
+        am.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, AudioManager.FLAG_SHOW_UI);
+        reportActionResult("volume", true, clamped + "%", "Volume " + clamped + "% set kar diya hai");
+    }
+
+    private String getFullDiagnosticsJson() {
+        JSONObject obj = new JSONObject();
+        try {
+            obj.put("micGranted", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED);
+            obj.put("contactsGranted", checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED);
+            obj.put("callGranted", checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED);
+            obj.put("cameraGranted", checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
+            obj.put("overlayGranted", Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this));
+            obj.put("accessibilityActive", isAccessibilityEnabled());
+            obj.put("ttsReady", ttsReady);
+            obj.put("torchAvailable", torchCameraId != null);
+            obj.put("torchOn", isTorchOn);
+            obj.put("deviceModel", Build.MANUFACTURER + " " + Build.MODEL);
+            obj.put("androidVersion", Build.VERSION.RELEASE);
+        } catch (Exception ignored) { }
+        return obj.toString();
+    }
+
     private void adjustSystemVolume(String mode) {
         AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (am == null) {
@@ -880,6 +915,80 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             reportActionResult("call", false, resolvedLabel, "Call start nahi ho payi: " + e.getMessage());
         }
+    }
+
+    private void executeWhatsAppSend(String recipient, String messageText) {
+        String cleanRec = resolveAliasTarget(recipient == null ? "" : recipient, recipient == null ? "" : recipient).trim();
+        String msg = messageText == null ? "" : messageText.trim();
+        String digits = cleanRec.replaceAll("[^0-9]", "");
+
+        // If recipient is a phone number, open wa.me directly with prefilled text
+        if (digits.length() >= 8) {
+            String waUrl = "https://wa.me/" + digits + (msg.isEmpty() ? "" : ("?text=" + Uri.encode(msg)));
+            boolean opened = handleUrl(waUrl);
+            reportActionResult("whatsapp_msg", opened, cleanRec, opened ? "WhatsApp chat khol diya hai (" + cleanRec + ")" : "WhatsApp link open nahi ho paya");
+            return;
+        }
+
+        // If recipient is a contact name, look up number in Contacts first
+        String foundNumber = null;
+        String foundName = cleanRec;
+        if (!cleanRec.isEmpty() && checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+            ContactMatch cm = findBestContact(cleanRec);
+            if (cm != null) {
+                foundNumber = cm.number.replaceAll("[^0-9]", "");
+                foundName = cm.name;
+            }
+        }
+
+        if (foundNumber != null && foundNumber.length() >= 8) {
+            String waUrl = "https://wa.me/" + foundNumber + (msg.isEmpty() ? "" : ("?text=" + Uri.encode(msg)));
+            boolean opened = handleUrl(waUrl);
+            reportActionResult("whatsapp_msg", opened, foundName, opened ? foundName + " ke WhatsApp par message compose screen khol di hai" : "WhatsApp open nahi ho paya");
+            return;
+        }
+
+        // Fallback: open WhatsApp app honestly and tell user exact status (do NOT claim message was sent)
+        boolean appOpened = launchInstalledApp("WhatsApp");
+        if (appOpened) {
+            if (!msg.isEmpty()) {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("JARVIS_WA", msg));
+                } catch (Exception ignored) { }
+                reportActionResult("whatsapp_msg", true, cleanRec, "WhatsApp khol diya hai; message clipboard mein copy kar diya hai kyunki '" + cleanRec + "' ka direct number match nahi hua");
+            } else {
+                reportActionResult("whatsapp_msg", true, cleanRec, "WhatsApp khol diya hai");
+            }
+        } else {
+            reportActionResult("whatsapp_msg", false, cleanRec, "WhatsApp ya contact '" + cleanRec + "' nahi mila");
+        }
+    }
+
+    private void scheduleSmartReminder(String label, int minutes) {
+        int mins = Math.max(1, Math.min(1440, minutes));
+        try {
+            android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if (am != null) {
+                Intent intent = new Intent(this, MainActivity.class);
+                intent.putExtra("reminder_alert", label == null || label.trim().isEmpty() ? "JARVIS Reminder" : label.trim());
+                android.app.PendingIntent pi = android.app.PendingIntent.getActivity(
+                        this,
+                        (int) (System.currentTimeMillis() % 100000),
+                        intent,
+                        android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? android.app.PendingIntent.FLAG_IMMUTABLE : 0)
+                );
+                long triggerAt = System.currentTimeMillis() + (mins * 60000L);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                } else {
+                    am.set(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                }
+                reportActionResult("reminder", true, mins + "m", "Reminder set kar diya hai (" + mins + " min baad): " + label);
+                return;
+            }
+        } catch (Exception ignored) { }
+        executeAlarm("");
     }
 
     private void executeAlarm(String timeStr) {
@@ -1096,6 +1205,28 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void performGlobalActionByName(final String actionName) {
             globalAction(actionName);
         }
+        @JavascriptInterface public void setVolumePercent(final int percent) {
+            runOnUiThread(() -> setExactVolumePercent(percent));
+        }
+        @JavascriptInterface public String getFullDiagnostics() {
+            return getFullDiagnosticsJson();
+        }
+        @JavascriptInterface public String getLastClipboardText() {
+            return lastClipboardText == null ? "" : lastClipboardText;
+        }
+        @JavascriptInterface public void copySummaryToClipboard(final String text) {
+            runOnUiThread(() -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("JARVIS_SUMMARY", text));
+                        reportActionResult("copy_clipboard", true, "Clipboard", "Summary clipboard mein copy kar di hai");
+                    }
+                } catch (Exception e) {
+                    reportActionResult("copy_clipboard", false, "Clipboard", "Copy failed");
+                }
+            });
+        }
         @JavascriptInterface public void setVolume(final String mode) {
             runOnUiThread(() -> adjustSystemVolume(mode));
         }
@@ -1113,10 +1244,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void playBeep() {
             runOnUiThread(() -> playWakeBeep());
         }
-        @JavascriptInterface public void makeCall(final String target) {
+        @JavascriptInterface public void sendWhatsApp(final String recipient, final String text) {
+            runOnUiThread(() -> executeWhatsAppSend(recipient, text));
+        }
+                @JavascriptInterface public void makeCall(final String target) {
             runOnUiThread(() -> executeCall(target));
         }
-        @JavascriptInterface public void setAlarm(final String timeStr) {
+        @JavascriptInterface public void setReminder(final String label, final int minutes) {
+            runOnUiThread(() -> scheduleSmartReminder(label, minutes));
+        }
+                @JavascriptInterface public void setAlarm(final String timeStr) {
             runOnUiThread(() -> executeAlarm(timeStr));
         }
         @JavascriptInterface public void toggleFlashlight(final boolean turnOn) {
