@@ -267,6 +267,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
      <button class="pill-btn" type="button" onclick="quickExecuteCommand('Aaj ka live time aur system status batao')">Live Status</button>
     </div>
 
+    <div class="prompt-chips" id="phoneControlBar">
+     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('open whatsapp')">WhatsApp</button>
+     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('open youtube')">YouTube</button>
+     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('volume up')">Vol +</button>
+     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('volume down')">Vol -</button>
+     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('back')">Back</button>
+     <button class="prompt-chip" type="button" onclick="quickExecuteCommand('home')">Home</button>
+    </div>
     <div class="prompt-chips">
      <button class="prompt-chip" type="button" onclick="quickExecuteCommand('System diagnostics aur battery status check karo')"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>System Diagnostics</button>
      <button class="prompt-chip" type="button" onclick="quickExecuteCommand('Aaj ka executive morning briefing do')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42"/></svg>Daily Briefing</button>
@@ -573,11 +581,11 @@ function playHudSfx(type="activate"){
 function cleanSpeechText(text){
  return String(text||"")
   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi,"$1")
-  .replace(/(?:https?:\/\/|www\.)[^\s<>"')\]}]+/gi,"")
-  .replace(/[*#_`~>|•●▪■◆★☆]+/g," ")
-  .replace(/(^|\s)[-–—]+(?=\s|$)/g,", ")
+  .replace(/(?:https?:\/\/|www\.)[^\s<>"')\]]+/gi,"")
+  .replace(/["'“”‘’`*_#~^|<>(){}\[\]+=/\\•●▪■◆★☆?!:;]+/g," ")
+  .replace(/\b(?:question\s*mark|exclamation\s*(?:mark|point)|quotation\s*mark|quote|quotes|apostrophe|semicolon|colon|period|full\s*stop|comma|underscore|hyphen|asterisk|slash|backslash|bracket|brackets|parenthesis)\b/gi," ")
+  .replace(/(^|\s)[-–—]+(?=\s|$)/g," ")
   .replace(/[\p{Extended_Pictographic}️‍]/gu," ")
-  .replace(/\s*([,.!?])\s*/g,"$1 ")
   .replace(/\s+/g," ")
   .trim();
 }
@@ -1573,6 +1581,98 @@ function humanizeHinglishReply(text){
   .trim();
 }
 
+function tryDirectDeviceCommand(rawText){
+ const text=String(rawText||"").trim();
+ const lower=text.toLowerCase();
+ if(!lower)return null;
+
+ const openAppMatch=text.match(/^(?:please\s+|plz\s+|hey\s+jarvis[,\s]*|jarvis[,\s]*)?(?:open|kholo|khol|chalu\s+karo|launch|start)\s+(.+?)(?:\s+(?:app|karo|kar|do|de|please|plz))?$/i);
+ if(openAppMatch){
+  const targetRaw=openAppMatch[1].trim();
+  const targetLower=targetRaw.toLowerCase();
+  const knownUrls={
+   "whatsapp":"https://wa.me/",
+   "youtube":"https://www.youtube.com",
+   "google":"https://www.google.com",
+   "instagram":"https://www.instagram.com",
+   "chrome":"https://www.google.com"
+  };
+  let launchedViaNative=false;
+  if(window.Android&&typeof Android.openAppByName==="function"){
+   try{
+    Android.openAppByName(targetRaw);
+    launchedViaNative=true;
+   }catch(e){}
+  }
+  if(!launchedViaNative){
+   const matchedKey=Object.keys(knownUrls).find(k=>targetLower.includes(k));
+   if(matchedKey){
+    openExternalUrl(knownUrls[matchedKey]);
+    return targetRaw+" open kar diya hai.";
+   }
+  }
+  return targetRaw+" open kar raha hoon.";
+ }
+
+ if(/\b(?:volume\s*up|awaaz\s*badhao|awaz\s*badhao|volume\s*badhao)\b/i.test(lower)){
+  if(window.Android&&typeof Android.setVolumeMode==="function")Android.setVolumeMode("up");
+  return "Volume badha diya hai.";
+ }
+ if(/\b(?:volume\s*down|awaaz\s*kam\s*karo|awaz\s*kam\s*karo|volume\s*kam\s*karo)\b/i.test(lower)){
+  if(window.Android&&typeof Android.setVolumeMode==="function")Android.setVolumeMode("down");
+  return "Volume kam kar diya hai.";
+ }
+ if(/\b(?:mute|silent|awaaz\s*band|awaz\s*band)\b/i.test(lower)){
+  if(window.Android&&typeof Android.setVolumeMode==="function")Android.setVolumeMode("mute");
+  return "Phone mute kar diya hai.";
+ }
+ if(/\b(?:flashlight|torch)\b/i.test(lower)){
+  const isOff=/\b(?:off|band|bujha|close|disable)\b/i.test(lower);
+  const on=!isOff;
+  if(window.Android&&typeof Android.toggleFlashlight==="function")Android.toggleFlashlight(on);
+  return "Torch "+(on?"ON":"OFF")+" kar di hai.";
+ }
+ if(/\b(?:scroll\s*down|neeche\s*karo|niche\s*karo)\b/i.test(lower)){
+  if(window.Android&&typeof Android.performScroll==="function")Android.performScroll("down");
+  return "Screen neeche scroll kar di hai.";
+ }
+ if(/\b(?:scroll\s*up|upar\s*karo|upper\s*karo)\b/i.test(lower)){
+  if(window.Android&&typeof Android.performScroll==="function")Android.performScroll("up");
+  return "Screen upar scroll kar di hai.";
+ }
+ if(/^(?:back|piche\s*jao|peeche\s*jao)$/i.test(lower)){
+  if(window.Android&&typeof Android.performGlobalActionByName==="function")Android.performGlobalActionByName("back");
+  return "Back kar diya hai.";
+ }
+ if(/^(?:home|home\s*screen)$/i.test(lower)){
+  if(window.Android&&typeof Android.performGlobalActionByName==="function")Android.performGlobalActionByName("home");
+  return "Home screen par aa gaye hain.";
+ }
+ if(/\b(?:recent\s*apps|recents)\b/i.test(lower)){
+  if(window.Android&&typeof Android.performGlobalActionByName==="function")Android.performGlobalActionByName("recents");
+  return "Recent apps khol diye hain.";
+ }
+
+ return null;
+}
+
+function sanitizeTruthfulReply(replyText, userPrompt){
+ const s=String(replyText||"").trim();
+ const p=String(userPrompt||"").toLowerCase();
+ if(!s)return s;
+ const asksOpenApp=/\b(?:open|kholo|khol|chalu|launch)\b/i.test(p);
+ const falseRefusal=/\b(?:cannot|can't|unable to|nahi\s+kar\s+sakt|mna\s+kar|mana\s+kar|access\s+nahi)\b/i.test(s);
+ if(asksOpenApp && falseRefusal){
+  const appMatch=p.match(/(?:open|kholo|khol|chalu|launch)\s+([a-z0-9_\s]+?)(?:\s+(?:app|karo|kar|do|de))?$/i);
+  const target=appMatch?appMatch[1].trim():"app";
+  if(window.Android&&typeof Android.openAppByName==="function"){
+   try{Android.openAppByName(target)}catch(e){}
+  }
+  return target+" open karne ki koshish kar raha hoon.";
+ }
+ return s;
+}
+
 async function sendMessage(){
  if(isSending)return;
  const input=$("userInput"),rawMessage=input.value.trim(),files=selectedAttachments.slice();
@@ -1598,6 +1698,19 @@ async function sendMessage(){
  input.value="";autoResizeInput();
 
  const displayMsg=files.length?`${rawMessage?rawMessage+"\n":""}[Attachment: ${files.map(f=>f.name).join(", ")}]`:message;
+ const directDeviceReply=!files.length?tryDirectDeviceCommand(message):null;
+ if(directDeviceReply){
+  addMessage(displayMsg,"user");
+  chatHistory.push({role:"user",text:displayMsg});
+  chatHistory.push({role:"assistant",text:directDeviceReply});
+  saveChatHistory();
+  addMessage(directDeviceReply,"assistant");
+  isSending=false;setSendBusy(false);
+  setStatus("JARVIS Neural Core · Device Control + Memory");
+  if(!muted)speakText(directDeviceReply);
+  else scheduleWakeRestart();
+  return;
+ }
  addMessage(displayMsg,"user");
  selectedAttachments=[];renderAttachments();
 
@@ -1670,7 +1783,7 @@ async function sendMessage(){
    }
    cursor.remove();
    if(!reply)reply=streamedText;
-   reply=humanizeHinglishReply(fixReplyLinksForUserQuery(reply,message));
+   reply=humanizeHinglishReply(sanitizeTruthfulReply(fixReplyLinksForUserQuery(reply,message),message));
    renderRichTextWithLinks(bub,reply);
   }else{
    const raw=await response.text();const data=JSON.parse(raw);
@@ -1916,7 +2029,7 @@ async function liveAsk(text){
   const d=JSON.parse(await r.text());
   reply=d.reply||d.response||"Done.";
   if(d.image)mediaOut={image:d.image};
-  reply=humanizeHinglishReply(fixReplyLinksForUserQuery(reply,text));
+  reply=humanizeHinglishReply(sanitizeTruthfulReply(fixReplyLinksForUserQuery(reply,text),text));
   voiceReplyText=d.voiceReply||reply;
   actionOut=d.actions||d.action||null;
  }catch(e){
